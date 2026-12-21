@@ -4,22 +4,25 @@ using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Marten;
 using Wolverine.Marten;
+using Wolverine.Persistence;
 using Wolverine.Persistence.EventSourcing;
 
 namespace Deydotci.Platform.Onboarding;
 
 public static class ProvisionOrganisationHandler
 {
-    public static async Task<(OrganisationChart?, IdentityAccount?)> LoadAsync(ProvisionOrganisation command, IDocumentSession session, CancellationToken cancellation)
+    /// <summary>The organisation's own stream must live in its own tenant.</summary>
+    public static void Before(ProvisionOrganisation command, IDocumentSession session)
     {
-        if (AccessContext.TenantOf(session) != command.Organisation)
+        if (session.TenantId != command.Organisation.ToTenantId())
             throw new InvalidCommandException("Provision an organisation within its own tenant.");
-        return (await session.Events.FetchLatest<OrganisationChart>(command.Organisation.Value, cancellation),
-                await session.LoadAsync<IdentityAccount>(command.Founder.Value, cancellation));
     }
 
     [Emits(typeof(OrganisationProvisioned), typeof(MembershipStarted), typeof(AccessGranted))]
-    public static IEnumerable<IMartenOp> Handle(ProvisionOrganisation command, OrganisationChart? existing, IdentityAccount? founder, TimeProvider clock)
+    public static IEnumerable<IMartenOp> Handle(ProvisionOrganisation command,
+        [ReadModel(nameof(ProvisionOrganisation.Organisation), Required = false)] OrganisationChart? existing,
+        [Entity(nameof(ProvisionOrganisation.Founder), Required = false)] IdentityAccount? founder,
+        TimeProvider clock)
     {
         // A retry after a commit finds the organisation and the founder's membership, and changes nothing.
         if (existing is not null)
@@ -47,15 +50,13 @@ public static class ProvisionOrganisationHandler
 
 public static class AddUnitHandler
 {
-    public static Task<AccessContext> LoadAsync(AddUnit command, IDocumentSession session, CancellationToken cancellation) =>
-        AccessContext.LoadAsync(session, command.Actor, cancellation);
-
-    [Emits(typeof(UnitAdded))]
-    public static IMartenOp Handle(AddUnit command, AccessContext context, TimeProvider clock)
+    public static UnitAdded Handle(AddUnit command,
+        [WriteModel(nameof(AddUnit.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(AddUnit.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
+        TimeProvider clock)
     {
         var now = clock.GetUtcNow();
-        context.Decide(Permissions.OrganisationManage, command.Parent, now).ThrowIfDenied();
-        var added = context.Chart.DecideAddUnit(command.Unit, command.Parent, command.Name, now);
-        return StreamAppend.After(context.Chart.Id, context.Chart.Version, added);
+        new AccessContext(chart, actor).Decide(Permissions.OrganisationManage, command.Parent, now).ThrowIfDenied();
+        return chart.DecideAddUnit(command.Unit, command.Parent, command.Name, now);
     }
 }

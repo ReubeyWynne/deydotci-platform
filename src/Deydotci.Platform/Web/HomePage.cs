@@ -16,7 +16,7 @@ public sealed record HomePage(IdentityAccount? Account, IdentityAccount[] Develo
         Account is null ? null : Shell.Section("Your organisations", Account.Memberships.Length == 0
             ? [Text("You aren't a member of any organisation yet.").Class("muted")]
             : [.. Account.Memberships.Select(m =>
-                Link($"/orgs/{m.Organisation.TenantId}", Text(m.OrganisationName), navigation: LinkNavigation.Document).Class("list-link"))]),
+                Link($"/orgs/{m.Organisation.ToTenantId()}", Text(m.OrganisationName), navigation: LinkNavigation.Document).Class("list-link"))]),
         Shell.Section("Provision a root organisation", [
             Forms.Form("/organisations", [
                 Forms.Field("provision", "Organisation name", "name"),

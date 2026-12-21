@@ -1,3 +1,4 @@
+using JasperFx.Events.Aggregation;
 using Deydotci.Platform.Shared;
 
 namespace Deydotci.Platform.Organisations;
@@ -8,15 +9,13 @@ public record OrganisationUnit(OrganisationUnitId Id, OrganisationUnitId? Parent
 /// The operational units of one root organisation. Marten builds it from the organisation's stream.
 /// Each unit has one parent. Legal ownership, positions and effective-dated restructures come later.
 /// </summary>
-public record OrganisationChart(Guid Id, string Name, OrganisationUnit[] Units)
+public record OrganisationChart(RootOrganisationId Id, string Name, OrganisationUnit[] Units) : IdentifiedBy<RootOrganisationId>
 {
-    public long Version { get; init; }
-
-    public RootOrganisationId Organisation => new(Id);
+    public RootOrganisationId Organisation => Id;
     public OrganisationUnit Root => Units[0];
 
     public static OrganisationChart Create(OrganisationProvisioned e) =>
-        new(e.Organisation.Value, e.Name, [new(e.RootUnit, null, e.Name)]);
+        new(e.Organisation, e.Name, [new(e.RootUnit, null, e.Name)]);
 
     public OrganisationChart Apply(UnitAdded e) =>
         this with { Units = [.. Units, new(e.Unit, e.Parent, e.Name)] };

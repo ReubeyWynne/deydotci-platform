@@ -1,3 +1,4 @@
+using JasperFx.Events.Aggregation;
 using Deydotci.Platform.Shared;
 
 namespace Deydotci.Platform.Access;
@@ -13,14 +14,12 @@ public record Grant(GrantId Id, RoleId Role, AccessScope Scope, EffectivePeriod 
 /// One member's grants within one root organisation. Marten builds it from the membership's stream,
 /// and authorisation always reads it with <c>FetchLatest</c>, so a revoked grant stops applying at once.
 /// </summary>
-public record MemberAccess(Guid Id, IdentityId Identity, string DisplayName, Grant[] Grants)
+public record MemberAccess(MembershipId Id, IdentityId Identity, string DisplayName, Grant[] Grants) : IdentifiedBy<MembershipId>
 {
-    public long Version { get; init; }
-
-    public MembershipId Membership => new(Id);
+    public MembershipId Membership => Id;
 
     public static MemberAccess Create(MembershipStarted e) =>
-        new(e.Membership.Value, e.Identity, e.DisplayName, []);
+        new(e.Membership, e.Identity, e.DisplayName, []);
 
     public MemberAccess Apply(AccessGranted e) =>
         this with { Grants = [.. Grants, new(e.Grant, e.Role, e.Scope, e.Period, e.GrantedBy, false)] };

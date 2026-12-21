@@ -11,7 +11,7 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
     public override string Title => $"{View.Chart.Name} · deydotci";
 
     private OrganisationChart Chart => View.Chart;
-    private string Base => $"/orgs/{Chart.Organisation.TenantId}";
+    private string Base => $"/orgs/{Chart.Organisation.ToTenantId()}";
 
     protected override Widget Scaffold() => Shell.Frame(View.Actor.DisplayName, [
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [

@@ -30,7 +30,7 @@ public class DelegationTests
     public void GrantWithinNorthLetsTheMemberSeeNorthAndItsDescendants()
     {
         var reader = Member("Rob");
-        var command = new GrantAccess(NorthAdministrator().Membership, reader.Membership, GrantId.New(),
+        var command = new GrantAccess(sample.Organisation, NorthAdministrator().Membership, reader.Membership, GrantId.New(),
             RoleCatalogue.WorkforceReader.Id, AccessScope.Subtree(sample.North));
 
         var granted = Delegation.Grant(command, NorthAdministrator(), sample.Chart, reader, Now);
@@ -46,7 +46,7 @@ public class DelegationTests
     {
         var reader = Member("Rob");
         var administrator = NorthAdministrator();
-        var command = new GrantAccess(administrator.Membership, reader.Membership, GrantId.New(),
+        var command = new GrantAccess(sample.Organisation, administrator.Membership, reader.Membership, GrantId.New(),
             RoleCatalogue.WorkforceReader.Id, AccessScope.Subtree(sample.South));
 
         Assert.Throws<AccessDeniedException>(() => Delegation.Grant(command, administrator, sample.Chart, reader, Now));
@@ -57,13 +57,13 @@ public class DelegationTests
     {
         var reader = Member("Rob");
         var administrator = NorthAdministrator();
-        var wider = new GrantAccess(administrator.Membership, reader.Membership, GrantId.New(),
+        var wider = new GrantAccess(sample.Organisation, administrator.Membership, reader.Membership, GrantId.New(),
             RoleCatalogue.WorkforceReader.Id, AccessScope.Subtree(sample.Root));
         Assert.Throws<AccessDeniedException>(() => Delegation.Grant(wider, administrator, sample.Chart, reader, Now));
 
         var editor = Granted(Member("Eve"), RoleCatalogue.WorkforceReader, AccessScope.Subtree(sample.Root), out _);
         var delegating = Granted(editor, RoleCatalogue.Administrator, AccessScope.Only(sample.North), out _);
-        var subtree = new GrantAccess(delegating.Membership, reader.Membership, GrantId.New(),
+        var subtree = new GrantAccess(sample.Organisation, delegating.Membership, reader.Membership, GrantId.New(),
             RoleCatalogue.WorkforceReader.Id, AccessScope.Subtree(sample.North));
         Assert.Throws<AccessDeniedException>(() => Delegation.Grant(subtree, delegating, sample.Chart, reader, Now));
     }
@@ -72,7 +72,7 @@ public class DelegationTests
     public void MemberCantGrantAccessToThemselves()
     {
         var administrator = NorthAdministrator();
-        var command = new GrantAccess(administrator.Membership, administrator.Membership, GrantId.New(),
+        var command = new GrantAccess(sample.Organisation, administrator.Membership, administrator.Membership, GrantId.New(),
             RoleCatalogue.WorkforceReader.Id, AccessScope.Only(sample.North));
         Assert.Throws<AccessDeniedException>(() => Delegation.Grant(command, administrator, sample.Chart, administrator, Now));
     }
@@ -84,13 +84,13 @@ public class DelegationTests
         var reader = Granted(Member("Rob"), RoleCatalogue.WorkforceReader, AccessScope.Subtree(sample.North), out var grant);
         Assert.True(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.North, Now).Allowed);
 
-        reader = reader.Apply(Delegation.Revoke(new RevokeAccess(administrator.Membership, reader.Membership, grant),
+        reader = reader.Apply(Delegation.Revoke(new RevokeAccess(sample.Organisation, administrator.Membership, reader.Membership, grant),
             administrator, sample.Chart, reader, Now));
 
         Assert.False(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.North, Now).Allowed);
         Assert.Empty(AccessPolicy.PermittedUnits(reader, sample.Chart, Permissions.WorkforceRead, Now));
         Assert.Throws<InvalidCommandException>(() => Delegation.Revoke(
-            new RevokeAccess(administrator.Membership, reader.Membership, grant), administrator, sample.Chart, reader, Now));
+            new RevokeAccess(sample.Organisation, administrator.Membership, reader.Membership, grant), administrator, sample.Chart, reader, Now));
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class DelegationTests
     {
         var reader = Granted(Member("Rob"), RoleCatalogue.WorkforceReader, AccessScope.Subtree(sample.South), out var grant);
         Assert.Throws<AccessDeniedException>(() => Delegation.Revoke(
-            new RevokeAccess(NorthAdministrator().Membership, reader.Membership, grant), NorthAdministrator(), sample.Chart, reader, Now));
+            new RevokeAccess(sample.Organisation, NorthAdministrator().Membership, reader.Membership, grant), NorthAdministrator(), sample.Chart, reader, Now));
     }
 
     [Fact]

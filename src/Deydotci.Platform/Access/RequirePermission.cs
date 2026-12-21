@@ -54,7 +54,7 @@ public sealed class MemberLookup(IDocumentStore store)
     {
         var account = await AccountAsync(user, cancellation);
         if (account?.In(organisation) is not { } membership) return null;
-        await using var session = store.LightweightSession(organisation.TenantId);
+        await using var session = store.LightweightSession(organisation.ToTenantId());
         var access = await session.Events.FetchLatest<MemberAccess>(membership.Membership.Value, cancellation);
         return access is null || access.Identity != account.Identity ? null : new(account, access);
     }

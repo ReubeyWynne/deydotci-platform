@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine;
+using Wolverine.Persistence;
 
 namespace Deydotci.Platform.Web;
 
@@ -48,9 +49,9 @@ public static class Endpoints
                 founder, account?.DisplayName ?? form["founder"].ToString(), MembershipId.New(), GrantId.New());
             return await Run(async () =>
             {
-                await bus.InvokeForTenantAsync(command.Organisation.TenantId, command, http.RequestAborted);
+                await bus.InvokeForTenantAsync(command.Organisation.ToTenantId(), command, http.RequestAborted);
                 if (account is null) await SignInAsync(http, founder);
-                return Results.Redirect($"/orgs/{command.Organisation.TenantId}");
+                return Results.Redirect($"/orgs/{command.Organisation.ToTenantId()}");
             });
         });
 
@@ -78,50 +79,50 @@ public static class Endpoints
         org.MapGet("", async (string org, int? page, HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
-                var view = await bus.InvokeForTenantAsync<OrganisationOverview>(tenant.TenantId,
-                    new GetOrganisationOverview(member.Access.Membership, page ?? 1), http.RequestAborted);
+                var view = await bus.InvokeForTenantAsync<OrganisationOverview>(tenant.ToTenantId(),
+                    new GetOrganisationOverview(tenant, member.Access.Membership, page ?? 1), http.RequestAborted);
                 return new OrganisationPage(view, clock.GetUtcNow());
             }));
 
         org.MapPost("/units", [RequirePermission(Permissions.OrganisationManage)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new AddUnit(member, OrganisationUnitId.New(), ParseId<OrganisationUnitId>(form["parent"]), form["name"].ToString())));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new AddUnit(tenant, member, OrganisationUnitId.New(), ParseId<OrganisationUnitId>(form["parent"]), form["name"].ToString())));
 
         org.MapPost("/members", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new AddMember(member, MembershipId.New(), IdentityId.New(), form["name"].ToString())));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new AddMember(tenant, member, MembershipId.New(), IdentityId.New(), form["name"].ToString())));
 
         org.MapPost("/grants", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
+            await Submit(http, members, org, bus, (tenant, member, form) =>
             {
                 var unit = ParseId<OrganisationUnitId>(form["unit"]);
-                return new GrantAccess(member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]),
+                return new GrantAccess(tenant, member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]),
                     new RoleId(form["role"].ToString()),
                     form["scope"] == "only" ? AccessScope.Only(unit) : AccessScope.Subtree(unit));
             }));
 
         org.MapPost("/grants/revoke", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new RevokeAccess(member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]))));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new RevokeAccess(tenant, member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]))));
 
         org.MapPost("/workers", [RequirePermission(Permissions.WorkforceWrite)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new RegisterWorker(member, ParseId<WorkerId>(form["worker"]), ParseId<OrganisationUnitId>(form["unit"]), form["name"].ToString())));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new RegisterWorker(tenant, member, ParseId<WorkerId>(form["worker"]), ParseId<OrganisationUnitId>(form["unit"]), form["name"].ToString())));
 
         org.MapGet("/workers/{worker}", [RequirePermission(Permissions.WorkforceRead)] async (string org, string worker, HttpContext http, MemberLookup members, IMessageBus bus) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
                 if (!Guid.TryParseExact(worker, "N", out var id)) return NotFound();
-                var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(tenant.TenantId,
-                    new GetWorker(member.Access.Membership, new WorkerId(id)), http.RequestAborted);
+                var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(tenant.ToTenantId(),
+                    new GetWorker(tenant, member.Access.Membership, new WorkerId(id)), http.RequestAborted);
                 return detail is null ? NotFound() : new WorkerPageView($"/orgs/{org}", member.Access.DisplayName, detail);
             }));
 
         org.MapGet("/workers.csv", [RequirePermission(Permissions.WorkforceRead)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
-                var csv = await bus.InvokeForTenantAsync<string>(tenant.TenantId,
-                    new ExportWorkers(member.Access.Membership), http.RequestAborted);
+                var csv = await bus.InvokeForTenantAsync<string>(tenant.ToTenantId(),
+                    new ExportWorkers(tenant, member.Access.Membership), http.RequestAborted);
                 return Results.Text(csv, "text/csv; charset=utf-8");
             }));
 
@@ -152,13 +153,13 @@ public static class Endpoints
     }
 
     private static Task<IResult> Submit(HttpContext http, MemberLookup members, string org, IMessageBus bus,
-        Func<MembershipId, IFormCollection, object> command) =>
+        Func<RootOrganisationId, MembershipId, IFormCollection, object> command) =>
         AsMember(http, members, org, async (tenant, member) =>
         {
             if (!http.Request.HasFormContentType) return Results.BadRequest();
             var form = await http.Request.ReadFormAsync(http.RequestAborted);
-            await bus.InvokeForTenantAsync(tenant.TenantId, command(member.Access.Membership, form), http.RequestAborted);
-            return Results.Redirect($"/orgs/{tenant.TenantId}");
+            await bus.InvokeForTenantAsync(tenant.ToTenantId(), command(tenant, member.Access.Membership, form), http.RequestAborted);
+            return Results.Redirect($"/orgs/{tenant.ToTenantId()}");
         });
 
     private static async Task<IResult> Run(Func<Task<IResult>> action)
@@ -174,6 +175,10 @@ public static class Endpoints
         catch (InvalidCommandException ex)
         {
             return Refused(StatusCodes.Status400BadRequest, ex.Message);
+        }
+        catch (RequiredDataMissingException)
+        {
+            return Refused(StatusCodes.Status404NotFound, "This organisation, member or record doesn't exist.");
         }
         catch (Exception ex) when (ex is ConcurrencyException or ExistingStreamIdCollisionException)
         {

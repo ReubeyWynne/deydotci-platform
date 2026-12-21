@@ -8,15 +8,15 @@ eventmodeling
     tf 02 evt MemberAccess.MembershipStarted
 
     %% GrantAccess (Command)
-    rf 03 cmd GrantAccess
+    rf 03 cmd MemberAccess.GrantAccess
     tf 04 evt MemberAccess.AccessGranted
 
     %% RevokeAccess (Command)
-    rf 05 cmd RevokeAccess
+    rf 05 cmd MemberAccess.RevokeAccess
     tf 06 evt MemberAccess.AccessRevoked
 
     %% AddUnit (Command)
-    rf 07 cmd AddUnit
+    rf 07 cmd OrganisationChart.AddUnit
     tf 08 evt OrganisationChart.UnitAdded
 
     %% ProvisionOrganisation (Command)

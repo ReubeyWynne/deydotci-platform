@@ -15,4 +15,4 @@ public record ProvisionOrganisation(
     MembershipId FounderMembership,
     GrantId FounderGrant);
 
-public record AddUnit(MembershipId Actor, OrganisationUnitId Unit, OrganisationUnitId Parent, string Name);
+public record AddUnit(RootOrganisationId Organisation, MembershipId Actor, OrganisationUnitId Unit, OrganisationUnitId Parent, string Name);

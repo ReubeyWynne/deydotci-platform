@@ -3,6 +3,8 @@ using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Workforce;
 using Marten;
+using Wolverine.Persistence;
+using Wolverine.Persistence.EventSourcing;
 
 namespace Deydotci.Platform.Web;
 
@@ -16,7 +18,7 @@ public record OrganisationOverview(
     bool CanDelegate,
     WorkerPage Workers);
 
-public record GetOrganisationOverview(MembershipId Actor, int Page = 1);
+public record GetOrganisationOverview(RootOrganisationId Organisation, MembershipId Actor, int Page = 1);
 
 /// <summary>
 /// The member list reads the inline <see cref="MemberAccess"/> documents, which only display access.
@@ -24,18 +26,18 @@ public record GetOrganisationOverview(MembershipId Actor, int Page = 1);
 /// </summary>
 public static class GetOrganisationOverviewHandler
 {
-    public static Task<AccessContext> LoadAsync(GetOrganisationOverview query, IDocumentSession session, CancellationToken cancellation) =>
-        AccessContext.LoadAsync(session, query.Actor, cancellation);
-
-    public static async Task<OrganisationOverview> Handle(GetOrganisationOverview query, AccessContext context,
+    public static async Task<OrganisationOverview> Handle(GetOrganisationOverview query,
+        [ReadModel(nameof(GetOrganisationOverview.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(GetOrganisationOverview.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
         IDocumentSession session, TimeProvider clock, CancellationToken cancellation)
     {
+        var context = new AccessContext(chart, actor);
         var now = clock.GetUtcNow();
         var canDelegate = context.Actor.HoldsAnywhere(Permissions.AccessDelegate, now);
         MemberAccess[] members = canDelegate
             ? [.. (await session.Query<MemberAccess>().ToListAsync(cancellation)).OrderBy(m => m.DisplayName)]
             : [context.Actor];
-        var workers = await ListWorkersHandler.Handle(new ListWorkers(query.Actor, query.Page), context, session, clock, cancellation);
+        var workers = await ListWorkersHandler.Handle(new ListWorkers(query.Organisation, query.Actor, query.Page), chart, actor, session, clock, cancellation);
         return new(
             context.Chart,
             context.Actor,

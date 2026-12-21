@@ -202,11 +202,11 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
         var command = new Onboarding.ProvisionOrganisation(Shared.RootOrganisationId.New(), Shared.OrganisationUnitId.New(), "Retry Ltd",
             Shared.IdentityId.New(), "Ria", Shared.MembershipId.New(), Shared.GrantId.New());
-        await bus.InvokeForTenantAsync(command.Organisation.TenantId, command, TestContext.Current.CancellationToken);
-        await bus.InvokeForTenantAsync(command.Organisation.TenantId, command, TestContext.Current.CancellationToken);
+        await bus.InvokeForTenantAsync(command.Organisation.ToTenantId(), command, TestContext.Current.CancellationToken);
+        await bus.InvokeForTenantAsync(command.Organisation.ToTenantId(), command, TestContext.Current.CancellationToken);
 
         var store = app.Services.GetRequiredService<IDocumentStore>();
-        await using var session = store.QuerySession(command.Organisation.TenantId);
+        await using var session = store.QuerySession(command.Organisation.ToTenantId());
         var members = await session.Query<MemberAccess>().ToListAsync(TestContext.Current.CancellationToken);
         var founder = Assert.Single(members);
         Assert.Single(founder.Grants);
@@ -237,10 +237,10 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         using var scope = app.Services.CreateScope();
         var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
         await Assert.ThrowsAsync<Shared.AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
-            new Workforce.RegisterWorker(mo.Membership, Shared.WorkerId.New(), chart.Root.Id, "Mallory"),
+            new Workforce.RegisterWorker(chart.Organisation, mo.Membership, Shared.WorkerId.New(), chart.Root.Id, "Mallory"),
             TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<Shared.AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
-            new GrantAccess(mo.Membership, mo.Membership, Shared.GrantId.New(), RoleCatalogue.Administrator.Id,
+            new GrantAccess(chart.Organisation, mo.Membership, mo.Membership, Shared.GrantId.New(), RoleCatalogue.Administrator.Id,
                 AccessScope.Subtree(chart.Root.Id)), TestContext.Current.CancellationToken));
     }
 
@@ -256,6 +256,6 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var store = app.Services.GetRequiredService<IDocumentStore>();
         await using var session = store.QuerySession(tenant);
         var access = (await session.Query<MemberAccess>().ToListAsync(TestContext.Current.CancellationToken)).Single(m => m.DisplayName == member);
-        return (await session.Events.FetchStreamAsync(access.Id, token: TestContext.Current.CancellationToken)).Count;
+        return (await session.Events.FetchStreamAsync(access.Id.Value, token: TestContext.Current.CancellationToken)).Count;
     }
 }
