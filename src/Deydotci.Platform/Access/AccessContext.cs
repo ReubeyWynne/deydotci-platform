@@ -10,6 +10,6 @@ namespace Deydotci.Platform.Access;
 /// </summary>
 public record AccessContext(OrganisationChart Chart, MemberAccess Actor)
 {
-    public AccessDecision Decide(string permission, OrganisationUnitId target, DateTimeOffset now) =>
+    public AccessDecision Decide(PermissionKey permission, OrganisationUnitId target, DateTimeOffset now) =>
         AccessPolicy.Decide(Actor, Chart, permission, target, now);
 }

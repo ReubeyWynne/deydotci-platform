@@ -4,7 +4,7 @@ using Deydotci.Platform.Shared;
 namespace Deydotci.Platform.Access;
 
 /// <summary>The outcome of one access check, with the grant and the path through the chart that explain it.</summary>
-public record AccessDecision(bool Allowed, string Permission, OrganisationUnitId Target, GrantId? Grant, string Explanation)
+public record AccessDecision(bool Allowed, PermissionKey Permission, OrganisationUnitId Target, GrantId? Grant, string Explanation)
 {
     public void ThrowIfDenied()
     {
@@ -18,7 +18,7 @@ public record AccessDecision(bool Allowed, string Permission, OrganisationUnitId
 /// </summary>
 public static class AccessPolicy
 {
-    public static AccessDecision Decide(MemberAccess member, OrganisationChart chart, string permission, OrganisationUnitId target, DateTimeOffset now)
+    public static AccessDecision Decide(MemberAccess member, OrganisationChart chart, PermissionKey permission, OrganisationUnitId target, DateTimeOffset now)
     {
         if (!chart.Contains(target))
             return new(false, permission, target, null, "The unit isn't in this organisation.");
@@ -45,7 +45,7 @@ public static class AccessPolicy
     /// The units in which the member holds the permission now. Queries filter by this set before they page,
     /// count or export, so that nothing outside it reaches the caller.
     /// </summary>
-    public static IReadOnlySet<OrganisationUnitId> PermittedUnits(MemberAccess member, OrganisationChart chart, string permission, DateTimeOffset now)
+    public static IReadOnlySet<OrganisationUnitId> PermittedUnits(MemberAccess member, OrganisationChart chart, PermissionKey permission, DateTimeOffset now)
     {
         var grants = member.Grants.Where(g => g.IsActive(now) && g.Allows(permission)).ToArray();
         return chart.Units

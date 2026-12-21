@@ -2,7 +2,10 @@ using Deydotci.Platform.Shared;
 
 namespace Deydotci.Platform.Access;
 
-/// <summary>The stable permission keys that modules publish. Endpoints and handlers check these keys.</summary>
+/// <summary>
+/// The permission keys as constants, for attribute arguments such as <see cref="RequirePermissionAttribute"/>.
+/// Code that decides access uses <see cref="PermissionKey"/> instead.
+/// </summary>
 public static class Permissions
 {
     public const string OrganisationManage = "organisation.manage";
@@ -11,7 +14,36 @@ public static class Permissions
     public const string WorkforceWrite = "workforce.write";
 }
 
-public record Role(RoleId Id, string Name, string[] Permissions);
+/// <summary>
+/// A permission key that modules publish. Only the known keys can be created, so an unknown or misspelt key
+/// fails closed: <see cref="TryParse"/> refuses it, and the default value matches no role.
+/// </summary>
+public readonly record struct PermissionKey
+{
+    private PermissionKey(string value) => Value = value;
+
+    public string Value { get; }
+
+    public static readonly PermissionKey OrganisationManage = new(Permissions.OrganisationManage);
+    public static readonly PermissionKey AccessDelegate = new(Permissions.AccessDelegate);
+    public static readonly PermissionKey WorkforceRead = new(Permissions.WorkforceRead);
+    public static readonly PermissionKey WorkforceWrite = new(Permissions.WorkforceWrite);
+
+    public static readonly PermissionKey[] Known = [OrganisationManage, AccessDelegate, WorkforceRead, WorkforceWrite];
+
+    public static bool TryParse(string? value, out PermissionKey key)
+    {
+        key = Array.Find(Known, known => known.Value == value);
+        return key.Value is not null;
+    }
+
+    public override string ToString() => Value ?? "";
+}
+
+public record Role(RoleId Id, string Name, PermissionKey[] Permissions)
+{
+    public bool Includes(PermissionKey permission) => permission.Value is not null && Permissions.Contains(permission);
+}
 
 /// <summary>
 /// The built-in roles. Customer-defined roles will group the same permission keys.
@@ -19,13 +51,13 @@ public record Role(RoleId Id, string Name, string[] Permissions);
 public static class RoleCatalogue
 {
     public static readonly Role Administrator = new(new("administrator"), "Administrator",
-        [Permissions.OrganisationManage, Permissions.AccessDelegate, Permissions.WorkforceRead, Permissions.WorkforceWrite]);
+        [PermissionKey.OrganisationManage, PermissionKey.AccessDelegate, PermissionKey.WorkforceRead, PermissionKey.WorkforceWrite]);
 
     public static readonly Role WorkforceEditor = new(new("workforce-editor"), "Workforce editor",
-        [Permissions.WorkforceRead, Permissions.WorkforceWrite]);
+        [PermissionKey.WorkforceRead, PermissionKey.WorkforceWrite]);
 
     public static readonly Role WorkforceReader = new(new("workforce-reader"), "Workforce reader",
-        [Permissions.WorkforceRead]);
+        [PermissionKey.WorkforceRead]);
 
     public static readonly Role[] All = [Administrator, WorkforceEditor, WorkforceReader];
 

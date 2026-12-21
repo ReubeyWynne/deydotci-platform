@@ -213,8 +213,156 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var events = await session.Events.FetchStreamAsync(command.Organisation.Value, token: TestContext.Current.CancellationToken);
         Assert.Single(events);
         await using var global = store.QuerySession();
-        var account = await global.LoadAsync<Identity.IdentityAccount>(command.Founder.Value, TestContext.Current.CancellationToken);
-        Assert.Single(account!.Memberships);
+        Assert.NotNull(await global.LoadAsync<Identity.IdentityAccount>(command.Founder.Value, TestContext.Current.CancellationToken));
+        Assert.Single(await global.Query<Identity.IdentityMembership>()
+            .Where(link => link.IdentityKey == command.Founder.Value).ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task NorthAdministratorSeesOnlyMembersAndGrantsWithinNorth()
+    {
+        using var founder = app.NewBrowser();
+        using var provisioned = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
+            new Dictionary<string, string> { ["name"] = "Scoped Ltd", ["founder"] = "Ari" });
+        var orgPath = provisioned.Headers.Location!.OriginalString;
+        var page = await founder.Page(orgPath);
+        await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "North" }));
+        await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "South" }));
+        page = await founder.Page(orgPath);
+        await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string>
+        {
+            ["name"] = "North East", ["parent"] = OptionValue(page, "Add a unit", "parent", "North"),
+        }));
+        foreach (var name in new[] { "Nina", "Sol", "Mae", "Uma" })
+            await Ok(founder.Submit(page, "Add a member", new Dictionary<string, string> { ["name"] = name }));
+
+        page = await founder.Page(orgPath);
+        string Unit(string name) => OptionValue(page, "Grant access", "unit", name);
+        string Who(string name) => OptionValue(page, "Grant access", "member", name);
+        async Task Grant(string member, string role, string unit, string scope) =>
+            await Ok(founder.Submit(page, "Grant access", new Dictionary<string, string>
+            {
+                ["member"] = Who(member), ["role"] = role, ["unit"] = Unit(unit), ["scope"] = scope,
+                ["grant"] = Guid.NewGuid().ToString("N"),
+            }));
+        await Grant("Nina", "administrator", "North", "subtree");
+        await Grant("Sol", "workforce-reader", "South", "subtree");
+        await Grant("Mae", "workforce-reader", "North East", "only");
+        await Grant("Mae", "workforce-editor", "South", "subtree");
+
+        using var nina = app.NewBrowser();
+        await SignInAs(nina, "Nina");
+        page = await nina.Page(orgPath);
+
+        Assert.Equal(["Mae", "Uma"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
+        var picker = page.QuerySelectorAll("form").Single(f => f.GetAttribute("aria-label") == "Grant access");
+        Assert.Equal(["Mae", "Uma"], picker.QuerySelectorAll("select[name='member'] option").Select(o => o.TextContent.Trim()));
+        Assert.Equal(["North", "North East"], picker.QuerySelectorAll("select[name='unit'] option")
+            .Select(o => o.TextContent.Trim().TrimStart('·', ' ')));
+        Assert.Equal(["Revoke Workforce reader from Mae"], page.QuerySelectorAll("form")
+            .Select(f => f.GetAttribute("aria-label")).Where(label => label!.StartsWith("Revoke")));
+        Assert.DoesNotContain("Sol", page.Body!.TextContent);
+        Assert.DoesNotContain("South", page.QuerySelector(".member")!.ParentElement!.TextContent);
+    }
+
+    [Fact]
+    public async Task ProvisioningFormRetryReturnsTheSameOrganisation()
+    {
+        using var visitor = app.NewBrowser();
+        var home = await visitor.Page("/");
+        var fields = new Dictionary<string, string> { ["name"] = "Retry Form Ltd", ["founder"] = "Rhi" };
+
+        string first, second;
+        using (var response = await visitor.Submit(home, "Provision a root organisation", fields)) first = Location(response);
+        using (var response = await visitor.Submit(home, "Provision a root organisation", fields)) second = Location(response);
+        Assert.Equal(first, second);
+        await AssertProvisionedOnce(first);
+
+        // The same form with other inputs is refused, and creates nothing.
+        await Refused(HttpStatusCode.BadRequest, visitor.Submit(home, "Provision a root organisation",
+            new Dictionary<string, string> { ["name"] = "Another Ltd", ["founder"] = "Rhi" }));
+
+        // Two concurrent submissions of one form provision one organisation.
+        using var racer = app.NewBrowser();
+        home = await racer.Page("/");
+        fields = new Dictionary<string, string> { ["name"] = "Race Ltd", ["founder"] = "Rex" };
+        var responses = await Task.WhenAll(
+            racer.Submit(home, "Provision a root organisation", fields),
+            racer.Submit(home, "Provision a root organisation", fields));
+        var locations = responses.Select(Location).Distinct().ToArray();
+        foreach (var response in responses) response.Dispose();
+        await AssertProvisionedOnce(Assert.Single(locations));
+    }
+
+    [Fact]
+    public async Task ConcurrentJoinsToTwoRootsKeepBothMemberships()
+    {
+        using var founder = app.NewBrowser();
+        using (var first = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
+            new Dictionary<string, string> { ["name"] = "First Root", ["founder"] = "Jo" }))
+            Assert.Equal(HttpStatusCode.Found, first.StatusCode);
+
+        var homes = await Task.WhenAll(founder.Page("/"), founder.Page("/"));
+        var responses = await Task.WhenAll(
+            founder.Submit(homes[0], "Provision a root organisation", new Dictionary<string, string> { ["name"] = "Second Root" }),
+            founder.Submit(homes[1], "Provision a root organisation", new Dictionary<string, string> { ["name"] = "Third Root" }));
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+            response.Dispose();
+        }
+
+        var names = (await founder.Page("/")).QuerySelectorAll(".list-link").Select(a => a.TextContent.Trim()).Order().ToArray();
+        Assert.Equal(["First Root", "Second Root", "Third Root"], names);
+    }
+
+    [Fact]
+    public async Task WorkerListAndOverviewShareTheSamePage()
+    {
+        using var scope = app.Services.CreateScope();
+        var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
+        var cancel = TestContext.Current.CancellationToken;
+        var provision = new Onboarding.ProvisionOrganisation(Shared.RootOrganisationId.New(), Shared.OrganisationUnitId.New(), "Paging Ltd",
+            Shared.IdentityId.New(), "Pia", Shared.MembershipId.New(), Shared.GrantId.New());
+        var tenant = provision.Organisation.ToTenantId();
+        var org = provision.Organisation;
+        var admin = provision.FounderMembership;
+        await bus.InvokeForTenantAsync(tenant, provision, cancel);
+        var north = Shared.OrganisationUnitId.New();
+        var south = Shared.OrganisationUnitId.New();
+        await bus.InvokeForTenantAsync(tenant, new Onboarding.AddUnit(org, admin, north, provision.RootUnit, "North"), cancel);
+        await bus.InvokeForTenantAsync(tenant, new Onboarding.AddUnit(org, admin, south, provision.RootUnit, "South"), cancel);
+        for (var i = 0; i < 30; i++)
+            await bus.InvokeForTenantAsync(tenant, new Workforce.RegisterWorker(org, admin, Shared.WorkerId.New(), north, "Same Name"), cancel);
+        for (var i = 0; i < 2; i++)
+            await bus.InvokeForTenantAsync(tenant, new Workforce.RegisterWorker(org, admin, Shared.WorkerId.New(), south, "Same Name"), cancel);
+
+        var reader = Shared.MembershipId.New();
+        var idle = Shared.MembershipId.New();
+        await bus.InvokeForTenantAsync(tenant, new AddMember(org, admin, reader, Shared.IdentityId.New(), "Rae"), cancel);
+        await bus.InvokeForTenantAsync(tenant, new AddMember(org, admin, idle, Shared.IdentityId.New(), "Ian"), cancel);
+        await bus.InvokeForTenantAsync(tenant, new GrantAccess(org, admin, reader, Shared.GrantId.New(), RoleCatalogue.WorkforceReader.Id,
+            AccessScope.Subtree(north)), cancel);
+
+        async Task<(Workforce.WorkerPage List, Workforce.WorkerPage Overview)> Both(Shared.MembershipId actor, int page) => (
+            await bus.InvokeForTenantAsync<Workforce.WorkerPage>(tenant, new Workforce.ListWorkers(org, actor, page), cancel),
+            (await bus.InvokeForTenantAsync<Web.OrganisationOverview>(tenant, new Web.GetOrganisationOverview(org, actor, page), cancel)).Workers);
+
+        // Empty scope: nothing, in both.
+        var (emptyList, emptyOverview) = await Both(idle, 1);
+        Assert.Equal(0, emptyList.Total);
+        Assert.Equal(emptyList.Rows, emptyOverview.Rows);
+        Assert.Equal(emptyList.Total, emptyOverview.Total);
+
+        // Partial scope, with one name on two pages: the same rows and totals, and no row on both pages.
+        var (list1, overview1) = await Both(reader, 1);
+        var (list2, overview2) = await Both(reader, 2);
+        Assert.Equal(30, list1.Total);
+        Assert.Equal(list1.Total, overview1.Total);
+        Assert.Equal(list1.Rows, overview1.Rows);
+        Assert.Equal(list2.Rows, overview2.Rows);
+        Assert.Equal(30, list1.Rows.Concat(list2.Rows).Select(r => r.Worker).Distinct().Count());
+        Assert.All(list1.Rows.Concat(list2.Rows), row => Assert.Equal(north, row.Unit));
     }
 
     [Fact]
@@ -242,6 +390,27 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         await Assert.ThrowsAsync<Shared.AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
             new GrantAccess(chart.Organisation, mo.Membership, mo.Membership, Shared.GrantId.New(), RoleCatalogue.Administrator.Id,
                 AccessScope.Subtree(chart.Root.Id)), TestContext.Current.CancellationToken));
+    }
+
+    private static string Location(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        return response.Headers.Location!.OriginalString;
+    }
+
+    /// <summary>Checks that the organisation has one chart event, one member with one grant, and one identity link.</summary>
+    private async Task AssertProvisionedOnce(string orgPath)
+    {
+        var tenant = orgPath["/orgs/".Length..];
+        var organisation = Guid.ParseExact(tenant, "N");
+        var store = app.Services.GetRequiredService<IDocumentStore>();
+        await using var session = store.QuerySession(tenant);
+        var founder = Assert.Single(await session.Query<MemberAccess>().ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Single(founder.Grants);
+        Assert.Single(await session.Events.FetchStreamAsync(organisation, token: TestContext.Current.CancellationToken));
+        await using var global = store.QuerySession();
+        Assert.Single(await global.Query<Identity.IdentityMembership>()
+            .Where(link => link.OrganisationKey == organisation).ToListAsync(TestContext.Current.CancellationToken));
     }
 
     private async Task SignInAs(Browser browser, string name)

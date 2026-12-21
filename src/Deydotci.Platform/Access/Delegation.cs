@@ -9,9 +9,10 @@ namespace Deydotci.Platform.Access;
 public static class Delegation
 {
     /// <summary>
-    /// The actor needs <see cref="Permissions.AccessDelegate"/> across the whole requested scope, and must hold every
-    /// permission of the role across that scope too, so that delegation never widens access. A member can't grant
-    /// access to themselves.
+    /// The actor needs <see cref="PermissionKey.AccessDelegate"/> and every permission of the role across the whole
+    /// requested scope, for the whole requested period, so that delegation never widens access in space or time.
+    /// A grant may start later than now but not earlier. An empty end inherits the end of the actor's own cover.
+    /// A member can't grant access to themselves.
     /// </summary>
     public static AccessGranted Grant(GrantAccess command, MemberAccess actor, OrganisationChart chart, MemberAccess target, DateTimeOffset now)
     {
@@ -23,30 +24,75 @@ public static class Delegation
         if (target.FindGrant(command.Grant) is not null)
             throw new InvalidCommandException("The grant already exists.");
 
-        foreach (var permission in role.Permissions.Prepend(Permissions.AccessDelegate).Distinct())
+        var from = command.From ?? now;
+        if (from < now)
+            throw new InvalidCommandException("A grant can't start in the past.");
+        if (command.Until is { } requested && requested <= from)
+            throw new InvalidCommandException("A grant must end after it starts.");
+
+        DateTimeOffset? until = command.Until;
+        foreach (var permission in role.Permissions.Prepend(PermissionKey.AccessDelegate).Distinct())
         {
-            var covered = actor.Grants.Any(grant => grant.IsActive(now) && grant.Allows(permission)
-                && grant.Scope.Covers(command.Scope, chart));
-            if (!covered)
+            var cover = CoverUntil(actor, chart, permission, command.Scope, from);
+            if (cover is { Covered: false } || (command.Until is { } end && cover.Until is { } coverEnd && end > coverEnd))
                 throw new AccessDeniedException(
-                    $"{actor.DisplayName} can't delegate {permission} on {command.Scope.Describe(chart)}.");
+                    $"{actor.DisplayName} can't delegate {permission} on {command.Scope.Describe(chart)} for that period.");
+            if (command.Until is null && cover.Until is { } limit && (until is null || limit < until))
+                until = limit;
         }
 
-        var period = new EffectivePeriod(command.From ?? now, command.Until);
-        return new AccessGranted(target.Membership, command.Grant, role.Id, command.Scope, period, actor.Membership, now);
+        return new AccessGranted(target.Membership, command.Grant, role.Id, command.Scope,
+            new EffectivePeriod(from, until), actor.Membership, now);
     }
 
-    /// <summary>The actor needs <see cref="Permissions.AccessDelegate"/> across the whole scope of the grant.</summary>
+    /// <summary>
+    /// How long the member's grants cover the permission on the scope without a gap, starting at an instant.
+    /// <c>Until</c> is null when the cover has no planned end.
+    /// </summary>
+    public static (bool Covered, DateTimeOffset? Until) CoverUntil(MemberAccess member, OrganisationChart chart,
+        PermissionKey permission, AccessScope scope, DateTimeOffset start)
+    {
+        var periods = member.Grants
+            .Where(g => !g.Revoked && g.Allows(permission) && g.Scope.Covers(scope, chart))
+            .Select(g => g.Period)
+            .ToArray();
+        var cursor = start;
+        var covered = false;
+        while (true)
+        {
+            var containing = periods.Where(p => p.Contains(cursor)).ToArray();
+            if (containing.Length == 0) return (covered, cursor);
+            covered = true;
+            if (containing.Any(p => p.Until is null)) return (true, null);
+            cursor = containing.Max(p => p.Until!.Value);
+        }
+    }
+
+    /// <summary>The actor needs <see cref="PermissionKey.AccessDelegate"/> across the whole scope of the grant.</summary>
     public static AccessRevoked Revoke(RevokeAccess command, MemberAccess actor, OrganisationChart chart, MemberAccess target, DateTimeOffset now)
     {
         var grant = target.FindGrant(command.Grant)
             ?? throw new InvalidCommandException("The grant doesn't exist.");
         if (grant.Revoked)
             throw new InvalidCommandException("The grant is already revoked.");
-        var allowed = actor.Grants.Any(g => g.IsActive(now) && g.Allows(Permissions.AccessDelegate)
+        var allowed = actor.Grants.Any(g => g.IsActive(now) && g.Allows(PermissionKey.AccessDelegate)
             && g.Scope.Covers(grant.Scope, chart));
         if (!allowed)
             throw new AccessDeniedException($"{actor.DisplayName} can't revoke access on {grant.Scope.Describe(chart)}.");
         return new AccessRevoked(target.Membership, grant.Id, actor.Membership, now);
+    }
+
+    /// <summary>
+    /// Starts a membership with no grants. Any delegate may add a member, because a new member sees nothing until
+    /// someone grants access within their own scope.
+    /// </summary>
+    public static MembershipStarted AddMember(AddMember command, MemberAccess actor, DateTimeOffset now)
+    {
+        if (!actor.HoldsAnywhere(PermissionKey.AccessDelegate, now))
+            throw new AccessDeniedException($"{actor.DisplayName} can't add members.");
+        var name = command.DisplayName.Trim();
+        if (name.Length is 0 or > 80)
+            throw new InvalidCommandException("A display name must have 1 to 80 characters.");
+        return new MembershipStarted(command.Membership, command.Identity, name, actor.Membership, now);
     }
 }

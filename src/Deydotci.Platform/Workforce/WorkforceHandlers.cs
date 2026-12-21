@@ -9,25 +9,37 @@ using Wolverine.Persistence.EventSourcing;
 
 namespace Deydotci.Platform.Workforce;
 
+/// <summary>Pure decisions about workforce records.</summary>
+public static class Registration
+{
+    /// <summary>
+    /// Decides a registration. It returns the record to insert, or nothing for an identical retry of a registration
+    /// that already committed. Any other command for an existing worker is rejected.
+    /// </summary>
+    public static WorkforceRecord? Decide(RegisterWorker command, OrganisationChart chart, MemberAccess actor, WorkforceRecord? existing, DateTimeOffset now)
+    {
+        AccessPolicy.Decide(actor, chart, PermissionKey.WorkforceWrite, command.Unit, now).ThrowIfDenied();
+        var name = command.Name.Trim();
+        if (existing is not null)
+            return existing.UnitId == command.Unit.Value && existing.Name == name
+                ? null
+                : throw new InvalidCommandException("The worker already exists.");
+        if (name.Length is 0 or > 120)
+            throw new InvalidCommandException("A name must have 1 to 120 characters.");
+        return new WorkforceRecord(command.Worker.Value, command.Unit.Value, name, now);
+    }
+}
+
 public static class RegisterWorkerHandler
 {
     public static IMartenOp Handle(RegisterWorker command,
         [ReadModel(nameof(RegisterWorker.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(RegisterWorker.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
         [Entity(nameof(RegisterWorker.Worker), Required = false)] WorkforceRecord? existing,
-        TimeProvider clock)
-    {
-        var now = clock.GetUtcNow();
-        new AccessContext(chart, actor).Decide(Permissions.WorkforceWrite, command.Unit, now).ThrowIfDenied();
-        var name = command.Name.Trim();
-        if (existing is not null)
-            return existing.UnitId == command.Unit.Value && existing.Name == name
-                ? MartenOps.Nothing()
-                : throw new InvalidCommandException("The worker already exists.");
-        if (name.Length is 0 or > 120)
-            throw new InvalidCommandException("A name must have 1 to 120 characters.");
-        return MartenOps.Insert(new WorkforceRecord(command.Worker.Value, command.Unit.Value, name, now));
-    }
+        TimeProvider clock) =>
+        Registration.Decide(command, chart, actor, existing, clock.GetUtcNow()) is { } record
+            ? MartenOps.Insert(record)
+            : MartenOps.Nothing();
 }
 
 /// <summary>
@@ -36,33 +48,44 @@ public static class RegisterWorkerHandler
 public static class WorkforceQueries
 {
     internal static Guid[] ReadableUnits(OrganisationChart chart, MemberAccess actor, DateTimeOffset now) =>
-        [.. AccessPolicy.PermittedUnits(actor, chart, Permissions.WorkforceRead, now).Select(unit => unit.Value)];
+        [.. AccessPolicy.PermittedUnits(actor, chart, PermissionKey.WorkforceRead, now).Select(unit => unit.Value)];
 
     internal static IQueryable<WorkforceRecord> Readable(IQuerySession session, Guid[] units) =>
-        session.Query<WorkforceRecord>().Where(record => units.Contains(record.UnitId));
+        session.Query<WorkforceRecord>().Where(record => units.Contains(record.UnitId))
+            .OrderBy(record => record.Name).ThenBy(record => record.Id);
 
     internal static WorkerRow Row(WorkforceRecord record, OrganisationChart chart) =>
         new(record.Worker, record.Name, record.Unit, chart.Find(record.Unit)?.Name ?? "Unknown unit");
 }
 
-public static class ListWorkersHandler
+/// <summary>
+/// One page of the workforce records that the actor can read, ordered by name and then ID. The list query and the
+/// organisation page both fetch it, so their rows and totals always agree.
+/// </summary>
+public sealed record ReadWorkerPage(OrganisationChart Chart, MemberAccess Actor, DateTimeOffset Now, int Page = 1, int PageSize = 25)
+    : IQueryPlan<WorkerPage>
 {
-    public static async Task<WorkerPage> Handle(ListWorkers query,
-        [ReadModel(nameof(ListWorkers.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
-        [ReadModel(nameof(ListWorkers.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
-        IDocumentSession session, TimeProvider clock, CancellationToken cancellation)
+    public async Task<WorkerPage> Fetch(IQuerySession session, CancellationToken token)
     {
-        var size = Math.Clamp(query.PageSize, 1, 100);
-        var page = Math.Max(1, query.Page);
-        var units = WorkforceQueries.ReadableUnits(chart, actor, clock.GetUtcNow());
+        var size = Math.Clamp(PageSize, 1, 100);
+        var page = Math.Max(1, Page);
+        var units = WorkforceQueries.ReadableUnits(Chart, Actor, Now);
         if (units.Length == 0) return new([], page, size, 0);
 
         var readable = WorkforceQueries.Readable(session, units);
-        var total = await readable.LongCountAsync(cancellation);
-        var records = await readable.OrderBy(r => r.Name).ThenBy(r => r.Id)
-            .Skip((page - 1) * size).Take(size).ToListAsync(cancellation);
-        return new([.. records.Select(r => WorkforceQueries.Row(r, chart))], page, size, total);
+        var total = await readable.LongCountAsync(token);
+        var records = await readable.Skip((page - 1) * size).Take(size).ToListAsync(token);
+        return new([.. records.Select(r => WorkforceQueries.Row(r, Chart))], page, size, total);
     }
+}
+
+public static class ListWorkersHandler
+{
+    public static Task<WorkerPage> Handle(ListWorkers query,
+        [ReadModel(nameof(ListWorkers.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(ListWorkers.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
+        IQuerySession session, TimeProvider clock, CancellationToken cancellation) =>
+        session.QueryByPlanAsync(new ReadWorkerPage(chart, actor, clock.GetUtcNow(), query.Page, query.PageSize), cancellation);
 }
 
 public static class GetWorkerHandler
@@ -75,7 +98,7 @@ public static class GetWorkerHandler
         TimeProvider clock)
     {
         if (record is null) return null;
-        var decision = AccessPolicy.Decide(actor, chart, Permissions.WorkforceRead, record.Unit, clock.GetUtcNow());
+        var decision = AccessPolicy.Decide(actor, chart, PermissionKey.WorkforceRead, record.Unit, clock.GetUtcNow());
         return decision.Allowed ? new(WorkforceQueries.Row(record, chart), decision.Explanation) : null;
     }
 }
@@ -90,7 +113,7 @@ public static class ExportWorkersHandler
         var units = WorkforceQueries.ReadableUnits(chart, actor, clock.GetUtcNow());
         var csv = new StringBuilder("worker_id,name,unit\n");
         if (units.Length == 0) return csv.ToString();
-        var records = await WorkforceQueries.Readable(session, units).OrderBy(r => r.Name).ToListAsync(cancellation);
+        var records = await WorkforceQueries.Readable(session, units).ToListAsync(cancellation);
         foreach (var record in records)
             csv.Append(record.Id.ToString("N")).Append(',').Append(Csv(record.Name)).Append(',')
                .Append(Csv(chart.Find(record.Unit)?.Name ?? "")).Append('\n');

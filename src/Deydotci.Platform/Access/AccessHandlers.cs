@@ -33,25 +33,23 @@ public static class RevokeAccessHandler
 
 public static class AddMemberHandler
 {
+    /// <summary>
+    /// A retry with the same membership finds the link and the stream, and changes nothing. A new identity also gets
+    /// its account. An existing account is never rewritten.
+    /// </summary>
     [Emits(typeof(MembershipStarted))]
     public static IEnumerable<IMartenOp> Handle(AddMember command,
         [ReadModel(nameof(AddMember.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(AddMember.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
-        [Entity(nameof(AddMember.Identity), Required = false)] IdentityAccount? identity,
+        [Entity(nameof(AddMember.Identity), Required = false)] IdentityAccount? account,
+        [Entity(nameof(AddMember.IdentityLink), Required = false)] IdentityMembership? link,
         TimeProvider clock)
     {
-        var now = clock.GetUtcNow();
-        if (!actor.HoldsAnywhere(Permissions.AccessDelegate, now))
-            throw new AccessDeniedException($"{actor.DisplayName} can't add members.");
-        var name = command.DisplayName.Trim();
-        if (name.Length is 0 or > 80)
-            throw new InvalidCommandException("A display name must have 1 to 80 characters.");
-        if (identity?.In(chart.Organisation) is not null)
-            throw new InvalidCommandException("The identity is already a member.");
-
-        identity ??= new IdentityAccount(command.Identity.Value, name, []);
-        yield return MartenOps.StartStream<MemberAccess>(command.Membership.Value,
-            new MembershipStarted(command.Membership, command.Identity, name, actor.Membership, now));
-        yield return MartenOps.Store(identity.Join(chart.Organisation, command.Membership, chart.Name));
+        var started = Delegation.AddMember(command, actor, clock.GetUtcNow());
+        if (IdentityMembership.DecideJoin(link, command.Identity, chart.Organisation, command.Membership, chart.Name) is not { } join)
+            yield break;
+        yield return MartenOps.StartStream<MemberAccess>(command.Membership.Value, started);
+        if (account is null) yield return MartenOps.Insert(new IdentityAccount(command.Identity.Value, started.DisplayName));
+        yield return MartenOps.Insert(join);
     }
 }

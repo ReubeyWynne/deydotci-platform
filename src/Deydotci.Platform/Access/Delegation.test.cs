@@ -36,9 +36,9 @@ public class DelegationTests
         var granted = Delegation.Grant(command, NorthAdministrator(), sample.Chart, reader, Now);
         reader = reader.Apply(granted);
 
-        var visible = AccessPolicy.PermittedUnits(reader, sample.Chart, Permissions.WorkforceRead, Now);
+        var visible = AccessPolicy.PermittedUnits(reader, sample.Chart, PermissionKey.WorkforceRead, Now);
         Assert.Equal([sample.North, sample.NorthEast], visible.OrderBy(u => u.Value));
-        Assert.True(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.NorthEast, Now).Allowed);
+        Assert.True(AccessPolicy.Decide(reader, sample.Chart, PermissionKey.WorkforceRead, sample.NorthEast, Now).Allowed);
     }
 
     [Fact]
@@ -82,13 +82,13 @@ public class DelegationTests
     {
         var administrator = NorthAdministrator();
         var reader = Granted(Member("Rob"), RoleCatalogue.WorkforceReader, AccessScope.Subtree(sample.North), out var grant);
-        Assert.True(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.North, Now).Allowed);
+        Assert.True(AccessPolicy.Decide(reader, sample.Chart, PermissionKey.WorkforceRead, sample.North, Now).Allowed);
 
         reader = reader.Apply(Delegation.Revoke(new RevokeAccess(sample.Organisation, administrator.Membership, reader.Membership, grant),
             administrator, sample.Chart, reader, Now));
 
-        Assert.False(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.North, Now).Allowed);
-        Assert.Empty(AccessPolicy.PermittedUnits(reader, sample.Chart, Permissions.WorkforceRead, Now));
+        Assert.False(AccessPolicy.Decide(reader, sample.Chart, PermissionKey.WorkforceRead, sample.North, Now).Allowed);
+        Assert.Empty(AccessPolicy.PermittedUnits(reader, sample.Chart, PermissionKey.WorkforceRead, Now));
         Assert.Throws<InvalidCommandException>(() => Delegation.Revoke(
             new RevokeAccess(sample.Organisation, administrator.Membership, reader.Membership, grant), administrator, sample.Chart, reader, Now));
     }
@@ -107,17 +107,17 @@ public class DelegationTests
         var reader = Member("Rob");
         reader = reader.Apply(new AccessGranted(reader.Membership, GrantId.New(), RoleCatalogue.WorkforceReader.Id,
             AccessScope.Subtree(sample.North), new EffectivePeriod(SampleChart.Start, Now), null, SampleChart.Start));
-        Assert.True(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.North, Now.AddTicks(-1)).Allowed);
-        Assert.False(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.North, Now).Allowed);
+        Assert.True(AccessPolicy.Decide(reader, sample.Chart, PermissionKey.WorkforceRead, sample.North, Now.AddTicks(-1)).Allowed);
+        Assert.False(AccessPolicy.Decide(reader, sample.Chart, PermissionKey.WorkforceRead, sample.North, Now).Allowed);
     }
 
     [Fact]
     public void DecisionExplainsTheGrantAndThePath()
     {
         var reader = Granted(Member("Rob"), RoleCatalogue.WorkforceReader, AccessScope.Subtree(sample.North), out var grant);
-        var decision = AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceRead, sample.NorthEast, Now);
+        var decision = AccessPolicy.Decide(reader, sample.Chart, PermissionKey.WorkforceRead, sample.NorthEast, Now);
         Assert.Equal(grant, decision.Grant);
         Assert.Equal("Workforce reader on North and the units beneath it, through North › North East.", decision.Explanation);
-        Assert.False(AccessPolicy.Decide(reader, sample.Chart, Permissions.WorkforceWrite, sample.NorthEast, Now).Allowed);
+        Assert.False(AccessPolicy.Decide(reader, sample.Chart, PermissionKey.WorkforceWrite, sample.NorthEast, Now).Allowed);
     }
 }

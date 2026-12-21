@@ -1,3 +1,4 @@
+using Deydotci.Platform.Identity;
 using Deydotci.Platform.Shared;
 
 namespace Deydotci.Platform.Onboarding;
@@ -13,6 +14,10 @@ public record ProvisionOrganisation(
     IdentityId Founder,
     string FounderName,
     MembershipId FounderMembership,
-    GrantId FounderGrant);
+    GrantId FounderGrant)
+{
+    /// <summary>The key of the founder's link to the new organisation, which the handler loads to detect a retry.</summary>
+    public Guid FounderLink => IdentityMembership.KeyOf(Founder, Organisation);
+}
 
 public record AddUnit(RootOrganisationId Organisation, MembershipId Actor, OrganisationUnitId Unit, OrganisationUnitId Parent, string Name);

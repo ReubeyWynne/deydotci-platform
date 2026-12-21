@@ -478,6 +478,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -618,6 +625,13 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "IdentityLink",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -643,6 +657,12 @@
               "id": "AddMember/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
               "type": "INBOUND",
               "title": "IdentityAccount",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "AddMember/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
+              "type": "INBOUND",
+              "title": "IdentityMembership",
               "elementType": "READMODEL"
             }
           ],
@@ -823,6 +843,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -857,14 +884,6 @@
               "idAttribute": false
             },
             {
-              "name": "Memberships",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationMembership"
-            },
-            {
               "name": "Identity",
               "type": "Custom",
               "cardinality": "Single",
@@ -882,6 +901,85 @@
             }
           ],
           "linkedId": "AddMember/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
+          "elementCopy": false
+        },
+        {
+          "id": "AddMember/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
+          "title": "IdentityMembership",
+          "type": "READMODEL",
+          "slice": "AddMember",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "IdentityKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "OrganisationKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "MembershipKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "OrganisationName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "AddMember/Command/Deydotci.Platform.Access.AddMember",
+              "type": "OUTBOUND",
+              "title": "AddMember",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "AddMember/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
           "elementCopy": false
         }
       ],
@@ -1186,6 +1284,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -1449,6 +1554,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -1650,6 +1762,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -1740,6 +1859,13 @@
               "optional": false,
               "idAttribute": false,
               "schema": "GrantId"
+            },
+            {
+              "name": "FounderLink",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -1771,6 +1897,12 @@
               "id": "ProvisionOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
               "type": "INBOUND",
               "title": "IdentityAccount",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "ProvisionOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
+              "type": "INBOUND",
+              "title": "IdentityMembership",
               "elementType": "READMODEL"
             }
           ],
@@ -2064,14 +2196,6 @@
               "idAttribute": false
             },
             {
-              "name": "Memberships",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationMembership"
-            },
-            {
               "name": "Identity",
               "type": "Custom",
               "cardinality": "Single",
@@ -2089,6 +2213,85 @@
             }
           ],
           "linkedId": "AddMember/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
+          "elementCopy": true
+        },
+        {
+          "id": "ProvisionOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
+          "title": "IdentityMembership",
+          "type": "READMODEL",
+          "slice": "ProvisionOrganisation",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "IdentityKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "OrganisationKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "MembershipKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "OrganisationName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ProvisionOrganisation/Command/Deydotci.Platform.Onboarding.ProvisionOrganisation",
+              "type": "OUTBOUND",
+              "title": "ProvisionOrganisation",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "AddMember/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
           "elementCopy": true
         }
       ],
@@ -2262,6 +2465,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -2439,6 +2649,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -2630,6 +2847,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -2883,6 +3107,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -3089,6 +3320,13 @@
               "idAttribute": false,
               "tag": true,
               "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [

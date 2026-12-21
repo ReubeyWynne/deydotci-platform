@@ -26,9 +26,11 @@ public sealed class RequirePermissionAuthorization(MemberLookup members, TimePro
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, RequirePermissionAttribute requirement)
     {
         if (context.Resource is not HttpContext http) return;
+        // An unknown key fails closed, so a misspelt attribute denies every request instead of allowing it.
+        if (!PermissionKey.TryParse(requirement.Permission, out var permission)) return;
         if (!Guid.TryParseExact(http.Request.RouteValues["org"] as string, "N", out var org)) return;
         var member = await members.FindAsync(context.User, new RootOrganisationId(org), http.RequestAborted);
-        if (member?.Access.HoldsAnywhere(requirement.Permission, clock.GetUtcNow()) == true)
+        if (member?.Access.HoldsAnywhere(permission, clock.GetUtcNow()) == true)
             context.Succeed(requirement);
     }
 }
@@ -50,12 +52,21 @@ public sealed class MemberLookup(IDocumentStore store)
         return await session.LoadAsync<IdentityAccount>(identity.Value, cancellation);
     }
 
+    public async Task<IdentityMembership[]> MembershipsAsync(IdentityId identity, CancellationToken cancellation)
+    {
+        await using var session = store.QuerySession();
+        var links = await session.Query<IdentityMembership>().Where(link => link.IdentityKey == identity.Value).ToListAsync(cancellation);
+        return [.. links.OrderBy(link => link.OrganisationName, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
     public async Task<SignedInMember?> FindAsync(ClaimsPrincipal user, RootOrganisationId organisation, CancellationToken cancellation)
     {
         var account = await AccountAsync(user, cancellation);
-        if (account?.In(organisation) is not { } membership) return null;
+        if (account is null) return null;
         await using var session = store.LightweightSession(organisation.ToTenantId());
-        var access = await session.Events.FetchLatest<MemberAccess>(membership.Membership.Value, cancellation);
+        var link = await session.LoadAsync<IdentityMembership>(IdentityMembership.KeyOf(account.Identity, organisation), cancellation);
+        if (link is null) return null;
+        var access = await session.Events.FetchLatest<MemberAccess>(link.MembershipKey, cancellation);
         return access is null || access.Identity != account.Identity ? null : new(account, access);
     }
 }

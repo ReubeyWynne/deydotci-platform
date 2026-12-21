@@ -7,7 +7,7 @@ public record Grant(GrantId Id, RoleId Role, AccessScope Scope, EffectivePeriod 
 {
     public bool IsActive(DateTimeOffset now) => !Revoked && Period.Contains(now);
 
-    public bool Allows(string permission) => RoleCatalogue.Find(Role)?.Permissions.Contains(permission) == true;
+    public bool Allows(PermissionKey permission) => RoleCatalogue.Find(Role)?.Includes(permission) == true;
 }
 
 /// <summary>
@@ -32,9 +32,12 @@ public record MemberAccess(MembershipId Id, IdentityId Identity, string DisplayN
                 : grant)],
         };
 
+    /// <summary>The units of the grants that aren't revoked. Queries use it to find members within a scope.</summary>
+    public Guid[] GrantUnits => [.. Grants.Where(grant => !grant.Revoked).Select(grant => grant.Scope.Unit.Value).Distinct()];
+
     public Grant? FindGrant(GrantId id) => Array.Find(Grants, grant => grant.Id == id);
 
     /// <summary>Whether any active grant includes the permission. Endpoints use this coarse check before loading a resource.</summary>
-    public bool HoldsAnywhere(string permission, DateTimeOffset now) =>
+    public bool HoldsAnywhere(PermissionKey permission, DateTimeOffset now) =>
         Grants.Any(grant => grant.IsActive(now) && grant.Allows(permission));
 }

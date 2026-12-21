@@ -18,7 +18,7 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
             Text("ROOT ORGANISATION").Class("eyebrow"),
             Text(Chart.Name).Class("page-title"),
         ]),
-        Shell.Section("Your access", [.. GrantRows(View.Actor, revocable: false)]),
+        Shell.Section("Your access", [.. GrantRows(View.Actor)]),
         Shell.Section("Organisation chart", [
             .. Chart.InTreeOrder().Select(unit =>
                 Text(unit.Name).Class("unit depth-" + Math.Min(Chart.Depth(unit.Id), 6))),
@@ -33,46 +33,60 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
     ]);
 
     private Widget Members() => Shell.Section("Members and grants", [
+        View.Members.Length == 0 ? Text("No other members within your scope.").Class("muted") : null,
         .. View.Members.Select(member => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
             Text(member.DisplayName).Class("member-name"),
-            .. GrantRows(member, revocable: true),
+            .. member.Grants.Length == 0
+                ? [Text("No grants").Class("muted")]
+                : member.Grants.Select(g => GrantRow(g.Grant, g.Revocable ? member : null)),
         ]).Class("member")),
         Forms.Form($"{Base}/members", [
             Forms.Field("member", "Display name", "name"),
             Forms.Submit("Add member"),
         ], "Add a member"),
-        Forms.Form($"{Base}/grants", [
-            Forms.Choice("grant", "Member", "member", [.. View.Members
-                .Where(m => m.Id != View.Actor.Id)
-                .Select(m => new ChoiceOption(m.Membership.ToString(), m.DisplayName))]),
+        View.Members.Length == 0 ? null : Forms.Form($"{Base}/grants", [
+            Forms.Choice("grant", "Member", "member", [.. View.Members.Select(m => new ChoiceOption(m.Membership.ToString(), m.DisplayName))]),
             Forms.Choice("grant", "Role", "role", [.. RoleCatalogue.All.Select(r => new ChoiceOption(r.Id.Value, r.Name))]),
-            Forms.Choice("grant", "Unit", "unit", UnitOptions([.. Chart.Units.Select(u => u.Id)])),
+            Forms.Choice("grant", "Unit", "unit", UnitOptions(View.DelegableUnits)),
             Forms.Choice("grant", "Scope", "scope", [new("subtree", "This unit and the units beneath it"), new("only", "This unit only")]),
+            Forms.Field("grant", "Start date (UTC, optional)", "from", required: false, type: InputType.Date),
+            Forms.Field("grant", "End date (UTC, optional)", "until", required: false, type: InputType.Date),
+            Text(OwnEnd() is { } end
+                ? $"Access ends at the start of the end date. Leave it empty to end with your own access, on {end:d MMMM yyyy HH:mm} UTC."
+                : "Access ends at the start of the end date. Leave it empty for access with no planned end.").Class("muted"),
             Forms.Hidden("grant", "grant", GrantId.New().ToString()),
             Forms.Submit("Grant access"),
         ], "Grant access"),
-    ], "Grants add up. A member sees a unit when any active grant covers it.");
+    ], "You see the members and grants within your own scope. Grants add up: a member sees a unit when any active grant covers it.");
 
-    private IEnumerable<Widget> GrantRows(MemberAccess member, bool revocable)
+    /// <summary>When the actor's own delegation ends, or nothing when it has no planned end.</summary>
+    private DateTimeOffset? OwnEnd() =>
+        View.Actor.Grants.Where(g => g.IsActive(Now) && g.Allows(PermissionKey.AccessDelegate))
+            .Select(g => Delegation.CoverUntil(View.Actor, Chart, PermissionKey.AccessDelegate, g.Scope, Now).Until)
+            .OrderByDescending(end => end ?? DateTimeOffset.MaxValue).FirstOrDefault();
+
+    private IEnumerable<Widget> GrantRows(MemberAccess member)
     {
         if (member.Grants.Length == 0)
             yield return Text("No grants").Class("muted");
-        foreach (var grant in member.Grants)
-        {
-            var role = RoleCatalogue.Find(grant.Role)?.Name ?? grant.Role.Value;
-            var status = grant.Revoked ? "revoked" : grant.IsActive(Now) ? "active" : "inactive";
-            yield return Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
-                Expanded(Text($"{role} on {grant.Scope.Describe(Chart)}")),
-                Text(status).Class("status " + status),
-                revocable && status == "active" && member.Id != View.Actor.Id
-                    ? Forms.InlineForm($"{Base}/grants/revoke", [
-                        Forms.Hidden("revoke" + grant.Id, "member", member.Membership.ToString()),
-                        Forms.Hidden("revoke" + grant.Id, "grant", grant.Id.ToString()),
-                        RawButton(Text("Revoke"), submit: true).Class("button quiet"),
-                    ], $"Revoke {role} from {member.DisplayName}")
-                    : null,
-            ]).Class("grant");
-        }
+        foreach (var grant in member.Grants) yield return GrantRow(grant, null);
+    }
+
+    /// <summary>One grant, with a revoke button when <paramref name="revocableFrom"/> names the member who holds it.</summary>
+    private Widget GrantRow(Grant grant, MemberEntry? revocableFrom)
+    {
+        var role = RoleCatalogue.Find(grant.Role)?.Name ?? grant.Role.Value;
+        var status = grant.Revoked ? "revoked" : grant.IsActive(Now) ? "active" : grant.Period.From > Now ? "scheduled" : "expired";
+        var period = grant.Period.Until is { } until ? $", until {until:d MMM yyyy}" : "";
+        return Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
+            Expanded(Text($"{role} on {grant.Scope.Describe(Chart)}{period}")),
+            Text(status).Class("status " + status),
+            revocableFrom is null ? null : Forms.InlineForm($"{Base}/grants/revoke", [
+                Forms.Hidden("revoke" + grant.Id, "member", revocableFrom.Membership.ToString()),
+                Forms.Hidden("revoke" + grant.Id, "grant", grant.Id.ToString()),
+                RawButton(Text("Revoke"), submit: true).Class("button quiet"),
+            ], $"Revoke {role} from {revocableFrom.DisplayName}"),
+        ]).Class("grant");
     }
 
     private Widget Workforce()
