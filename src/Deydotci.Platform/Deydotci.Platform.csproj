@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" />
+    <PackageReference Include="WolverineFx.Http.Marten" Version="7.2.0" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.2.0" />
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.4" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <TestPackageReference Include="AngleSharp" Version="1.11.3" />
+    <TestPackageReference Include="Bobcat.Xunit" Version="1.5.2" />
+    <TestPackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+    <TestPackageReference Include="NetArchTest.eNhancedEdition" Version="1.4.5" />
+    <TestPackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <TestPackageReference Include="WolverineFx.Bobcat" Version="7.2.0" />
+  </ItemGroup>
+</Project>

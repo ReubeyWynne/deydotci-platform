@@ -1,0 +1,9 @@
+using Deydotci.Platform.Shared;
+
+namespace Deydotci.Platform.Organisations;
+
+/// <summary>A root organisation exists, with one root unit at the top of its chart.</summary>
+public record OrganisationProvisioned(RootOrganisationId Organisation, string Name, OrganisationUnitId RootUnit, DateTimeOffset At);
+
+/// <summary>A unit joined the chart beneath an existing unit.</summary>
+public record UnitAdded(OrganisationUnitId Unit, OrganisationUnitId Parent, string Name, DateTimeOffset At);

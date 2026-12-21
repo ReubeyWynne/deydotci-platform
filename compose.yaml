@@ -1,0 +1,31 @@
+# Local development only. The credentials and the development sign-in are not for any shared environment.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: deydotci
+      POSTGRES_DB: deydotci
+    ports:
+      - "127.0.0.1:5449:5432"
+    volumes:
+      - platform-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "deydotci"]
+      interval: 2s
+      retries: 20
+
+  app:
+    build: .
+    profiles: [app]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Auth__DevelopmentSignIn: "true"
+      ConnectionStrings__Platform: Host=db;Port=5432;Database=deydotci;Username=postgres;Password=deydotci
+    ports:
+      - "127.0.0.1:5100:8080"
+
+volumes:
+  platform-data:
