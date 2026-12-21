@@ -4,6 +4,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 
 - [The board for the first slice](docs/event-model/delegate-access.md)
 - [Decisions for milestone 0](docs/decisions.md)
+- [Architecture decision records](docs/adr/README.md)
 
 ## Run it
 

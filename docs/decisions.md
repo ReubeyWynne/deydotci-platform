@@ -1,6 +1,6 @@
 # Decisions for milestone 0
 
-These record what milestone 0 chose, and what it deliberately left for later. The product direction is in the two planning comments on [Inlay PR 17](https://github.com/ReubeyWynne/Inlay/pull/17).
+This page describes the milestone 0 implementation. The [architecture decision records](adr/README.md) explain the intended boundaries, trade-offs and open proposals.
 
 ## What milestone 0 builds
 
