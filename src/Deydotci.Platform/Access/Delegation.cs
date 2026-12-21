@@ -10,7 +10,7 @@ public static class Delegation
 {
     /// <summary>
     /// The actor needs <see cref="PermissionKey.AccessDelegate"/> and every permission of the role across the whole
-    /// requested scope, for the whole requested period, so that delegation never widens access in space or time.
+    /// requested scope now, and for the whole requested period, so that delegation never widens access in space or time.
     /// A grant may start later than now but not earlier. An empty end inherits the end of the actor's own cover.
     /// A member can't grant access to themselves.
     /// </summary>
@@ -33,6 +33,11 @@ public static class Delegation
         DateTimeOffset? until = command.Until;
         foreach (var permission in role.Permissions.Prepend(PermissionKey.AccessDelegate).Distinct())
         {
+            // The actor needs authority over the scope now, when they make the grant, as well as unbroken cover
+            // for the whole period of the grant. Authority that starts later can't be used early.
+            if (!CoverUntil(actor, chart, permission, command.Scope, now).Covered)
+                throw new AccessDeniedException(
+                    $"{actor.DisplayName} can't delegate {permission} on {command.Scope.Describe(chart)} now.");
             var cover = CoverUntil(actor, chart, permission, command.Scope, from);
             if (cover is { Covered: false } || (command.Until is { } end && cover.Until is { } coverEnd && end > coverEnd))
                 throw new AccessDeniedException(

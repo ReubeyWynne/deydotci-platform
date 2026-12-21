@@ -32,8 +32,17 @@ public record MemberAccess(MembershipId Id, IdentityId Identity, string DisplayN
                 : grant)],
         };
 
-    /// <summary>The units of the grants that aren't revoked. Queries use it to find members within a scope.</summary>
-    public Guid[] GrantUnits => [.. Grants.Where(grant => !grant.Revoked).Select(grant => grant.Scope.Unit.Value).Distinct()];
+    /// <summary>The units of every grant, revoked or not. Queries use it to find members within a scope.</summary>
+    public Guid[] GrantUnits => [.. Grants.Select(grant => grant.Scope.Unit.Value).Distinct()];
+
+    /// <summary>
+    /// When the member's last grant that isn't revoked ends: <see cref="DateTimeOffset.MaxValue"/> when one has no
+    /// planned end, and <see cref="DateTimeOffset.MinValue"/> when there is none. A member has no live grant exactly
+    /// when this is at or before now, so queries can find members who are waiting for access.
+    /// </summary>
+    public DateTimeOffset LiveUntil => Grants.Where(grant => !grant.Revoked)
+        .Select(grant => grant.Period.Until ?? DateTimeOffset.MaxValue)
+        .DefaultIfEmpty(DateTimeOffset.MinValue).Max();
 
     public Grant? FindGrant(GrantId id) => Array.Find(Grants, grant => grant.Id == id);
 

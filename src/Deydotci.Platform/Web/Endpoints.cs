@@ -118,8 +118,9 @@ public static class Endpoints
             {
                 var unit = ParseId<OrganisationUnitId>(form["unit"]);
                 var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-                // A start date of today means now, because the start of today has already passed.
-                var from = ParseDate(form["from"]) is { } start && start > today ? StartOf(start) : (DateTimeOffset?)null;
+                // A blank start or today means now, because the start of today has already passed. Any other date
+                // passes through, so that the domain rejects a date in the past.
+                var from = ParseDate(form["from"]) is { } start && start != today ? StartOf(start) : (DateTimeOffset?)null;
                 var until = ParseDate(form["until"]) is { } end ? StartOf(end) : (DateTimeOffset?)null;
                 return new GrantAccess(tenant, member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]),
                     new RoleId(form["role"].ToString()),

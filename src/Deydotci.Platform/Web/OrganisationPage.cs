@@ -51,19 +51,11 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
             Forms.Choice("grant", "Scope", "scope", [new("subtree", "This unit and the units beneath it"), new("only", "This unit only")]),
             Forms.Field("grant", "Start date (UTC, optional)", "from", required: false, type: InputType.Date),
             Forms.Field("grant", "End date (UTC, optional)", "until", required: false, type: InputType.Date),
-            Text(OwnEnd() is { } end
-                ? $"Access ends at the start of the end date. Leave it empty to end with your own access, on {end:d MMMM yyyy HH:mm} UTC."
-                : "Access ends at the start of the end date. Leave it empty for access with no planned end.").Class("muted"),
+            Text("Access ends at the start of the end date. Leave the end blank to inherit the limit of your own authority for the selected scope and period.").Class("muted"),
             Forms.Hidden("grant", "grant", GrantId.New().ToString()),
             Forms.Submit("Grant access"),
         ], "Grant access"),
     ], "You see the members and grants within your own scope. Grants add up: a member sees a unit when any active grant covers it.");
-
-    /// <summary>When the actor's own delegation ends, or nothing when it has no planned end.</summary>
-    private DateTimeOffset? OwnEnd() =>
-        View.Actor.Grants.Where(g => g.IsActive(Now) && g.Allows(PermissionKey.AccessDelegate))
-            .Select(g => Delegation.CoverUntil(View.Actor, Chart, PermissionKey.AccessDelegate, g.Scope, Now).Until)
-            .OrderByDescending(end => end ?? DateTimeOffset.MaxValue).FirstOrDefault();
 
     private IEnumerable<Widget> GrantRows(MemberAccess member)
     {

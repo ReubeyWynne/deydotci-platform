@@ -485,6 +485,13 @@
               "cardinality": "List",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -848,6 +855,13 @@
               "name": "GrantUnits",
               "type": "UUID",
               "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
               "optional": false,
               "idAttribute": false
             }
@@ -1291,6 +1305,13 @@
               "cardinality": "List",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -1561,6 +1582,13 @@
               "cardinality": "List",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -1767,6 +1795,13 @@
               "name": "GrantUnits",
               "type": "UUID",
               "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
               "optional": false,
               "idAttribute": false
             }
@@ -2472,6 +2507,13 @@
               "cardinality": "List",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -2654,6 +2696,13 @@
               "name": "GrantUnits",
               "type": "UUID",
               "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
               "optional": false,
               "idAttribute": false
             }
@@ -2852,6 +2901,13 @@
               "name": "GrantUnits",
               "type": "UUID",
               "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
               "optional": false,
               "idAttribute": false
             }
@@ -3114,6 +3170,13 @@
               "cardinality": "List",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -3325,6 +3388,13 @@
               "name": "GrantUnits",
               "type": "UUID",
               "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
               "optional": false,
               "idAttribute": false
             }

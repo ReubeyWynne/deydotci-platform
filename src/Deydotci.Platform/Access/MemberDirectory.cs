@@ -22,6 +22,7 @@ public static class MemberDirectory
         if (delegated.Length == 0) return [];
         bool InScope(Grant grant) => delegated.Any(d => d.Scope.Covers(grant.Scope, chart));
         bool Live(Grant grant) => !grant.Revoked && (grant.Period.Until is null || grant.Period.Until > now);
+        // The same rule as MemberAccess.LiveUntil, which ReadMemberDirectory filters on in PostgreSQL.
 
         return [.. members
             .Where(member => member.Id != actor.Id)
@@ -34,8 +35,8 @@ public static class MemberDirectory
 }
 
 /// <summary>
-/// Loads the members that a delegate may see. The database returns only members with a grant on a unit that the
-/// delegate covers, or with no grant that isn't revoked; <see cref="MemberDirectory.Visible"/> then removes the rest.
+/// Loads the members that a delegate may see. The database returns a superset of <see cref="MemberDirectory.Visible"/>:
+/// members with any grant, revoked or not, on a unit that the delegate covers, and members with no live grant. <see cref="MemberDirectory.Visible"/> then removes the rest.
 /// </summary>
 public sealed record ReadMemberDirectory(OrganisationChart Chart, MemberAccess Actor, DateTimeOffset Now) : IQueryPlan<MemberEntry[]>
 {
@@ -44,7 +45,7 @@ public sealed record ReadMemberDirectory(OrganisationChart Chart, MemberAccess A
         var units = AccessPolicy.PermittedUnits(Actor, Chart, PermissionKey.AccessDelegate, Now).Select(u => u.Value).ToArray();
         if (units.Length == 0) return [];
         var candidates = await session.Query<MemberAccess>()
-            .Where(member => member.GrantUnits.Any(unit => units.Contains(unit)) || !member.GrantUnits.Any())
+            .Where(member => member.GrantUnits.Any(unit => units.Contains(unit)) || member.LiveUntil <= Now)
             .ToListAsync(token);
         return MemberDirectory.Visible(Actor, Chart, candidates, Now);
     }

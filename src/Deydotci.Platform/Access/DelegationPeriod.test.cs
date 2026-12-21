@@ -92,4 +92,28 @@ public class DelegationPeriodTests
         var rob = Member("Rob");
         Assert.Null(Delegation.Grant(Request(admin, rob), admin, sample.Chart, rob, Now).Period.Until);
     }
+
+    [Fact]
+    public void EmptyEndFollowsTheAuthorityForTheChosenScope()
+    {
+        // Tia administers South with no planned end, and North only until End.
+        var admin = With(TemporaryAdministrator(), RoleCatalogue.Administrator, AccessScope.Subtree(sample.South), new(SampleChart.Start));
+        var rob = Member("Rob");
+        Assert.Equal(End, Delegation.Grant(Request(admin, rob), admin, sample.Chart, rob, Now).Period.Until);
+        var south = Request(admin, rob) with { Scope = AccessScope.Subtree(sample.South) };
+        Assert.Null(Delegation.Grant(south, admin, sample.Chart, rob, Now).Period.Until);
+    }
+
+    [Fact]
+    public void AuthorityThatStartsLaterCantBeUsedEarly()
+    {
+        // Tia administers South now, and North only from next month.
+        var admin = With(Member("Tia"), RoleCatalogue.Administrator, AccessScope.Subtree(sample.South), new(SampleChart.Start));
+        admin = With(admin, RoleCatalogue.Administrator, AccessScope.Subtree(sample.North), new(Now.AddDays(31)));
+        var rob = Member("Rob");
+        Assert.Throws<AccessDeniedException>(() =>
+            Delegation.Grant(Request(admin, rob, from: Now.AddDays(40)), admin, sample.Chart, rob, Now));
+        Assert.Throws<AccessDeniedException>(() =>
+            Delegation.Grant(Request(admin, rob), admin, sample.Chart, rob, Now));
+    }
 }

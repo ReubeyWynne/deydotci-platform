@@ -392,6 +392,122 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
                 AccessScope.Subtree(chart.Root.Id)), TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task GrantFormDatesAndScheduledAuthorityMeetTheRules()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        using var founder = app.NewBrowser();
+        using var provisioned = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
+            new Dictionary<string, string> { ["name"] = "Dates Ltd", ["founder"] = "Dot" });
+        var orgPath = provisioned.Headers.Location!.OriginalString;
+        var page = await founder.Page(orgPath);
+        await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "North" }));
+        await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "South" }));
+        await Ok(founder.Submit(page, "Add a member", new Dictionary<string, string> { ["name"] = "Fay" }));
+        await Ok(founder.Submit(page, "Add a member", new Dictionary<string, string> { ["name"] = "Ray" }));
+        page = await founder.Page(orgPath);
+        var north = OptionValue(page, "Grant access", "unit", "North");
+        var south = OptionValue(page, "Grant access", "unit", "South");
+        var fay = OptionValue(page, "Grant access", "member", "Fay");
+        var ray = OptionValue(page, "Grant access", "member", "Ray");
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var yesterday = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd");
+        Dictionary<string, string> Grant(string member, string role, string unit, string from = "") => new()
+        {
+            ["member"] = member, ["role"] = role, ["unit"] = unit, ["scope"] = "subtree", ["from"] = from,
+            ["grant"] = Guid.NewGuid().ToString("N"),
+        };
+
+        // A start date of yesterday is refused and appends nothing. Today means now.
+        var events = await EventCount(orgPath, "Ray");
+        await Refused(HttpStatusCode.BadRequest, founder.Submit(page, "Grant access", Grant(ray, "workforce-reader", north, yesterday)));
+        Assert.Equal(events, await EventCount(orgPath, "Ray"));
+        await Ok(founder.Submit(page, "Grant access", Grant(ray, "workforce-reader", north, today)));
+        Assert.Equal(events + 1, await EventCount(orgPath, "Ray"));
+
+        // Fay administers South now, and North only from next month.
+        await Ok(founder.Submit(page, "Grant access", Grant(fay, "administrator", south)));
+        await Ok(founder.Submit(page, "Grant access", Grant(fay, "administrator", north, DateTime.UtcNow.AddDays(31).ToString("yyyy-MM-dd"))));
+
+        // Fay can't use the North authority early, through the form or through an internal message.
+        using var delegate_ = app.NewBrowser();
+        await SignInAs(delegate_, "Fay");
+        events = await EventCount(orgPath, "Ray");
+        await Refused(HttpStatusCode.Forbidden, delegate_.Post($"{orgPath}/grants",
+            Grant(ray, "workforce-reader", north, DateTime.UtcNow.AddDays(40).ToString("yyyy-MM-dd"))));
+
+        var tenant = orgPath["/orgs/".Length..];
+        var store = app.Services.GetRequiredService<IDocumentStore>();
+        await using var session = store.QuerySession(tenant);
+        var members = await session.Query<MemberAccess>().ToListAsync(cancel);
+        var chart = await session.Query<Organisations.OrganisationChart>().SingleAsync(cancel);
+        using var scope = app.Services.CreateScope();
+        var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
+        await Assert.ThrowsAsync<Shared.AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
+            new GrantAccess(chart.Organisation, members.Single(m => m.DisplayName == "Fay").Membership,
+                members.Single(m => m.DisplayName == "Ray").Membership, Shared.GrantId.New(), RoleCatalogue.WorkforceReader.Id,
+                AccessScope.Subtree(Shared.OrganisationUnitId.From(Guid.ParseExact(north, "N"))), DateTimeOffset.UtcNow.AddDays(40)), cancel));
+        Assert.Equal(events, await EventCount(orgPath, "Ray"));
+    }
+
+    [Fact]
+    public async Task MemberQueryInPostgresMatchesTheDirectoryRule()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        using var scope = app.Services.CreateScope();
+        var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
+        var provision = new Onboarding.ProvisionOrganisation(Shared.RootOrganisationId.New(), Shared.OrganisationUnitId.New(), "Directory Ltd",
+            Shared.IdentityId.New(), "Dee", Shared.MembershipId.New(), Shared.GrantId.New());
+        var tenant = provision.Organisation.ToTenantId();
+        var org = provision.Organisation;
+        var admin = provision.FounderMembership;
+        await bus.InvokeForTenantAsync(tenant, provision, cancel);
+        var north = Shared.OrganisationUnitId.New();
+        var south = Shared.OrganisationUnitId.New();
+        await bus.InvokeForTenantAsync(tenant, new Onboarding.AddUnit(org, admin, north, provision.RootUnit, "North"), cancel);
+        await bus.InvokeForTenantAsync(tenant, new Onboarding.AddUnit(org, admin, south, provision.RootUnit, "South"), cancel);
+
+        var past = DateTimeOffset.UtcNow.AddDays(-30);
+        var store = app.Services.GetRequiredService<IDocumentStore>();
+        async Task<Shared.MembershipId> Member(string name, params (Shared.OrganisationUnitId Unit, Shared.EffectivePeriod Period, bool Revoked)[] grants)
+        {
+            var id = Shared.MembershipId.New();
+            await using var session = store.LightweightSession(tenant);
+            var events = new List<object> { new MembershipStarted(id, Shared.IdentityId.New(), name, admin, past) };
+            foreach (var (unit, period, revoked) in grants)
+            {
+                var grant = Shared.GrantId.New();
+                events.Add(new AccessGranted(id, grant, RoleCatalogue.WorkforceReader.Id, AccessScope.Subtree(unit), period, admin, past));
+                if (revoked) events.Add(new AccessRevoked(id, grant, admin, past.AddDays(1)));
+            }
+            session.Events.StartStream<MemberAccess>(id.Value, [.. events]);
+            await session.SaveChangesAsync(cancel);
+            return id;
+        }
+
+        var nina = await Member("Nina");
+        await bus.InvokeForTenantAsync(tenant, new GrantAccess(org, admin, nina, Shared.GrantId.New(), RoleCatalogue.Administrator.Id,
+            AccessScope.Subtree(north)), cancel);
+        await Member("Expired South", (south, new(past, past.AddDays(2)), false));
+        await Member("Revoked South", (south, new(past), true));
+        await Member("Future South", (south, new(DateTimeOffset.UtcNow.AddDays(10)), false));
+        await Member("Live South", (south, new(past), false));
+        await Member("Revoked North", (north, new(past), true), (south, new(past), false));
+        await Member("Expired North", (north, new(past, past.AddDays(2)), false), (south, new(past), false));
+        await Member("Future North", (north, new(DateTimeOffset.UtcNow.AddDays(10)), false));
+
+        await using var query = store.QuerySession(tenant);
+        var all = await query.Query<MemberAccess>().ToListAsync(cancel);
+        var chart = await query.Query<Organisations.OrganisationChart>().SingleAsync(cancel);
+        var actor = all.Single(m => m.Id == nina);
+        var now = DateTimeOffset.UtcNow;
+        var expected = MemberDirectory.Visible(actor, chart, all, now).Select(m => m.DisplayName).ToArray();
+        var planned = (await query.QueryByPlanAsync(new ReadMemberDirectory(chart, actor, now), cancel)).Select(m => m.DisplayName).ToArray();
+
+        Assert.Equal(expected, planned);
+        Assert.Equal(["Expired North", "Expired South", "Future North", "Revoked North", "Revoked South"], planned);
+    }
+
     private static string Location(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Found, response.StatusCode);
