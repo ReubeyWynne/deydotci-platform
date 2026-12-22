@@ -114,7 +114,7 @@ public static class ProvisioningProgress
         ProvisioningStage.Accepted => new PrepareStorage(request.Id, request.Organisation, request.Founder, request.Storage, databaseId),
         ProvisioningStage.StoragePrepared => new CommitFoundingAccess(request.Id, request.Command()),
         ProvisioningStage.FoundingAccessCommitted => new LinkFounder(request.Id,
-            new JoinOrganisation(new(request.Founder), request.FounderName, request.Root, new(request.FounderMembership), request.Name)),
+            new JoinOrganisation(new(request.Founder), request.Root, new(request.FounderMembership), request.Name)),
         ProvisioningStage.IdentityLinked => new ConfirmFounderMembership(request.Id, request.Organisation, request.Founder, request.FounderMembership),
         _ => null,
     };

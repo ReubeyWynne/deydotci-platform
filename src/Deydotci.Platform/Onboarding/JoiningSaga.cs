@@ -105,7 +105,7 @@ public static class JoinProgress
         JoinStage.IdentityReserved => new StartMembership(join.Id,
             new(join.Root, new(join.Inviter), join.Membership, new(join.Identity), join.DisplayName)),
         JoinStage.MembershipStarted => new LinkMember(join.Id,
-            new(new(join.Identity), join.DisplayName, join.Root, join.Membership, join.OrganisationName)),
+            new(new(join.Identity), join.Root, join.Membership, join.OrganisationName)),
         JoinStage.IdentityLinked => new ConfirmMember(join.Id, new(join.Identity), new(join.Root, join.Membership)),
         _ => null,
     };

@@ -33,13 +33,12 @@ public sealed class NamesOnly<T>() : JsonStringEnumConverter<T>(namingPolicy: nu
 
 /// <summary>The JSON of every contract, generated at compile time so that a client can use Native AOT.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-[JsonSerializable(typeof(SessionView)), JsonSerializable(typeof(DevelopmentSignIn)), JsonSerializable(typeof(SignInAnswer))]
-[JsonSerializable(typeof(RegisterAccount)), JsonSerializable(typeof(LinkAccount))]
+[JsonSerializable(typeof(SessionView))]
 [JsonSerializable(typeof(ProvisionRoot)), JsonSerializable(typeof(ProvisioningView))]
 [JsonSerializable(typeof(InvitationSecret)), JsonSerializable(typeof(InvitationView)), JsonSerializable(typeof(JoinView))]
 [JsonSerializable(typeof(OrganisationView)), JsonSerializable(typeof(AddUnit)), JsonSerializable(typeof(SetSignInPolicy))]
 [JsonSerializable(typeof(MembersView)), JsonSerializable(typeof(InviteMember)), JsonSerializable(typeof(InvitationIssued))]
-[JsonSerializable(typeof(AddDevelopmentMember)), JsonSerializable(typeof(GrantRole))]
+[JsonSerializable(typeof(GrantRole))]
 [JsonSerializable(typeof(WorkersView)), JsonSerializable(typeof(RegisterWorker)), JsonSerializable(typeof(WorkerDetailView))]
 [JsonSerializable(typeof(RecordDetail)), JsonSerializable(typeof(DiscloseDetail)), JsonSerializable(typeof(DisclosedDetail)), JsonSerializable(typeof(DisclosuresView))]
 [JsonSerializable(typeof(Refusal))]

@@ -20,9 +20,9 @@ public enum Progress
 
 /// <summary>
 /// Provisions a root organisation. <see cref="Request"/> is a random ID that the client chooses once for each form, so
-/// a repeat finds the first request. <see cref="Founder"/> counts only when nobody is signed in.
+/// a repeat finds the first request. The caller becomes its founder.
 /// </summary>
-public sealed record ProvisionRoot(string Request, string Name, string Founder, StorageKind Storage);
+public sealed record ProvisionRoot(string Request, string Name, StorageKind Storage);
 
 /// <summary><see cref="Organisation"/> is set once the organisation can be opened.</summary>
 public sealed record ProvisioningView(string Id, string Name, StorageKind Storage, Progress Progress, string? Reason, string? Organisation);

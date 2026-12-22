@@ -35,7 +35,7 @@ public sealed class PlatformFixture : IAsyncLifetime
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public Uri Platform => app!.GetEndpoint("platform", "http");
+    public Uri Site => app!.GetEndpoint("web", "http");
 
     private string Provider => app!.GetEndpoint("keycloak", "http").ToString().TrimEnd('/');
 
@@ -53,7 +53,7 @@ public sealed class PlatformFixture : IAsyncLifetime
         try
         {
             await app.StartAsync(limit.Token);
-            await app.ResourceNotifications.WaitForResourceHealthyAsync("platform", limit.Token);
+            await app.ResourceNotifications.WaitForResourceHealthyAsync("web", limit.Token);
         }
         catch
         {
@@ -71,7 +71,7 @@ public sealed class PlatformFixture : IAsyncLifetime
     /// <summary>A browser profile of its own, with no cookies at the platform or at a provider.</summary>
     public async Task<IPage> NewPersonAsync()
     {
-        var context = await browser!.NewContextAsync(new() { BaseURL = Platform.ToString() });
+        var context = await browser!.NewContextAsync(new() { BaseURL = Site.ToString() });
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
         return page;
@@ -139,7 +139,7 @@ public sealed class PlatformFixture : IAsyncLifetime
         var folder = Directory.CreateDirectory(Path.Combine(Projects.Deydotci_AppHost.ProjectPath, "..", "..", "TestResults", "browser", test)).FullName;
         foreach (var (index, page) in (browser?.Contexts ?? []).SelectMany(context => context.Pages).Index())
             await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"page-{index}.png"), FullPage = true });
-        foreach (var resource in new[] { "platform", "postgres", "keycloak", "openbao" })
+        foreach (var resource in new[] { "web", "identity", "platform", "postgres", "keycloak", "openbao" })
         {
             // Aspire keeps the log under the name of the running instance, such as platform-abcdefgh.
             if (!app!.ResourceNotifications.TryGetCurrentState(resource, out var state)) continue;

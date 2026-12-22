@@ -14,10 +14,9 @@ public record ReserveMembership(IdentityId Identity, RootOrganisationId Organisa
 }
 
 /// <summary>
-/// Confirms an identity's link to its membership of one root organisation, and creates the identity's account when
-/// it is new. The caller sends it after the membership stream exists, with the same IDs on every retry.
+/// Confirms an identity's link to its membership of one root organisation. The caller sends it after the membership stream exists, with the same IDs on every retry.
 /// </summary>
-public record JoinOrganisation(IdentityId Identity, string DisplayName, RootOrganisationId Organisation, MembershipId Membership,
+public record JoinOrganisation(IdentityId Identity, RootOrganisationId Organisation, MembershipId Membership,
     string OrganisationName)
 {
     public Guid Link => IdentityMembership.KeyOf(Identity, Organisation);
@@ -44,14 +43,11 @@ public static class ReserveMembershipHandler
 [MartenStore(typeof(IControlPlaneStore))]
 public static class JoinOrganisationHandler
 {
-    public static IEnumerable<IMartenOp> Handle(JoinOrganisation command,
-        [Entity(nameof(JoinOrganisation.Identity), Required = false)] IdentityAccount? account,
-        [Entity(nameof(JoinOrganisation.Link), Required = false)] IdentityMembership? link)
-    {
-        if (account is null) yield return MartenOps.Insert(new IdentityAccount(command.Identity.Value, command.DisplayName.Trim()));
-        if (IdentityMembership.DecideConfirm(link, command.Identity, command.Organisation, command.Membership, command.OrganisationName) is { } confirmed)
-            yield return link is null ? MartenOps.Insert(confirmed) : MartenOps.Store(confirmed);
-    }
+    public static IMartenOp Handle(JoinOrganisation command,
+        [Entity(nameof(JoinOrganisation.Link), Required = false)] IdentityMembership? link) =>
+        IdentityMembership.DecideConfirm(link, command.Identity, command.Organisation, command.Membership, command.OrganisationName) is { } confirmed
+            ? link is null ? MartenOps.Insert(confirmed) : MartenOps.Store(confirmed)
+            : MartenOps.Nothing();
 }
 
 /// <summary>Runs against the control plane's store, because identities belong to no tenant.</summary>

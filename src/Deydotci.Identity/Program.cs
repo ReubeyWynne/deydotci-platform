@@ -98,4 +98,5 @@ X509Certificate2[] Load(string section) => configuration.GetSection(section).Get
     ? [.. paths.Select(path => X509CertificateLoader.LoadPkcs12FromFile(path, configuration["Certificates:Password"]))]
     : throw new InvalidOperationException($"Set {section} to the PKCS #12 files of this host.");
 
-public partial class Program;
+// The tests load three hosts, so this name stays inside its own assembly.
+internal partial class Program;

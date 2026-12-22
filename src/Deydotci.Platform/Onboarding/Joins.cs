@@ -64,17 +64,6 @@ public sealed class Joins(IControlPlaneStore store, IMessageBus bus, TimeProvide
 
     public Task ResumeAsync(Guid join, CancellationToken cancellation) => bus.InvokeAsync(new ResumeJoin(join), cancellation);
 
-    /// <summary>Waits up to ten seconds for a join to end, and returns its latest record.</summary>
-    public async Task<MembershipJoin> OutcomeAsync(Guid join, CancellationToken cancellation)
-    {
-        for (var attempt = 0; ; attempt++)
-        {
-            var record = (await LoadAsync(join, cancellation))!;
-            if (record.Status is JoinStatus.Completed or JoinStatus.Rejected || attempt == 200) return record;
-            await Task.Delay(50, cancellation);
-        }
-    }
-
     /// <summary>Whether the identity's place in the organisation belongs to this membership, and hasn't ended.</summary>
     private async Task<bool> HoldsAsync(MembershipJoin join, CancellationToken cancellation)
     {

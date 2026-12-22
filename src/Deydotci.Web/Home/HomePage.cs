@@ -12,45 +12,20 @@ public sealed partial record ShowHome
     public static async Task<IResult> Handle(ShowHome route, IPlatformApi api, CancellationToken cancellation) => new HomePage(await api.GetSession(cancellation));
 }
 
-[Route("POST /sign-out")]
-public sealed partial record SignOut
-{
-    public static async Task<IResult> Handle(SignOut route, IPlatformApi api, CancellationToken cancellation)
-    {
-        await api.SignOut(cancellation);
-        return Results.Redirect(new ShowHome().Url);
-    }
-}
-
-/// <summary>Signs in as any identity. The API has no such operation unless the development sign-in is on.</summary>
-[Route("POST /dev/sign-in")]
-public sealed partial record SignInForDevelopment
-{
-    public static async Task<IResult> Handle(SignInForDevelopment route, FormInput form, IPlatformApi api, CancellationToken cancellation)
-    {
-        await api.SignInForDevelopment(new() { Account = form.Id("identity") }, cancellation);
-        return Results.Redirect(new ShowHome().Url);
-    }
-}
-
 /// <summary>
 /// The landing page. A signed-in identity sees its organisations and can provision another.
 /// A visitor signs in through one of the registered providers.
-/// With development sign-in on, anyone can also sign in as an existing identity.
 /// </summary>
 public sealed record HomePage(SessionView Session) : Page
 {
     public override string Title => "deydotci";
 
-    private bool Development => Session.DevelopmentAccounts is not null;
-
     protected override Widget Scaffold() => Shell.Frame(Session.Account?.DisplayName, [
         Session.Account is null ? null : Organisations(),
-        Session.Account is not null || Session.Providers.Count == 0 ? null
-            : Shell.Section("Sign in", [SignInLinks.For(Session.Providers, new ShowHome().Url)]),
-        Session.Account is null && !Development ? null : Provision(),
+        Session.Account is not null ? null
+            : Shell.Section("Sign in", [SignInLinks.For(Session.Providers, new ShowHome().Url), Shell.Go(new ChooseSignIn(), "Other ways to sign in")]),
+        Session.Account is null ? null : Provision(),
         Session.Account is null || Session.Providers.Count == 0 ? null : SignIns(),
-        Session.DevelopmentAccounts is not { Count: > 0 } accounts ? null : DevelopmentSignIn(accounts),
     ]);
 
     private Widget Organisations() => Shell.Section("Your organisations", Session.Organisations.Count == 0
@@ -63,7 +38,6 @@ public sealed record HomePage(SessionView Session) : Page
     private Widget Provision() => Shell.Section("Provision a root organisation", [
         Forms.Post(new ProvisionOrganisation(), "Provision a root organisation", [
             Forms.Input("provision", "Organisation name", "name"),
-            Session.Account is null ? Forms.Input("provision", "Your name", "founder") : null,
             Forms.Choice("provision", "Storage", "storage", [
                 new("shared", "Shared database, as one tenant among many"),
                 new("dedicated", "Dedicated database, for this organisation alone"),
@@ -82,14 +56,4 @@ public sealed record HomePage(SessionView Session) : Page
             SignInLinks.ToLink(Session.Providers.Where(provider => !provider.Linked)),
         ], "Any linked provider opens this account. An organisation can choose which ones it accepts.");
     }
-
-    private static Widget DevelopmentSignIn(IReadOnlyList<AccountView> accounts) => Shell.Section("Development sign-in", [
-        .. accounts.Select(account => Forms.Post(new SignInForDevelopment(), $"Sign in as {account.DisplayName}", [
-            Forms.Hidden("signin" + account.Id, "identity", account.Id),
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                Expanded(Text(account.DisplayName)),
-                SubmitButton("Sign in", ButtonVariant.Outline),
-            ]),
-        ])),
-    ], "This signs in without a provider. It is only for tests and local work.");
 }

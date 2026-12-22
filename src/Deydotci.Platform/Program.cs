@@ -6,7 +6,6 @@ using Deydotci.Platform.Protection;
 using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
 using Deydotci.Platform.Api;
-using Deydotci.Web;
 using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -22,8 +21,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddKeyService(builder.Configuration, builder.Environment);
 builder.Services.AddApi(builder.Configuration);
-// The pages know this host only by the address of its API.
-builder.Services.AddPages(ApiSetup.AddressOf, builder.Environment.IsDevelopment());
 
 var controlPlane = builder.Configuration.GetConnectionString("Platform")
     ?? "Host=localhost;Port=5449;Database=deydotci;Username=postgres;Password=deydotci";
@@ -56,15 +53,13 @@ builder.Services.AddMarten(options =>
     options.Schema.For<DisclosureRecord>().MultiTenanted().Index(record => record.UnitId);
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();
 
-// The control plane: global identities, placements and provisioning requests, outside every tenant.
+// The control plane: memberships of global identities, placements and provisioning requests, outside every tenant.
 builder.Services.AddMartenStore<IControlPlaneStore>(options =>
 {
     options.Connection(controlPlane);
     options.DatabaseSchemaName = "control";
     options.UseSystemTextJsonForSerialization();
-    options.Schema.For<IdentityAccount>();
     options.Schema.For<IdentityMembership>().Index(link => link.IdentityKey).UseOptimisticConcurrency(true);
-    options.Schema.For<ProviderBinding>().Index(binding => binding.IdentityKey);
     options.Schema.For<Invitation>().UseOptimisticConcurrency(true);
     options.Schema.For<ProvisioningRequest>();
     options.Schema.For<ProvisioningSaga>();
@@ -91,11 +86,10 @@ builder.Host.UseWolverine(options =>
 
 var app = builder.Build();
 app.UseApiRefusals();
-app.UsePages();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapApi();
-app.MapPages();
+app.MapGet("/health", () => Results.Ok()).ExcludeFromDescription();
 // A first argument such as `event-model` or `db-apply` runs a JasperFx command instead of the server.
 if (args.Length > 0 && !args[0].StartsWith('-'))
     return await app.RunJasperFxCommands(args);

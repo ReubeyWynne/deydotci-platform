@@ -9,6 +9,8 @@ var postgres = builder.AddPostgres("postgres", password: password, port: 5449)
     .WithImageTag("17-alpine")
     .WithDataVolume("deydotci-postgres");
 var database = postgres.AddDatabase("database", "deydotci");
+// The identity host has a database of its own, which no other host can name.
+var accounts = postgres.AddDatabase("accounts", "identity");
 
 // Two realms stand in for two customers' identity providers. The README lists their accounts.
 var keycloak = builder.AddContainer("keycloak", "keycloak/keycloak", "26.8.4")
@@ -31,31 +33,54 @@ var openbao = builder.AddContainer("openbao", "openbao/openbao", "2.7.4")
     .WithHttpEndpoint(port: 8200, targetPort: 8200)
     .WithHttpHealthCheck("/v1/sys/health");
 
-// The platform runs from its project, or from the image that the Dockerfile builds when Platform:Container is true.
+// The three hosts run from their projects, or from the images that the Dockerfile builds when Platform:Container is true.
+// Browsers visit the pages and the identity host. Only the pages call the API.
 if (builder.Configuration.GetValue<bool>("Platform:Container"))
 {
-    var platform = Configure(builder.AddDockerfile("platform", "../..")
+    IResourceBuilder<ContainerResource> Image(string name, int port) => builder.AddDockerfile(name, "../..", stage: name)
         .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
-        .WithHttpEndpoint(port: 5100, targetPort: 8080));
+        .WithHttpEndpoint(port: port, targetPort: 8080);
+    var (identity, platform, web) = (Image("identity", 5110), Image("platform", 5120), Image("web", 5100));
+    Configure(identity, platform, web);
     foreach (var realm in new[] { "harbour", "meridian" })
-        platform.WithEnvironment($"Auth__Providers__{realm}__MetadataAddress",
+        identity.WithEnvironment($"Auth__Providers__{realm}__MetadataAddress",
             ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/{realm}/.well-known/openid-configuration"));
+    // One container can't reach another through the address that browsers use.
+    foreach (var host in new[] { platform, web })
+        host.WithEnvironment("Identity__MetadataAddress", ReferenceExpression.Create($"{identity.GetEndpoint("http")}/.well-known/openid-configuration"));
 }
 else
 {
-    Configure(builder.AddDotnetProject("platform", "../Deydotci.Platform/Deydotci.Platform.csproj"));
+    Configure(builder.AddDotnetProject("identity", "../Deydotci.Identity/Deydotci.Identity.csproj"),
+        builder.AddDotnetProject("platform", "../Deydotci.Platform/Deydotci.Platform.csproj"),
+        builder.AddDotnetProject("web", "../Deydotci.Web/Deydotci.Web.csproj"));
 }
 
 builder.Build().Run();
 
-IResourceBuilder<T> Configure<T>(IResourceBuilder<T> platform) where T : IResourceWithEnvironment, IResourceWithWaitSupport, IResourceWithEndpoints
+void Configure<T>(IResourceBuilder<T> identity, IResourceBuilder<T> platform, IResourceBuilder<T> web) where T : class, IResourceWithEnvironment, IResourceWithWaitSupport, IResourceWithEndpoints
 {
+    EndpointReference Public(IResourceBuilder<T> host) => host.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork);
+    var secret = builder.AddParameter("web-secret", "deydotci-local-web-secret", secret: true);
+
     foreach (var realm in new[] { "harbour", "meridian" })
-        platform.WithEnvironment($"Auth__Providers__{realm}__Authority", ReferenceExpression.Create($"{provider}/realms/{realm}"));
-    return platform
-        .WithReference(database, connectionName: "Platform")
+        identity.WithEnvironment($"Auth__Providers__{realm}__Authority", ReferenceExpression.Create($"{provider}/realms/{realm}"));
+    identity.WithReference(accounts, connectionName: "Identity")
+        .WithEnvironment("Issuer", Public(identity))
+        .WithEnvironment("Web__Address", Public(web))
+        .WithEnvironment("Web__Secret", secret)
+        .WithHttpHealthCheck("/health").WithExternalHttpEndpoints()
+        .WaitFor(accounts).WaitFor(keycloak);
+
+    platform.WithReference(database, connectionName: "Platform")
         .WithEnvironment("Keys__Address", openbao.GetEndpoint("http"))
-        .WithHttpHealthCheck("/")
-        .WithExternalHttpEndpoints()
-        .WaitFor(database).WaitFor(keycloak).WaitFor(openbao);
+        .WithEnvironment("Identity__Issuer", Public(identity))
+        .WithHttpHealthCheck("/health")
+        .WaitFor(database).WaitFor(openbao);
+
+    web.WithEnvironment("Api__Address", platform.GetEndpoint("http"))
+        .WithEnvironment("Identity__Issuer", Public(identity))
+        .WithEnvironment("Identity__Secret", secret)
+        .WithHttpHealthCheck("/health").WithExternalHttpEndpoints()
+        .WaitFor(identity).WaitFor(platform);
 }

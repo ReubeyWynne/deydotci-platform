@@ -1,5 +1,4 @@
 using Deydotci.Platform.Api.Contracts;
-using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Protection;
 using Deydotci.Platform.Shared;
@@ -21,11 +20,7 @@ public sealed class RefusedException(Refusal refusal) : Exception(refusal.Detail
 /// </summary>
 public static class Refusals
 {
-    public static RefusedException Unauthorised(string detail) => new(new(StatusCodes.Status401Unauthorized, detail));
-
     public static RefusedException NotFound() => new(Missing);
-
-    public static RefusedException Conflict(string detail) => new(new(StatusCodes.Status409Conflict, detail));
 
     public static RefusedException StepUp(SignInRequirement requirement, IdentityProviders providers, IReadOnlyCollection<string> linked) =>
         new(new(StatusCodes.Status403Forbidden, requirement.Reason, RefusalKind.StepUp, requirement.ToStepUp(providers, linked)));
@@ -60,7 +55,7 @@ public static class Refusals
 
     /// <summary>
     /// Answers an exception that stands for a refusal, and passes on any other. It keeps the headers that the endpoint has
-    /// set, because a refused sign-in also deletes its cookie. ASP.NET Core's own exception handler clears them.
+    /// set, such as no-store on a disclosure. ASP.NET Core's own exception handler clears them.
     /// </summary>
     public static async Task AnswerAsync(HttpContext http, RequestDelegate next)
     {

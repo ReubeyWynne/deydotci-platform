@@ -824,227 +824,6 @@
             }
           }
         }
-      },
-      "delete": {
-        "tags": [
-          "SessionEndpoints"
-        ],
-        "operationId": "SignOut",
-        "responses": {
-          "5XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "4XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sign-in/{provider}": {
-      "get": {
-        "tags": [
-          "SignInEndpoints"
-        ],
-        "operationId": "CheckSignIn",
-        "parameters": [
-          {
-            "name": "provider",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "link",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "5XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sign-in/complete": {
-      "post": {
-        "tags": [
-          "SignInEndpoints"
-        ],
-        "operationId": "CompleteSignIn",
-        "responses": {
-          "4XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInAnswer"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sign-in/register": {
-      "post": {
-        "tags": [
-          "SignInEndpoints"
-        ],
-        "operationId": "RegisterAccount",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterAccount"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInAnswer"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sign-in/link": {
-      "post": {
-        "tags": [
-          "SignInEndpoints"
-        ],
-        "operationId": "LinkAccount",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkAccount"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInAnswer"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          },
-          "5XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/orgs/{org}/workers": {
@@ -1458,102 +1237,6 @@
           }
         }
       }
-    },
-    "/api/development/session": {
-      "post": {
-        "tags": [
-          "Deydotci.Platform"
-        ],
-        "operationId": "SignInForDevelopment",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DevelopmentSignIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "5XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/development/orgs/{org}/members": {
-      "post": {
-        "tags": [
-          "Deydotci.Platform"
-        ],
-        "operationId": "AddMemberForDevelopment",
-        "parameters": [
-          {
-            "name": "org",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddDevelopmentMember"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "5XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "The platform refused. The status code and the body say why.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Refusal"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -1569,25 +1252,6 @@
             "type": "string"
           },
           "displayName": {
-            "type": "string"
-          }
-        }
-      },
-      "AddDevelopmentMember": {
-        "required": [
-          "membership",
-          "identity",
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "membership": {
-            "type": "string"
-          },
-          "identity": {
-            "type": "string"
-          },
-          "name": {
             "type": "string"
           }
         }
@@ -1613,17 +1277,6 @@
           "BankAccount",
           "NationalId"
         ]
-      },
-      "DevelopmentSignIn": {
-        "required": [
-          "account"
-        ],
-        "type": "object",
-        "properties": {
-          "account": {
-            "type": "string"
-          }
-        }
       },
       "DisclosedDetail": {
         "required": [
@@ -1902,21 +1555,6 @@
           }
         }
       },
-      "LinkAccount": {
-        "required": [
-          "account",
-          "identity"
-        ],
-        "type": "object",
-        "properties": {
-          "account": {
-            "type": "string"
-          },
-          "identity": {
-            "type": "string"
-          }
-        }
-      },
       "MembershipView": {
         "required": [
           "organisation",
@@ -1944,8 +1582,7 @@
           "delegableUnits",
           "roles",
           "canEndMemberships",
-          "canInvite",
-          "canAddDirectly"
+          "canInvite"
         ],
         "type": "object",
         "properties": {
@@ -1977,9 +1614,6 @@
             "type": "boolean"
           },
           "canInvite": {
-            "type": "boolean"
-          },
-          "canAddDirectly": {
             "type": "boolean"
           }
         }
@@ -2166,7 +1800,6 @@
         "required": [
           "request",
           "name",
-          "founder",
           "storage"
         ],
         "type": "object",
@@ -2175,9 +1808,6 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
-          },
-          "founder": {
             "type": "string"
           },
           "storage": {
@@ -2242,21 +1872,6 @@
         ],
         "default": "Other"
       },
-      "RegisterAccount": {
-        "required": [
-          "account",
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "account": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        }
-      },
       "RegisterWorker": {
         "required": [
           "worker",
@@ -2295,8 +1910,7 @@
         "required": [
           "account",
           "organisations",
-          "providers",
-          "developmentAccounts"
+          "providers"
         ],
         "type": "object",
         "properties": {
@@ -2321,15 +1935,6 @@
             "items": {
               "$ref": "#/components/schemas/ProviderView"
             }
-          },
-          "developmentAccounts": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/AccountView"
-            }
           }
         }
       },
@@ -2352,31 +1957,6 @@
               "integer"
             ],
             "format": "int32"
-          }
-        }
-      },
-      "SignInAnswer": {
-        "required": [
-          "returnTo",
-          "unknown"
-        ],
-        "type": "object",
-        "properties": {
-          "returnTo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "unknown": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/UnknownSignIn"
-              }
-            ]
           }
         }
       },
@@ -2454,39 +2034,6 @@
           "depth": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "UnknownSignIn": {
-        "required": [
-          "account",
-          "provider",
-          "name",
-          "current"
-        ],
-        "type": "object",
-        "properties": {
-          "account": {
-            "type": "string"
-          },
-          "provider": {
-            "$ref": "#/components/schemas/ProviderView"
-          },
-          "name": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "current": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AccountView"
-              }
-            ]
           }
         }
       },
@@ -2590,9 +2137,6 @@
       "name": "AccessEndpoints"
     },
     {
-      "name": "Deydotci.Platform"
-    },
-    {
       "name": "JoiningEndpoints"
     },
     {
@@ -2603,9 +2147,6 @@
     },
     {
       "name": "SessionEndpoints"
-    },
-    {
-      "name": "SignInEndpoints"
     },
     {
       "name": "WorkforceEndpoints"

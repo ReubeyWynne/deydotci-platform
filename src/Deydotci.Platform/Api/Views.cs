@@ -1,6 +1,5 @@
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Api.Contracts;
-using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
@@ -16,8 +15,6 @@ public static class Views
 {
     /// <summary>The member of another enum with the same name. A test checks that every name has a match.</summary>
     public static T Same<T>(this Enum value) where T : struct, Enum => Enum.Parse<T>(value.ToString());
-
-    public static AccountView ToView(this IdentityAccount account) => new(account.Identity.ToString(), account.DisplayName);
 
     public static ProviderView ToView(this IdentityProvider provider, bool linked = false) => new(provider.Key, provider.Name, linked);
 
