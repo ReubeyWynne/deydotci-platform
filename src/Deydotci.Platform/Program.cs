@@ -1,5 +1,6 @@
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
+using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Workforce;
 using Deydotci.Platform.Web;
@@ -38,6 +39,8 @@ builder.Services.AddMarten(options =>
     options.Schema.For<WorkforceRecord>().MultiTenanted().Index(record => record.UnitId);
     // The control plane's identities are global, so they sit outside every tenant.
     options.Schema.For<IdentityAccount>();
+    options.Schema.For<IdentityMembership>().Index(link => link.IdentityKey);
+    options.Schema.For<ProvisioningRequest>();
 }).IntegrateWithWolverine().UseLightweightSessions();
 
 builder.Host.UseWolverine(options => options.Policies.AutoApplyTransactions());

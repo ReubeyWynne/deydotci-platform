@@ -19,12 +19,12 @@ public class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services)
     private readonly SampleChart sample = new();
     private readonly MembershipId administrator = MembershipId.New();
     private readonly MembershipId reader = MembershipId.New();
-    private DeliveryOptions Tenant => new() { TenantId = sample.Organisation.TenantId };
+    private DeliveryOptions Tenant => new() { TenantId = sample.Organisation.ToTenantId() };
 
     /// <summary>Acme has North, North East and South. Nadia administers North. Rob has no grants.</summary>
     private async Task GivenNadiaAdministersNorth()
     {
-        var tenant = ForTenant(sample.Organisation.TenantId);
+        var tenant = ForTenant(sample.Organisation.ToTenantId());
         await tenant.GivenEvents<OrganisationChart>(sample.Organisation.Value,
             new OrganisationProvisioned(sample.Organisation, "Acme", sample.Root, SampleChart.Start),
             new UnitAdded(sample.North, sample.Root, "North", SampleChart.Start),
@@ -44,10 +44,10 @@ public class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services)
         await GivenNadiaAdministersNorth();
         var grant = GrantId.New();
 
-        await WhenReceived(new GrantAccess(administrator, reader, grant, RoleCatalogue.WorkforceReader.Id,
+        await WhenReceived(new GrantAccess(sample.Organisation, administrator, reader, grant, RoleCatalogue.WorkforceReader.Id,
             AccessScope.Subtree(sample.North)), options: Tenant);
 
-        ForTenant(sample.Organisation.TenantId).ThenEventsOn<MemberAccess>(reader.Value,
+        ForTenant(sample.Organisation.ToTenantId()).ThenEventsOn<MemberAccess>(reader.Value,
             Specify<AccessGranted>()
                 .With(e => e.Grant, grant)
                 .With(e => e.Role, RoleCatalogue.WorkforceReader.Id)
@@ -60,7 +60,7 @@ public class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services)
     {
         await GivenNadiaAdministersNorth();
 
-        await WhenReceived(new GrantAccess(administrator, reader, GrantId.New(), RoleCatalogue.WorkforceReader.Id,
+        await WhenReceived(new GrantAccess(sample.Organisation, administrator, reader, GrantId.New(), RoleCatalogue.WorkforceReader.Id,
             AccessScope.Subtree(sample.South)), options: Tenant);
 
         ThenRefusedWith<AccessDeniedException>();

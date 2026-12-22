@@ -29,12 +29,12 @@ internal static class Forms
     public static Widget Hidden(string key, string name, string value) =>
         SizedBox(width: 0, height: 0, child: RawInput(Bind(key, name), name: name).Attr("value", value).Attr("hidden", "hidden"));
 
-    public static Widget Field(string key, string label, string name, string? value = null, bool required = true) =>
+    public static Widget Field(string key, string label, string name, string? value = null, bool required = true, InputType type = default) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
             Text(label).Class("field-label"),
             value is null
-                ? RawInput(Bind(key, name), name: name, required: required).Attr("aria-label", label).Class("input")
-                : RawInput(Bind(key, name), name: name, required: required).Attr("value", value).Attr("aria-label", label).Class("input"),
+                ? RawInput(Bind(key, name), type, name: name, required: required).Attr("aria-label", label).Class("input")
+                : RawInput(Bind(key, name), type, name: name, required: required).Attr("value", value).Attr("aria-label", label).Class("input"),
         ]);
 
     public static Widget Choice(string key, string label, string name, IReadOnlyList<ChoiceOption> options) =>

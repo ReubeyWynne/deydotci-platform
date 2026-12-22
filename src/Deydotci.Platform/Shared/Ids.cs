@@ -37,9 +37,10 @@ public readonly record struct RootOrganisationId(Guid Value) : IGuidId<RootOrgan
     public static RootOrganisationId New() => new(NewId.Next());
 
     /// <summary>The Marten tenant ID. It never changes, even if the organisation moves to other storage.</summary>
-    public string TenantId => Value.ToString("N");
+    /// <remarks>A method, not a property: Wolverine and Marten accept a typed ID only with one public property.</remarks>
+    public string ToTenantId() => Value.ToString("N");
 
-    public override string ToString() => TenantId;
+    public override string ToString() => ToTenantId();
 }
 
 [JsonConverter(typeof(GuidIdJsonConverter<OrganisationUnitId>))]

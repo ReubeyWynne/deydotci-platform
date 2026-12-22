@@ -3,6 +3,8 @@ using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Workforce;
 using Marten;
+using Wolverine.Persistence;
+using Wolverine.Persistence.EventSourcing;
 
 namespace Deydotci.Platform.Web;
 
@@ -10,39 +12,35 @@ namespace Deydotci.Platform.Web;
 public record OrganisationOverview(
     OrganisationChart Chart,
     MemberAccess Actor,
-    MemberAccess[] Members,
+    MemberEntry[] Members,
     OrganisationUnitId[] ManageableUnits,
     OrganisationUnitId[] WritableUnits,
-    bool CanDelegate,
-    WorkerPage Workers);
+    OrganisationUnitId[] DelegableUnits,
+    WorkerPage Workers)
+{
+    public bool CanDelegate => DelegableUnits.Length > 0;
+}
 
-public record GetOrganisationOverview(MembershipId Actor, int Page = 1);
+public record GetOrganisationOverview(RootOrganisationId Organisation, MembershipId Actor, int Page = 1);
 
 /// <summary>
-/// The member list reads the inline <see cref="MemberAccess"/> documents, which only display access.
-/// Authorisation never reads them: it reads each stream through <see cref="AccessContext"/>.
+/// The member list reads the inline <see cref="MemberAccess"/> documents through <see cref="ReadMemberDirectory"/>,
+/// which keeps only the members and grants inside the actor's delegation scope.
+/// Authorisation never reads these documents: it reads each stream with FetchLatest.
 /// </summary>
 public static class GetOrganisationOverviewHandler
 {
-    public static Task<AccessContext> LoadAsync(GetOrganisationOverview query, IDocumentSession session, CancellationToken cancellation) =>
-        AccessContext.LoadAsync(session, query.Actor, cancellation);
-
-    public static async Task<OrganisationOverview> Handle(GetOrganisationOverview query, AccessContext context,
-        IDocumentSession session, TimeProvider clock, CancellationToken cancellation)
+    public static async Task<OrganisationOverview> Handle(GetOrganisationOverview query,
+        [ReadModel(nameof(GetOrganisationOverview.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(GetOrganisationOverview.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
+        IQuerySession session, TimeProvider clock, CancellationToken cancellation)
     {
         var now = clock.GetUtcNow();
-        var canDelegate = context.Actor.HoldsAnywhere(Permissions.AccessDelegate, now);
-        MemberAccess[] members = canDelegate
-            ? [.. (await session.Query<MemberAccess>().ToListAsync(cancellation)).OrderBy(m => m.DisplayName)]
-            : [context.Actor];
-        var workers = await ListWorkersHandler.Handle(new ListWorkers(query.Actor, query.Page), context, session, clock, cancellation);
-        return new(
-            context.Chart,
-            context.Actor,
-            members,
-            [.. AccessPolicy.PermittedUnits(context.Actor, context.Chart, Permissions.OrganisationManage, now)],
-            [.. AccessPolicy.PermittedUnits(context.Actor, context.Chart, Permissions.WorkforceWrite, now)],
-            canDelegate,
+        var members = await session.QueryByPlanAsync(new ReadMemberDirectory(chart, actor, now), cancellation);
+        var workers = await session.QueryByPlanAsync(new ReadWorkerPage(chart, actor, now, query.Page), cancellation);
+        OrganisationUnitId[] Units(PermissionKey permission) => [.. AccessPolicy.PermittedUnits(actor, chart, permission, now)];
+        return new(chart, actor, members,
+            Units(PermissionKey.OrganisationManage), Units(PermissionKey.WorkforceWrite), Units(PermissionKey.AccessDelegate),
             workers);
     }
 }

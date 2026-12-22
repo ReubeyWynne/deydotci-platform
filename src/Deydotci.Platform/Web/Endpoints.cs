@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine;
+using Wolverine.Persistence;
 
 namespace Deydotci.Platform.Web;
 
@@ -28,29 +29,50 @@ public static class Endpoints
         app.MapGet("/", async (HttpContext http, MemberLookup members, IDocumentStore store) =>
         {
             var account = await members.AccountAsync(http.User, http.RequestAborted);
+            var memberships = account is null ? [] : await members.MembershipsAsync(account.Identity, http.RequestAborted);
             IdentityAccount[] identities = [];
             if (development)
             {
                 await using var session = store.QuerySession();
                 identities = [.. (await session.Query<IdentityAccount>().ToListAsync(http.RequestAborted)).OrderBy(i => i.DisplayName)];
+                if (account is null) EnsureBootstrapCookie(http);
             }
-            return new HomePage(account, identities, development);
+            // A random ID, not a sequential one, so that nobody can guess another visitor's pending request.
+            return new HomePage(account, memberships, identities, development, Guid.NewGuid());
         });
 
-        app.MapPost("/organisations", async (HttpContext http, MemberLookup members, IMessageBus bus) =>
+        app.MapPost("/organisations", async (HttpContext http, MemberLookup members, IMessageBus bus, IDocumentStore store) =>
         {
             var form = await http.Request.ReadFormAsync();
             var account = await members.AccountAsync(http.User, http.RequestAborted);
             if (account is null && !development)
                 return Refused(StatusCodes.Status401Unauthorized, "Sign in before you provision an organisation.");
-            var founder = account?.Identity ?? IdentityId.New();
-            var command = new ProvisionOrganisation(RootOrganisationId.New(), OrganisationUnitId.New(), form["name"].ToString(),
-                founder, account?.DisplayName ?? form["founder"].ToString(), MembershipId.New(), GrantId.New());
+            // The bootstrap cookie comes first, so that a retry after the first response signed the visitor in
+            // still matches the request that the visitor made before they had an identity.
+            var caller = http.Request.Cookies[BootstrapCookie] is { Length: > 0 } bootstrap ? "bootstrap:" + bootstrap
+                : account is not null ? "identity:" + account.Id.ToString("N") : null;
+            if (caller is null || !Guid.TryParseExact(form["request"], "N", out var requestId))
+                return Refused(StatusCodes.Status400BadRequest, "The form has expired. Reload the page and try again.");
+
             return await Run(async () =>
             {
-                await bus.InvokeForTenantAsync(command.Organisation.TenantId, command, http.RequestAborted);
-                if (account is null) await SignInAsync(http, founder);
-                return Results.Redirect($"/orgs/{command.Organisation.TenantId}");
+                var request = await ProvisioningRequests.ClaimAsync(store, ProvisioningRequest.Create(requestId, caller,
+                    account?.Identity ?? IdentityId.New(), form["name"].ToString(), account?.DisplayName ?? form["founder"].ToString()),
+                    http.RequestAborted);
+                var command = request.Command();
+                var tenant = command.Organisation.ToTenantId();
+                try
+                {
+                    await bus.InvokeForTenantAsync(tenant, command, http.RequestAborted);
+                }
+                catch (Exception ex) when (ex is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
+                {
+                    // A concurrent retry of the same request committed first. Running it again finds that commit
+                    // and changes nothing, or reports a real conflict.
+                    await bus.InvokeForTenantAsync(tenant, command, http.RequestAborted);
+                }
+                if (account is null) await SignInAsync(http, command.Founder);
+                return Results.Redirect($"/orgs/{tenant}");
             });
         });
 
@@ -78,50 +100,55 @@ public static class Endpoints
         org.MapGet("", async (string org, int? page, HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
-                var view = await bus.InvokeForTenantAsync<OrganisationOverview>(tenant.TenantId,
-                    new GetOrganisationOverview(member.Access.Membership, page ?? 1), http.RequestAborted);
+                var view = await bus.InvokeForTenantAsync<OrganisationOverview>(tenant.ToTenantId(),
+                    new GetOrganisationOverview(tenant, member.Access.Membership, page ?? 1), http.RequestAborted);
                 return new OrganisationPage(view, clock.GetUtcNow());
             }));
 
         org.MapPost("/units", [RequirePermission(Permissions.OrganisationManage)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new AddUnit(member, OrganisationUnitId.New(), ParseId<OrganisationUnitId>(form["parent"]), form["name"].ToString())));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new AddUnit(tenant, member, OrganisationUnitId.New(), ParseId<OrganisationUnitId>(form["parent"]), form["name"].ToString())));
 
         org.MapPost("/members", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new AddMember(member, MembershipId.New(), IdentityId.New(), form["name"].ToString())));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new AddMember(tenant, member, MembershipId.New(), IdentityId.New(), form["name"].ToString())));
 
-        org.MapPost("/grants", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
+        org.MapPost("/grants", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
+            await Submit(http, members, org, bus, (tenant, member, form) =>
             {
                 var unit = ParseId<OrganisationUnitId>(form["unit"]);
-                return new GrantAccess(member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]),
+                var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+                // A blank start or today means now, because the start of today has already passed. Any other date
+                // passes through, so that the domain rejects a date in the past.
+                var from = ParseDate(form["from"]) is { } start && start != today ? StartOf(start) : (DateTimeOffset?)null;
+                var until = ParseDate(form["until"]) is { } end ? StartOf(end) : (DateTimeOffset?)null;
+                return new GrantAccess(tenant, member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]),
                     new RoleId(form["role"].ToString()),
-                    form["scope"] == "only" ? AccessScope.Only(unit) : AccessScope.Subtree(unit));
+                    form["scope"] == "only" ? AccessScope.Only(unit) : AccessScope.Subtree(unit), from, until);
             }));
 
         org.MapPost("/grants/revoke", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new RevokeAccess(member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]))));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new RevokeAccess(tenant, member, ParseId<MembershipId>(form["member"]), ParseId<GrantId>(form["grant"]))));
 
         org.MapPost("/workers", [RequirePermission(Permissions.WorkforceWrite)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (member, form) =>
-                new RegisterWorker(member, ParseId<WorkerId>(form["worker"]), ParseId<OrganisationUnitId>(form["unit"]), form["name"].ToString())));
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new RegisterWorker(tenant, member, ParseId<WorkerId>(form["worker"]), ParseId<OrganisationUnitId>(form["unit"]), form["name"].ToString())));
 
         org.MapGet("/workers/{worker}", [RequirePermission(Permissions.WorkforceRead)] async (string org, string worker, HttpContext http, MemberLookup members, IMessageBus bus) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
                 if (!Guid.TryParseExact(worker, "N", out var id)) return NotFound();
-                var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(tenant.TenantId,
-                    new GetWorker(member.Access.Membership, new WorkerId(id)), http.RequestAborted);
+                var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(tenant.ToTenantId(),
+                    new GetWorker(tenant, member.Access.Membership, new WorkerId(id)), http.RequestAborted);
                 return detail is null ? NotFound() : new WorkerPageView($"/orgs/{org}", member.Access.DisplayName, detail);
             }));
 
         org.MapGet("/workers.csv", [RequirePermission(Permissions.WorkforceRead)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
-                var csv = await bus.InvokeForTenantAsync<string>(tenant.TenantId,
-                    new ExportWorkers(member.Access.Membership), http.RequestAborted);
+                var csv = await bus.InvokeForTenantAsync<string>(tenant.ToTenantId(),
+                    new ExportWorkers(tenant, member.Access.Membership), http.RequestAborted);
                 return Results.Text(csv, "text/csv; charset=utf-8");
             }));
 
@@ -152,13 +179,13 @@ public static class Endpoints
     }
 
     private static Task<IResult> Submit(HttpContext http, MemberLookup members, string org, IMessageBus bus,
-        Func<MembershipId, IFormCollection, object> command) =>
+        Func<RootOrganisationId, MembershipId, IFormCollection, object> command) =>
         AsMember(http, members, org, async (tenant, member) =>
         {
             if (!http.Request.HasFormContentType) return Results.BadRequest();
             var form = await http.Request.ReadFormAsync(http.RequestAborted);
-            await bus.InvokeForTenantAsync(tenant.TenantId, command(member.Access.Membership, form), http.RequestAborted);
-            return Results.Redirect($"/orgs/{tenant.TenantId}");
+            await bus.InvokeForTenantAsync(tenant.ToTenantId(), command(tenant, member.Access.Membership, form), http.RequestAborted);
+            return Results.Redirect($"/orgs/{tenant.ToTenantId()}");
         });
 
     private static async Task<IResult> Run(Func<Task<IResult>> action)
@@ -175,11 +202,35 @@ public static class Endpoints
         {
             return Refused(StatusCodes.Status400BadRequest, ex.Message);
         }
+        catch (RequiredDataMissingException)
+        {
+            return Refused(StatusCodes.Status404NotFound, "This organisation, member or record doesn't exist.");
+        }
         catch (Exception ex) when (ex is ConcurrencyException or ExistingStreamIdCollisionException)
         {
             return Refused(StatusCodes.Status409Conflict, "Someone else changed this first. Reload the page and try again. ");
         }
     }
+
+    private const string BootstrapCookie = "deydotci.bootstrap";
+
+    /// <summary>
+    /// Gives a visitor who isn't signed in a random cookie, so that a provisioning request can be bound to them
+    /// before they have an identity.
+    /// </summary>
+    private static void EnsureBootstrapCookie(HttpContext http)
+    {
+        if (http.Request.Cookies.ContainsKey(BootstrapCookie)) return;
+        http.Response.Cookies.Append(BootstrapCookie, Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+            new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Secure = http.Request.IsHttps, IsEssential = true });
+    }
+
+    private static DateOnly? ParseDate(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null
+        : DateOnly.TryParseExact(value, "yyyy-MM-dd", out var date) ? date
+        : throw new InvalidCommandException("The form has an invalid date.");
+
+    private static DateTimeOffset StartOf(DateOnly date) => new(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
     private static T ParseId<T>(string? value) where T : struct, IGuidId<T> =>
         Guid.TryParseExact(value, "N", out var id) ? T.From(id) : throw new InvalidCommandException("The form has an invalid ID.");

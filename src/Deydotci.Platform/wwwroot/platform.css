@@ -42,7 +42,7 @@ a { color: var(--accent); }
 .grant { font-size: 0.95rem; }
 .status { font-size: 0.8rem; padding: 1px 6px; border: 1px solid var(--rule); border-radius: 2px; }
 .status.active { color: var(--accent); border-color: var(--accent); }
-.status.revoked, .status.inactive { color: var(--danger); }
+.status.revoked, .status.expired { color: var(--danger); }
 
 .total { font-weight: 600; }
 .table { border-collapse: collapse; width: 100%; }
