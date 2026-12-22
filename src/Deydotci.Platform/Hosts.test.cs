@@ -11,7 +11,6 @@ using AngleSharp.Html.Parser;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
@@ -142,14 +141,33 @@ public sealed class Browser(PlatformHost hosts) : IDisposable
     private readonly PlatformHost.TestNetwork network = new(hosts);
     private HttpClient? client;
 
-    private HttpClient Client => client ??= new(new CookieContainerHandler(cookies) { InnerHandler = network }) { BaseAddress = PlatformHost.WebAddress };
+    private HttpClient Client => client ??= new(new CookieJarHandler(cookies) { InnerHandler = network }) { BaseAddress = PlatformHost.WebAddress };
+
+    /// <summary>
+    /// Stores all cookies of one answer together, as a real browser does. CookieContainerHandler stores them one by one,
+    /// so the numbered parts of a long cookie could come from two answers that arrive at the same time.
+    /// </summary>
+    private sealed class CookieJarHandler(CookieContainer cookies) : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var site = request.RequestUri!;
+            string sent;
+            lock (cookies) sent = cookies.GetCookieHeader(site);
+            if (sent.Length > 0) request.Headers.Add("Cookie", sent);
+            var response = await base.SendAsync(request, cancellationToken);
+            if (response.Headers.TryGetValues("Set-Cookie", out var received))
+                lock (cookies) foreach (var cookie in received) cookies.SetCookies(site, cookie);
+            return response;
+        }
+    }
 
     /// <summary>Chooses the copy of the pages that answers this browser from now on.</summary>
     public void Use(Func<HttpMessageHandler> pages) => network.Pages = pages;
 
     /// <summary>Another tab of the same browser, with the same cookies and perhaps another copy of the pages.</summary>
     public HttpClient NewTab(Func<HttpMessageHandler> pages) =>
-        new(new CookieContainerHandler(cookies) { InnerHandler = new PlatformHost.TestNetwork(hosts) { Pages = pages } }) { BaseAddress = PlatformHost.WebAddress };
+        new(new CookieJarHandler(cookies) { InnerHandler = new PlatformHost.TestNetwork(hosts) { Pages = pages } }) { BaseAddress = PlatformHost.WebAddress };
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
