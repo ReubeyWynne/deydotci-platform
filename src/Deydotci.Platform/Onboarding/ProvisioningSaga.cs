@@ -50,6 +50,12 @@ public record ProvisioningStepFailed([property: SagaIdentity] Guid Request, Prov
 public record ResumeProvisioning([property: SagaIdentity] Guid Request);
 
 /// <summary>
+/// Staff's answer to a request for a dedicated database. No endpoint of the API sends it. A request that no longer waits
+/// for an answer ignores it.
+/// </summary>
+public record DecideStorage([property: SagaIdentity] Guid Request, bool Approved, string By);
+
+/// <summary>
 /// The retries of a provisioning step that meets a transient failure. When they run out, Wolverine dead-letters the
 /// step and sends the saga a <see cref="Fault{T}"/> for it.
 /// </summary>
@@ -105,12 +111,17 @@ public static class ProvisioningProgress
     /// <summary>Whether a step's reply is the one the saga waits for: the next stage, for this request, root and founder.</summary>
     private static bool Expects(ProvisioningStage current, ProvisioningRequest request, Guid id, ProvisioningStage stage,
         Guid organisation, Guid founder) =>
-        id == request.Id && organisation == request.Organisation && founder == request.Founder
+        request.Status == ProvisioningStatus.Accepted
+        && id == request.Id && organisation == request.Organisation && founder == request.Founder
         && current < ProvisioningStage.MembershipConfirmed && stage == current + 1;
 
-    /// <summary>The step that follows a stage, or nothing once the membership is confirmed and the root can activate.</summary>
+    /// <summary>
+    /// The step that follows a stage. There is none while the request waits for staff or after they decline it, whoever
+    /// asks, and none once the membership is confirmed and the root can activate.
+    /// </summary>
     public static object? NextStep(ProvisioningStage stage, ProvisioningRequest request, string databaseId) => stage switch
     {
+        _ when request.Status != ProvisioningStatus.Accepted => null,
         ProvisioningStage.Accepted => new PrepareStorage(request.Id, request.Organisation, request.Founder, request.Storage, databaseId),
         ProvisioningStage.StoragePrepared => new CommitFoundingAccess(request.Id, request.Command()),
         ProvisioningStage.FoundingAccessCommitted => new LinkFounder(request.Id,
@@ -147,15 +158,34 @@ public class ProvisioningSaga : Saga, IRevisioned
     /// <remarks>
     /// Wolverine 7.2 doesn't put the saga ID on a message that Start returns, so a fault of that message can't find
     /// the saga. The first step therefore names the saga ID itself. Later steps get it from the saga's own handlers.
+    /// A dedicated root has no first step here. <see cref="DecideStorage"/> sends it once staff approve.
     /// </remarks>
-    public static (ProvisioningSaga, IMartenOp, IMartenOp, DeliveryMessage<PrepareStorage>) Start(StartProvisioning command, TimeProvider clock)
+    public static (ProvisioningSaga, IMartenOp, IMartenOp, DeliveryMessage<PrepareStorage>?) Start(StartProvisioning command, TimeProvider clock)
     {
         var request = command.Request;
         var placement = Tenancy.Placement.Decide(null, request.Root, request.Name, request.Storage, clock.GetUtcNow());
         var saga = new ProvisioningSaga { Id = request.Id, Request = request, Placement = placement };
         return (saga, MartenOps.Insert(request), MartenOps.Insert(placement),
-            ((PrepareStorage)ProvisioningProgress.NextStep(ProvisioningStage.Accepted, request, placement.DatabaseId)!)
+            (ProvisioningProgress.NextStep(ProvisioningStage.Accepted, request, placement.DatabaseId) as PrepareStorage)?
                 .WithDeliveryOptions(new DeliveryOptions { SagaId = request.Id.ToString() }));
+    }
+
+    /// <summary>
+    /// Starts the first step when staff approve. The decision and the step commit together, and the saga's revision lets
+    /// only one of two racing answers count.
+    /// </summary>
+    /// <remarks>
+    /// A declined saga stays, with no step left to send. Marten checks no revision when it deletes a saga, and a racing
+    /// approval would insert the deleted saga again and create the database after all.
+    /// </remarks>
+    [MartenStore(typeof(IControlPlaneStore))]
+    public (IMartenOp, OutgoingMessages) Handle(DecideStorage answer, TimeProvider clock)
+    {
+        var next = new OutgoingMessages();
+        if (Request.Decide(answer.Approved, answer.By, clock.GetUtcNow()) is not { } decided) return (MartenOps.Nothing(), next);
+        Request = decided;
+        if (answer.Approved) next.Add(ProvisioningProgress.NextStep(Stage, Request, Placement.DatabaseId)!);
+        return (MartenOps.Store(Request), next);
     }
 
     [MartenStore(typeof(IControlPlaneStore))]
@@ -212,13 +242,18 @@ public class ProvisioningSaga : Saga, IRevisioned
         return MartenOps.Store(Request with { Status = ProvisioningStatus.Stalled, Failure = PausedReason });
     }
 
-    /// <summary>Sends the awaited step again with the same IDs, and shows the request as in progress.</summary>
+    /// <summary>
+    /// Sends the awaited step again with the same IDs, and shows the request as in progress. A request that waits for
+    /// staff has no step to send, so a founder can't start it.
+    /// </summary>
     [MartenStore(typeof(IControlPlaneStore))]
     public (IMartenOp, OutgoingMessages) Handle(ResumeProvisioning resume)
     {
         IMartenOp restored = Stalled ? MartenOps.Store(Request) : MartenOps.Nothing();
         Stalled = false;
-        return (restored, new OutgoingMessages { ProvisioningProgress.NextStep(Stage, Request, Placement.DatabaseId)! });
+        var next = new OutgoingMessages();
+        if (ProvisioningProgress.NextStep(Stage, Request, Placement.DatabaseId) is { } step) next.Add(step);
+        return (restored, next);
     }
 
     /// <summary>A duplicate confirmation that arrives after completion changes nothing.</summary>
@@ -236,6 +271,9 @@ public class ProvisioningSaga : Saga, IRevisioned
 
     /// <summary>A resume of a saga that has ended changes nothing. The request record already shows the outcome.</summary>
     public static void NotFound(ResumeProvisioning resume) { }
+
+    /// <summary>An answer to a request that has ended, or never existed, changes nothing.</summary>
+    public static void NotFound(DecideStorage answer) { }
 }
 
 /// <summary>Called before each step. Tests replace it to stop a host part of the way through.</summary>

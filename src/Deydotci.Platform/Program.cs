@@ -24,8 +24,20 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddKeyService(builder.Configuration, builder.Environment);
 builder.Services.AddApi(builder.Configuration);
 
+// A first argument such as `dedicated` or `event-model` runs a command instead of the server.
+var runsCommand = args.Length > 0 && !args[0].StartsWith('-');
+// A command that starts the host runs beside the server, so it takes any free local port.
+if (runsCommand)
+{
+    builder.WebHost.UseUrls("http://127.0.0.1:0");
+    builder.Logging.AddFilter(level => level >= LogLevel.Warning);
+}
+
 var controlPlane = builder.Configuration.GetConnectionString("Platform")
     ?? "Host=localhost;Port=5449;Database=deydotci;Username=postgres;Password=deydotci";
+// Wolverine opens many connections at once when it stops. A command must leave enough of them for the server beside it.
+// The limit stays out of the connection strings that the pool of tenant databases stores, because the server reads those.
+var limited = runsCommand ? new LimitedDataSources() : null;
 var tenantDatabases = new TenantDatabaseOptions(controlPlane, builder.Configuration["Storage:DatabasePrefix"] ?? "deydotci_");
 builder.Services.AddSingleton(tenantDatabases);
 // Registered before Marten and Wolverine, so that the shared tenant database exists before either starts.
@@ -35,6 +47,7 @@ builder.Services.AddHostedService<PlacementStartup>();
 // explicitly, either to the shared database as a conjoined tenant or to a database of its own.
 builder.Services.AddMarten(options =>
 {
+    if (limited is not null) options.DataSourceFactory(limited, controlPlane);
     options.MultiTenantedWithShardedDatabases(pool =>
     {
         pool.ConnectionString = controlPlane;
@@ -57,12 +70,13 @@ builder.Services.AddMarten(options =>
         .UniqueIndex(UniqueIndexType.Computed, "employee_number", TenancyScope.PerTenant, employee => employee.EmployerId, employee => employee.Number);
     options.Schema.For<ConfidentialDetails>().MultiTenanted().UseOptimisticConcurrency(true);
     options.Schema.For<DisclosureRecord>().MultiTenanted();
-}).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();
+}).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = limited is null ? controlPlane : LimitedDataSources.Limit(controlPlane)).UseLightweightSessions();
 
 // The control plane: memberships of global identities, placements and provisioning requests, outside every tenant.
 builder.Services.AddMartenStore<IControlPlaneStore>(options =>
 {
     options.Connection(controlPlane);
+    if (limited is not null) options.DataSourceFactory(limited, controlPlane);
     options.DatabaseSchemaName = "control";
     options.UseSystemTextJsonForSerialization();
     options.Schema.For<IdentityMembership>().Index(link => link.IdentityKey).UseOptimisticConcurrency(true);
@@ -96,8 +110,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapApi();
 app.MapGet("/health", () => Results.Ok()).ExcludeFromDescription();
-// A first argument such as `event-model` or `db-apply` runs a JasperFx command instead of the server.
-if (args.Length > 0 && !args[0].StartsWith('-'))
+if (runsCommand)
     return await app.RunJasperFxCommands(args);
 // A host without complete settings for the key service stops here, before it can accept a value that it can't protect.
 _ = app.Services.GetRequiredService<IKeyService>();

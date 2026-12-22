@@ -32,7 +32,7 @@ dotnet run --project src/Deydotci.AppHost
 
 [Aspire](https://aspire.dev) starts PostgreSQL, Keycloak and OpenBao, and then the three hosts. `src/Deydotci.AppHost/Program.cs` describes them. The terminal shows a link to the dashboard, which has every log and can restart one part alone. Pressing Ctrl+C stops everything. The data stays in the Docker volumes `deydotci-postgres` and `deydotci-openbao`. Delete both or neither, because the database holds details that only the keys in OpenBao can open. When the hosts run from images, the volume `deydotci-web-keys` keeps the pages' sessions, and you can delete it alone.
 
-Open http://localhost:5100. The identity host runs on port 5110 and the API on port 5120. Provision an organisation with shared or dedicated storage, then add units, employers, members, grants and workers. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the hosts from the images that the `Dockerfile` builds, set `Platform__Container=true` first.
+Open http://localhost:5100. The identity host runs on port 5110 and the API on port 5120. Provision an organisation with shared storage, then add units, employers, members, grants and workers. A dedicated organisation waits until staff [approve it with a command](docs/operations/dedicated-databases.md). It then gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the hosts from the images that the `Dockerfile` builds, set `Platform__Container=true` first.
 
 Two Keycloak realms on http://localhost:5180 stand in for two customers' providers. Each password is the same as the username.
 
@@ -86,6 +86,7 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Access/Specs/BoardExamples.test.cs` | Every imported example has one specification, and every specification has an example |
 | `Tenancy/Placement.test.cs`, `Onboarding/Provisioning.test.cs`, `Onboarding/ProvisioningProgress.test.cs` | Pure placement and provisioning decisions, and how the saga advances |
 | `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, racing replies, and a control plane that goes away |
+| `Onboarding/DedicatedCommand.test.cs` | Staff's command: a dedicated root that creates nothing until it is approved, a declined one, and two answers at once |
 | `Program.test.cs` | The board examples through the pages, the API and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
 | `Hosts.test.cs` | No checks of its own. It runs the three hosts in one process for the checks that go through the pages |
 | `Organisations/SignInPolicy.test.cs`, `Identity/Invitation.test.cs`, `Access/MembershipRevocation.test.cs` | Pure decisions: sign-in policies, invitations and revoked memberships |

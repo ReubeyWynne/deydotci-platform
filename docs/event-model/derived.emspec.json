@@ -8176,8 +8176,56 @@
       "aggregates": []
     },
     {
-      "id": "JoinStepCompleted",
+      "id": "DecideStorage",
       "index": 45,
+      "title": "DecideStorage",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "DecideStorage/Command/Deydotci.Platform.Onboarding.DecideStorage",
+          "title": "DecideStorage",
+          "type": "COMMAND",
+          "slice": "DecideStorage",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Approved",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "DecideStorage/Command/Deydotci.Platform.Onboarding.DecideStorage",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "JoinStepCompleted",
+      "index": 46,
       "title": "JoinStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8233,7 +8281,7 @@
     },
     {
       "id": "JoinStepRejected",
-      "index": 46,
+      "index": 47,
       "title": "JoinStepRejected",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8411,7 +8459,7 @@
     },
     {
       "id": "LinkFounder",
-      "index": 47,
+      "index": 48,
       "title": "LinkFounder",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8495,7 +8543,7 @@
     },
     {
       "id": "LinkMember",
-      "index": 48,
+      "index": 49,
       "title": "LinkMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8579,7 +8627,7 @@
     },
     {
       "id": "PrepareStorage",
-      "index": 49,
+      "index": 50,
       "title": "PrepareStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8649,7 +8697,7 @@
     },
     {
       "id": "ProvisionOrganisation",
-      "index": 50,
+      "index": 51,
       "title": "ProvisionOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9146,7 +9194,7 @@
     },
     {
       "id": "ProvisioningStepCompleted",
-      "index": 51,
+      "index": 52,
       "title": "ProvisioningStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9202,7 +9250,7 @@
     },
     {
       "id": "ProvisioningStepFailed",
-      "index": 52,
+      "index": 53,
       "title": "ProvisioningStepFailed",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9265,7 +9313,7 @@
     },
     {
       "id": "ReserveIdentity",
-      "index": 53,
+      "index": 54,
       "title": "ReserveIdentity",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9356,7 +9404,7 @@
     },
     {
       "id": "ResumeJoin",
-      "index": 54,
+      "index": 55,
       "title": "ResumeJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9390,7 +9438,7 @@
     },
     {
       "id": "ResumeProvisioning",
-      "index": 55,
+      "index": 56,
       "title": "ResumeProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9424,7 +9472,7 @@
     },
     {
       "id": "StartJoin",
-      "index": 56,
+      "index": 57,
       "title": "StartJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9466,7 +9514,7 @@
     },
     {
       "id": "StartMembership",
-      "index": 57,
+      "index": 58,
       "title": "StartMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9552,7 +9600,7 @@
     },
     {
       "id": "StartProvisioning",
-      "index": 58,
+      "index": 59,
       "title": "StartProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9594,7 +9642,7 @@
     },
     {
       "id": "DiscloseWorkerDetail",
-      "index": 59,
+      "index": 60,
       "title": "DiscloseWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9966,7 +10014,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 60,
+      "index": 61,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10203,7 +10251,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 61,
+      "index": 62,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10592,7 +10640,7 @@
     },
     {
       "id": "ListDisclosures",
-      "index": 62,
+      "index": 63,
       "title": "ListDisclosures",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10843,7 +10891,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 63,
+      "index": 64,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11094,7 +11142,7 @@
     },
     {
       "id": "RecordWorkerDetail",
-      "index": 64,
+      "index": 65,
       "title": "RecordWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
