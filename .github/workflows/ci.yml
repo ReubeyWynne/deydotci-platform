@@ -43,5 +43,5 @@ jobs:
           name: browser-tests
           path: TestResults/browser
           if-no-files-found: ignore
-      - name: Check that the committed Event Model matches the host
+      - name: Check that the committed Event Model matches the board and the host
         run: scripts/event-model.sh --check

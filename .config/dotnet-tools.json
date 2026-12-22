@@ -9,6 +9,13 @@
       ],
       "rollForward": false
     },
+    "critterstack": {
+      "version": "1.0.0",
+      "commands": [
+        "critterstack"
+      ],
+      "rollForward": false
+    },
     "aspire.cli": {
       "version": "17.0.2",
       "commands": [

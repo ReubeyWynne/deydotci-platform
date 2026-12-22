@@ -53,6 +53,7 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - **A restart signs nobody out.** The pages and the identity host each store the keys of their cookies, encrypted with a key file of their own. The identity host uses its database, and the pages use a folder. [ADR 012](adr/012-session-keys.md) explains the choice, and [the runbook](operations/session-keys.md) covers backups and replacing a file.
 - **Aspire runs local development and the browser tests.** One AppHost describes PostgreSQL, Keycloak, OpenBao and the three hosts, so both use the same setup. It replaces Docker Compose completely. The Event Model script starts one PostgreSQL container with plain Docker, because it needs nothing else. The integration checks in `Deydotci.Platform` keep Testcontainers, because they run the hosts inside the test process to reach its services, cookies and logs.
 - **Browser tests cover only what needs a browser.** They follow redirects, cookies, forms and links between the platform and a real provider. Each rule keeps its faster check in `Deydotci.Platform`. To test an old sign-in, the browser tests make Keycloak state an earlier `auth_time`, so the platform has no setting that weakens step-up.
+- **The board of the `DelegateAccess` chapter is imported, and its code is handwritten.** `critterstack import-event-model` writes the declaration of the slices from the board on every run of `scripts/event-model.sh`, so a changed example always shows as a diff. The generated specifications and skeletons don't fit typed IDs and tenant databases, so people write both. [The round trip page](event-model/round-trip.md) has the evidence.
 - **Development sign-in is for tests.** The identity host offers it only when `Auth:DevelopmentSignIn` is true. Local development uses two Keycloak realms instead.
 
 ## Deferred
@@ -80,4 +81,4 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - Granting access to a member who is on another page of the list. The form offers the members of the page that it is on.
 - Traces and metrics in the Aspire dashboard. It shows logs only, because the host has no OpenTelemetry yet.
 - Hiding unit names outside a member's scope. The chart shows every unit's name, but no records or counts outside the scope.
-- Round-tripping the board through `critterstack import-event-model`. Milestone 0 exports the model from the host instead.
+- Importing the other boards. Only the `DelegateAccess` chapter has a board that a tool reads.

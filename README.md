@@ -81,7 +81,8 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | Checks | What they cover |
 |---|---|
 | `Organisations/OrganisationChart.test.cs`, `Access/Delegation.test.cs` | Pure decisions: chart rules, scopes, delegation, revocation and expiry |
-| `Access/Specs/DelegatingAccess.test.cs` | The first two board examples as Bobcat specifications, through Wolverine and PostgreSQL |
+| `Access/Specs/DelegatingAccess.test.cs` | The examples of the imported board as Bobcat specifications, through Wolverine and PostgreSQL |
+| `Access/Specs/BoardExamples.test.cs` | Every imported example has one specification, and every specification has an example |
 | `Tenancy/Placement.test.cs`, `Onboarding/Provisioning.test.cs`, `Onboarding/ProvisioningProgress.test.cs` | Pure placement and provisioning decisions, and how the saga advances |
 | `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, racing replies, and a control plane that goes away |
 | `Program.test.cs` | The board examples through the pages, the API and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
@@ -123,9 +124,11 @@ The next build generates the client of the pages from that document, with the so
 ## Event Model
 
 ```sh
-scripts/event-model.sh          # writes docs/event-model/derived.mmd and derived.emspec.json from the host
-scripts/event-model.sh --check  # fails when the committed files differ from the host
+scripts/event-model.sh          # imports the board, then writes derived.mmd and derived.emspec.json from the host
+scripts/event-model.sh --check  # fails when the committed files differ from the board or the host
 ```
+
+The board is `docs/event-model/delegate-access.emlang.yaml`. [The round trip page](docs/event-model/round-trip.md) explains how to change it.
 
 The host reads the control plane's database even for these commands, so the script starts an empty PostgreSQL container and removes it afterwards. Set `ConnectionStrings__Platform` to use another database.
 
