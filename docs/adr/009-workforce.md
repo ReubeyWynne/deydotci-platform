@@ -16,13 +16,14 @@ Keep sensitive details in protected mutable storage. Minimise identifiers in eve
 
 ## What is built
 
-The platform holds people, employers, employments and assignments to units. See the [register's board](../event-model/employ-workers.md). It masks, discloses and audits confidential details. See the [disclosure board](../event-model/disclose-details.md).
+The platform holds people, employers, employments, contracts, employee numbers and assignments to units. See the [register's board](../event-model/employ-workers.md). It masks, discloses and audits confidential details. See the [disclosure board](../event-model/disclose-details.md).
 
 - **Each worker has one event stream with all their employments.** A decision then sees concurrent employments without a second query, and two changes at the same time can't both commit. Employments and assignments keep IDs of their own, which attendance can refer to.
 - **Employers live on the organisation's stream, beside the units.** Every decision already loads that stream, so it can check an employer without another read.
 - **`WorkerRecord` copies the places of the history.** One database query can then filter by unit, sort by name and page. Each handler stores the events and the copy in one transaction, and a test compares the copy with a replay.
+- **Contracts are facts on the worker's stream, and employee numbers are documents.** The history of terms matters, and a number identifies a person. A unique index keeps two workers of one employer from sharing a number.
 
-Contracts, positions, locations, reporting lines, employee numbers and attendance are still a proposal.
+Pay, positions, locations, reporting lines and attendance are still a proposal.
 
 ## Adoption test
 

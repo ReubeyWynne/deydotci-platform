@@ -1187,6 +1187,144 @@
         }
       }
     },
+    "/api/orgs/{org}/workers/{worker}/employments/{employment}/contracts": {
+      "post": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "AgreeContract",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreeContract"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/employers/{employer}/number": {
+      "put": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "SetEmployeeNumber",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEmployeeNumber"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/orgs/{org}/workers.csv": {
       "get": {
         "tags": [
@@ -1534,6 +1672,39 @@
           }
         }
       },
+      "AgreeContract": {
+        "required": [
+          "contract",
+          "type",
+          "weeklyHours",
+          "firstDay",
+          "lastDay"
+        ],
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ContractType"
+          },
+          "weeklyHours": {
+            "type": "number",
+            "format": "double"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "AssignmentView": {
         "required": [
           "unitName",
@@ -1555,6 +1726,46 @@
               "string"
             ],
             "format": "date"
+          }
+        }
+      },
+      "ContractType": {
+        "enum": [
+          "Permanent",
+          "FixedTerm",
+          "Casual"
+        ]
+      },
+      "ContractView": {
+        "required": [
+          "type",
+          "weeklyHours",
+          "firstDay",
+          "lastDay",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/ContractType"
+          },
+          "weeklyHours": {
+            "type": "number",
+            "format": "double"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkStatus"
           }
         }
       },
@@ -1684,11 +1895,14 @@
       "EmploymentView": {
         "required": [
           "id",
+          "employerId",
           "employer",
+          "employeeNumber",
           "firstDay",
           "lastDay",
           "status",
           "assignments",
+          "contracts",
           "canChange"
         ],
         "type": "object",
@@ -1696,8 +1910,17 @@
           "id": {
             "type": "string"
           },
+          "employerId": {
+            "type": "string"
+          },
           "employer": {
             "type": "string"
+          },
+          "employeeNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "firstDay": {
             "type": "string",
@@ -1717,6 +1940,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssignmentView"
+            }
+          },
+          "contracts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractView"
             }
           },
           "canChange": {
@@ -2332,6 +2561,17 @@
             "items": {
               "$ref": "#/components/schemas/ProviderView"
             }
+          }
+        }
+      },
+      "SetEmployeeNumber": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
           }
         }
       },

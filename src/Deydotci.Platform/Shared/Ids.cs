@@ -108,6 +108,14 @@ public readonly record struct AssignmentId(Guid Value) : IGuidId<AssignmentId>
     public override string ToString() => Value.ToString("N");
 }
 
+[JsonConverter(typeof(GuidIdJsonConverter<ContractId>))]
+public readonly record struct ContractId(Guid Value) : IGuidId<ContractId>
+{
+    public static ContractId From(Guid value) => new(value);
+    public static ContractId New() => new(NewId.Next());
+    public override string ToString() => Value.ToString("N");
+}
+
 [JsonConverter(typeof(GuidIdJsonConverter<DisclosureId>))]
 public readonly record struct DisclosureId(Guid Value) : IGuidId<DisclosureId>
 {

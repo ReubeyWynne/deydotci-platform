@@ -39,12 +39,14 @@ public static class WorkforceQueries
     /// The employments with an assignment in one of the units, newest first, and only those assignments. A reader in North
     /// therefore never learns about a second job in South.
     /// </summary>
-    public static IEnumerable<EmploymentEntry> Entries(EmploymentHistory history, OrganisationChart chart, MemberAccess actor, Guid[] units, bool canWrite, DateTimeOffset now) =>
+    public static IEnumerable<EmploymentEntry> Entries(EmploymentHistory history, IReadOnlyList<Employee> employees, OrganisationChart chart, MemberAccess actor, Guid[] units, bool canWrite, DateTimeOffset now) =>
         from employment in history.Employments
         let assignments = employment.DatedAssignments().Where(dated => units.Contains(dated.Assignment.Unit.Value)).ToArray()
         where assignments.Length > 0
         orderby employment.Days.FirstDay descending
-        select new EmploymentEntry(employment.Id, EmployerName(chart, employment.Employer), employment.Days, employment.Days.StatusOn(now.ToDay()),
+        select new EmploymentEntry(employment.Id, employment.Employer, EmployerName(chart, employment.Employer),
+            employees.FirstOrDefault(employee => employee.EmployerId == employment.Employer.Value)?.Number, [.. employment.DatedContracts()],
+            employment.Days, employment.Days.StatusOn(now.ToDay()),
             [.. assignments.Select(dated => new AssignmentEntry(UnitName(chart, dated.Assignment.Unit), dated.Days))],
             canWrite && WorkerRecord.AnyOf(employment.UnitsOn(now.ToDay()), actor, chart, PermissionKey.WorkforceWrite, now).Allowed);
 }
@@ -82,22 +84,23 @@ public static class ListWorkersHandler
 public static class GetWorkerHandler
 {
     /// <summary>Returns nothing for a record outside the actor's scope, so that a direct URL can't confirm that it exists.</summary>
-    public static WorkerDetail? Handle(GetWorker query,
+    public static async Task<WorkerDetail?> Handle(GetWorker query,
         [ReadModel(nameof(GetWorker.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(GetWorker.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
         [Entity(nameof(GetWorker.Worker), Required = false)] WorkerRecord? record,
         [ReadModel(nameof(GetWorker.Worker), Required = false)] EmploymentHistory? history,
         [Entity(nameof(GetWorker.Worker), Required = false)] ConfidentialDetails? details,
-        TimeProvider clock)
+        IQuerySession session, TimeProvider clock, CancellationToken cancellation)
     {
         if (record is null || history is null) return null;
         var now = clock.GetUtcNow();
         var decision = record.Decide(actor, chart, PermissionKey.WorkforceRead, now);
         if (!decision.Allowed) return null;
         var units = WorkforceQueries.ReadableUnits(chart, actor, now);
+        var employees = await session.LoadManyAsync<Employee>(cancellation, history.Employments.Select(employment => Employee.Key(record.Worker, employment.Employer)).Distinct());
         var canWrite = record.Decide(actor, chart, PermissionKey.WorkforceWrite, now).Allowed;
         return new(WorkforceQueries.Row(record, chart, units, now.ToDay()), decision.Explanation,
-            [.. WorkforceQueries.Entries(history, chart, actor, units, canWrite, now)], details is null ? [] : [.. details.Values.Keys.Order()],
+            [.. WorkforceQueries.Entries(history, employees, chart, actor, units, canWrite, now)], details is null ? [] : [.. details.Values.Keys.Order()],
             canWrite, record.Decide(actor, chart, PermissionKey.WorkforceDisclose, now).Allowed,
             chart.SignIn.FindStepUp(query.Session, now) is null ? chart.SignIn.StepUpRequirement() : null);
     }

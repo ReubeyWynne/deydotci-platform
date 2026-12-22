@@ -26,6 +26,9 @@ public sealed class FormInput(IFormCollection form)
         : int.TryParse(Text(name), CultureInfo.InvariantCulture, out var number) ? number
         : throw new RefusedException("The form has an invalid number.");
 
+    public double Decimal(string name) => decimal.TryParse(Text(name), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) ? (double)number
+        : throw new RefusedException("The form has an invalid number.");
+
     /// <summary>Reads a choice by its name. Enum.TryParse also accepts numbers, so this refuses any value that isn't a known name.</summary>
     public T Choice<T>(string name) where T : struct, Enum =>
         Enum.GetNames<T>().Contains(Text(name)) ? Enum.Parse<T>(Text(name)) : throw new RefusedException("The form has an invalid choice.");

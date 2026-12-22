@@ -1,6 +1,6 @@
 # Board: employ workers
 
-This board is the editable source for the first slice of the workforce register. It replaces the placeholder records of milestone 0 with people, employers, employments and assignments.
+This board is the editable source for the workforce register. It replaces the placeholder records of milestone 0 with people, employers, employments and assignments.
 
 ## Words
 
@@ -8,11 +8,13 @@ This board is the editable source for the first slice of the workforce register.
 - A **worker** is a person on the register. They need no account.
 - An **employment** is one continuous engagement of a worker with one employer. A worker can have several at once, and can return after one ends.
 - An **assignment** places the worker in one unit from a day. It lasts until the next assignment or the end of the employment.
+- A **contract** holds the terms of an employment from a day: its kind and its weekly hours. It lasts until its own last day, the next contract or the end of the employment, whichever comes first.
+- An **employee number** is how one employer knows a worker. The worker keeps it when they return to that employer.
 
 ## Actors
 
 - An **administrator** of the whole organisation holds `organisation.manage` on the root unit and adds employers.
-- An **editor** holds `workforce.write` on a unit. They register, move and end the workers there.
+- An **editor** holds `workforce.write` on a unit. They register, move and end the workers there, agree their contracts and set their employee numbers.
 - A **reader** holds `workforce.read` on a unit and sees its workers.
 
 ## Slices
@@ -24,6 +26,8 @@ This board is the editable source for the first slice of the workforce register.
 | `start-employment` | Command | `StartEmployment` | `EmploymentStarted`, `WorkerAssigned` |
 | `move-worker` | Command | `MoveWorker` | `WorkerAssigned` |
 | `end-employment` | Command | `EndEmployment` | `EmploymentEnded` |
+| `agree-contract` | Command | `AgreeContract` | `ContractAgreed` |
+| `set-employee-number` | Command | `SetEmployeeNumber` | `Employee` |
 | `employment-history` | View | | `EmploymentHistory` |
 | `read-workforce` | Query | `ListWorkers`, `GetWorker`, `ExportWorkers` | `WorkerPage`, `WorkerDetail`, CSV |
 
@@ -43,6 +47,11 @@ This board is the editable source for the first slice of the workforce register.
 | Dee left North and still works in South | Nora opens Dee's page or changes the old employment | Give the same answer as for a worker who doesn't exist. | `WorkforceRegisterTests` |
 | Dee worked in North, then in South | A North confidential reader tries to reveal a detail | Answer "not found", and record the attempt for South's auditors. | `DisclosureTests` |
 | Six overlapping employments with one employer start together | Commit them | One commits. The stored places still match a replay of the events. | `WorkforceRegisterTests` |
+| Nell has a fixed-term contract until March | Agree a casual contract from today | The first contract ends yesterday, and the casual one applies from today. | `EmploymentTests`, `WorkforceRegisterTests` |
+| Nell's fixed term runs out and nobody agrees another contract | Open her page | Show the contract as ended and the employment as current, so that an editor can act. | `EmploymentTests` |
+| A contract is planned for next month | End the employment before that | The contract never applies. | `EmploymentTests` |
+| Acme knows Ann as number 7 | Give Bo the same number at Acme, then at another employer | Reject the first and accept the second. | `WorkforceRegisterTests` |
+| Two workers of one employer get one number at the same time | Commit both | One commits. | `WorkforceRegisterTests` |
 
 ## Rules that the examples rely on
 
@@ -54,3 +63,7 @@ This board is the editable source for the first slice of the workforce register.
 6. A change to an employment needs authority over the worker and over a unit of that employment. A new unit needs authority too.
 7. A confidential detail belongs to the person, so authority over any one of the worker's units is enough to record or reveal it.
 8. A rejected overlap tells an editor that the worker has another employment with that employer, even when it is outside the editor's scope.
+9. A fixed term needs a last day, and no other kind has one. The end of a fixed term doesn't end the employment. Only `EndEmployment` does.
+10. Contracts and the employee number belong to the whole employment, so every member who can see the employment sees them.
+11. Pay isn't part of a contract here. It needs the protection of a confidential detail, and an event can't be changed.
+12. An employee number identifies a person, so no event holds it.

@@ -1,6 +1,6 @@
 # deydotci platform
 
-A workforce platform built on Hyper, Wolverine and Marten, with tests beside the code through Inlay. Milestone 0 proves the first product slice: a founding administrator delegates access to one branch of an organisation, and every read applies that scope. The second slice lets each root organisation choose shared or dedicated storage. The third signs people in through their own OpenID Connect providers. The fourth masks workers' confidential details, asks for a recent sign-in before it reveals one, and audits every attempt. Those details are encrypted with keys that OpenBao holds. The fifth starts the workforce register: people, their employers, employments and assignments to units.
+A workforce platform built on Hyper, Wolverine and Marten, with tests beside the code through Inlay. Milestone 0 proves the first product slice: a founding administrator delegates access to one branch of an organisation, and every read applies that scope. The second slice lets each root organisation choose shared or dedicated storage. The third signs people in through their own OpenID Connect providers. The fourth masks workers' confidential details, asks for a recent sign-in before it reveals one, and audits every attempt. Those details are encrypted with keys that OpenBao holds. The fifth starts the workforce register: people, their employers, employments, contracts and assignments to units.
 
 | Project | What it holds |
 |---|---|
@@ -92,9 +92,9 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Deydotci.Identity/Accounts/AccountRules.test.cs`, `Deydotci.Identity/SignIn/Session.test.cs` | Pure decisions: provider links, and the sign-ins that a session keeps |
 | `Onboarding/JoiningProgress.test.cs`, `Onboarding/JoiningRecovery.test.cs` | How a join advances, a host that stops part of the way through, lost replies, lost authority and late messages |
 | `Api/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations and revocation |
-| `Workforce/Employments.test.cs`, `Shared/DayPeriod.test.cs` | Pure decisions: registering, moving and ending employments, who may do it, and which units see a worker on a day |
+| `Workforce/Employments.test.cs`, `Shared/DayPeriod.test.cs` | Pure decisions: registering, moving and ending employments, contract terms, who may do it, and which units see a worker on a day |
 | `Workforce/Disclosure.test.cs` | Pure decisions: who may record or reveal a confidential detail, and what the audit holds |
-| `Workforce/WorkforceRegister.test.cs` | The register's board through the pages and PostgreSQL: two jobs, moves, leavers, scope, and a comparison of the stored places with a replay |
+| `Workforce/WorkforceRegister.test.cs` | The register's board through the pages and PostgreSQL: two jobs, contracts, employee numbers, moves, leavers, scope, and a comparison of the stored places with a replay |
 | `Api/WorkerDisclosure.test.cs` | The disclosure board through PostgreSQL and Keycloak: step-up, refusals, the audit, and a search of every log line and table for the revealed value |
 | `Protection/ValueProtector.test.cs` | Encryption against a real OpenBao: moved or changed values, a restart, an outage and the platform's limited rights |
 | `Api/Session.test.cs` | Tokens: renewal, sign-out, an identity host that is down, requests from another site, and what the API and the identity host refuse |
