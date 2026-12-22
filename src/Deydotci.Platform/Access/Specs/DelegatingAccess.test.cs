@@ -12,19 +12,19 @@ using Xunit;
 namespace Deydotci.Platform.Access.Specs;
 
 /// <summary>
-/// The first two board examples as Bobcat specifications. Each one arranges events in a fresh tenant, sends the
-/// command through Wolverine, and judges what the command appended.
+/// What every example of the DelegateAccess chapter arranges: a fresh tenant, and commands sent through Wolverine.
+/// The board is docs/event-model/delegate-access.emlang.yaml. Each class below covers one of its slices, and each
+/// method name is the name of an example there, so the exported model links them.
 /// </summary>
-[BobcatFeature("Delegate access to one subtree")]
-public class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services), IClassFixture<PlatformFixture>
+public abstract class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services), IClassFixture<PlatformFixture>
 {
-    private readonly SampleChart sample = new();
-    private readonly MembershipId administrator = MembershipId.New();
-    private readonly MembershipId reader = MembershipId.New();
-    private DeliveryOptions Tenant => new() { TenantId = sample.Organisation.ToTenantId() };
+    protected readonly SampleChart sample = new();
+    protected readonly MembershipId administrator = MembershipId.New();
+    protected readonly MembershipId reader = MembershipId.New();
+    protected DeliveryOptions Tenant => new() { TenantId = sample.Organisation.ToTenantId() };
 
     /// <summary>Acme has North, North East and South. Nadia administers North. Rob has no grants.</summary>
-    private async Task GivenNadiaAdministersNorth()
+    protected async Task GivenNadiaAdministersNorth()
     {
         // The control plane assigns each tenant to a database before anything is written there.
         await app.Services.GetRequiredService<IDocumentStore>().Advanced.AddTenantToShardAsync(
@@ -42,7 +42,12 @@ public class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services)
         await tenant.GivenEvents<MemberAccess>(reader.Value,
             new MembershipStarted(reader, IdentityId.New(), "Rob", administrator, SampleChart.Start));
     }
+}
 
+[BobcatFeature("GrantAccess")]
+[BobcatSlice(SliceType = typeof(GrantAccess))]
+public class GrantAccessSpecs(PlatformFixture app) : DelegatingAccess(app)
+{
     [Fact]
     public async Task an_administrator_grants_read_access_within_their_subtree()
     {
@@ -70,5 +75,27 @@ public class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services)
 
         ThenRefusedWith<AccessDeniedException>();
         ThenNoEvents();
+    }
+}
+
+[BobcatFeature("RevokeAccess")]
+[BobcatSlice(SliceType = typeof(RevokeAccess))]
+public class RevokeAccessSpecs(PlatformFixture app) : DelegatingAccess(app)
+{
+    [Fact]
+    public async Task an_administrator_revokes_a_grant_within_their_subtree()
+    {
+        await GivenNadiaAdministersNorth();
+        var grant = GrantId.New();
+        await ForTenant(sample.Organisation.ToTenantId()).GivenEvents<MemberAccess>(reader.Value,
+            new AccessGranted(reader, grant, RoleCatalogue.WorkforceReader.Id, AccessScope.Subtree(sample.North),
+                new EffectivePeriod(SampleChart.Start), administrator, SampleChart.Start));
+
+        await WhenReceived(new RevokeAccess(sample.Organisation, administrator, reader, grant), options: Tenant);
+
+        ForTenant(sample.Organisation.ToTenantId()).ThenEventsOn<MemberAccess>(reader.Value,
+            Specify<AccessRevoked>()
+                .With(e => e.Grant, grant)
+                .With(e => e.RevokedBy, administrator));
     }
 }

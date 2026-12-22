@@ -1889,6 +1889,7 @@
       "title": "MemberAccess",
       "status": "Done",
       "sliceType": "STATE_VIEW",
+      "chapter": "DelegateAccess",
       "commands": [],
       "events": [
         {
@@ -2752,6 +2753,7 @@
       "title": "GrantAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
+      "chapter": "DelegateAccess",
       "commands": [
         {
           "id": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
@@ -2827,6 +2829,12 @@
           ],
           "aggregate": "MemberAccess",
           "dependencies": [
+            {
+              "id": "GrantAccess/Trigger/Members page",
+              "type": "INBOUND",
+              "title": "Members page",
+              "elementType": "SCREEN"
+            },
             {
               "id": "GrantAccess/Event/Deydotci.Platform.Access.AccessGranted",
               "type": "OUTBOUND",
@@ -3099,10 +3107,134 @@
           "elementCopy": true
         }
       ],
-      "screens": [],
+      "screens": [
+        {
+          "id": "GrantAccess/Trigger/Members page",
+          "title": "Members page",
+          "type": "SCREEN",
+          "slice": "GrantAccess",
+          "fields": [],
+          "dependencies": [
+            {
+              "id": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
+              "type": "OUTBOUND",
+              "title": "GrantAccess",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "GrantAccess/Trigger/Members page",
+          "elementCopy": false
+        }
+      ],
       "processors": [],
       "tables": [],
-      "specifications": [],
+      "specifications": [
+        {
+          "id": "GrantAccess/Specification/GrantAccess/an administrator grants read access within their subtree",
+          "sliceName": "GrantAccess",
+          "title": "GrantAccess/an administrator grants read access within their subtree",
+          "linkedId": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
+          "given": [
+            {
+              "id": "GrantAccess/Specification/GrantAccess/an administrator grants read access within their subtree/given/0",
+              "title": "MembershipStarted",
+              "type": "SPEC_EVENT",
+              "linkedId": "AddMember/Event/Deydotci.Platform.Access.MembershipStarted",
+              "fields": [
+                {
+                  "name": "displayName",
+                  "type": "String",
+                  "example": "Rob"
+                }
+              ]
+            }
+          ],
+          "when": [
+            {
+              "id": "GrantAccess/Specification/GrantAccess/an administrator grants read access within their subtree/when/0",
+              "title": "GrantAccess",
+              "type": "SPEC_COMMAND",
+              "linkedId": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
+              "fields": [
+                {
+                  "name": "role",
+                  "type": "Custom",
+                  "example": "Workforce reader"
+                },
+                {
+                  "name": "scope",
+                  "type": "Custom",
+                  "example": "North"
+                }
+              ]
+            }
+          ],
+          "then": [
+            {
+              "id": "GrantAccess/Specification/GrantAccess/an administrator grants read access within their subtree/then/0",
+              "title": "AccessGranted",
+              "type": "SPEC_EVENT",
+              "linkedId": "GrantAccess/Event/Deydotci.Platform.Access.AccessGranted",
+              "fields": [
+                {
+                  "name": "role",
+                  "type": "Custom",
+                  "example": "Workforce reader"
+                },
+                {
+                  "name": "scope",
+                  "type": "Custom",
+                  "example": "North"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "GrantAccess/Specification/GrantAccess/an administrator cannot grant access outside their subtree",
+          "sliceName": "GrantAccess",
+          "title": "GrantAccess/an administrator cannot grant access outside their subtree",
+          "linkedId": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
+          "expectError": true,
+          "errorDescription": "AccessDeniedException",
+          "given": [
+            {
+              "id": "GrantAccess/Specification/GrantAccess/an administrator cannot grant access outside their subtree/given/0",
+              "title": "MembershipStarted",
+              "type": "SPEC_EVENT",
+              "linkedId": "AddMember/Event/Deydotci.Platform.Access.MembershipStarted",
+              "fields": [
+                {
+                  "name": "displayName",
+                  "type": "String",
+                  "example": "Rob"
+                }
+              ]
+            }
+          ],
+          "when": [
+            {
+              "id": "GrantAccess/Specification/GrantAccess/an administrator cannot grant access outside their subtree/when/0",
+              "title": "GrantAccess",
+              "type": "SPEC_COMMAND",
+              "linkedId": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
+              "fields": [
+                {
+                  "name": "role",
+                  "type": "Custom",
+                  "example": "Workforce reader"
+                },
+                {
+                  "name": "scope",
+                  "type": "Custom",
+                  "example": "South"
+                }
+              ]
+            }
+          ],
+          "then": []
+        }
+      ],
       "aggregates": [
         "MemberAccess"
       ]
@@ -3348,6 +3480,7 @@
       "title": "RevokeAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
+      "chapter": "DelegateAccess",
       "commands": [
         {
           "id": "RevokeAccess/Command/Deydotci.Platform.Access.RevokeAccess",
@@ -3393,6 +3526,12 @@
           ],
           "aggregate": "MemberAccess",
           "dependencies": [
+            {
+              "id": "RevokeAccess/Trigger/Members page",
+              "type": "INBOUND",
+              "title": "Members page",
+              "elementType": "SCREEN"
+            },
             {
               "id": "RevokeAccess/Event/Deydotci.Platform.Access.AccessRevoked",
               "type": "OUTBOUND",
@@ -3641,10 +3780,86 @@
           "elementCopy": true
         }
       ],
-      "screens": [],
+      "screens": [
+        {
+          "id": "RevokeAccess/Trigger/Members page",
+          "title": "Members page",
+          "type": "SCREEN",
+          "slice": "RevokeAccess",
+          "fields": [],
+          "dependencies": [
+            {
+              "id": "RevokeAccess/Command/Deydotci.Platform.Access.RevokeAccess",
+              "type": "OUTBOUND",
+              "title": "RevokeAccess",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RevokeAccess/Trigger/Members page",
+          "elementCopy": false
+        }
+      ],
       "processors": [],
       "tables": [],
-      "specifications": [],
+      "specifications": [
+        {
+          "id": "RevokeAccess/Specification/RevokeAccess/an administrator revokes a grant within their subtree",
+          "sliceName": "RevokeAccess",
+          "title": "RevokeAccess/an administrator revokes a grant within their subtree",
+          "linkedId": "RevokeAccess/Command/Deydotci.Platform.Access.RevokeAccess",
+          "given": [
+            {
+              "id": "RevokeAccess/Specification/RevokeAccess/an administrator revokes a grant within their subtree/given/0",
+              "title": "MembershipStarted",
+              "type": "SPEC_EVENT",
+              "linkedId": "AddMember/Event/Deydotci.Platform.Access.MembershipStarted",
+              "fields": [
+                {
+                  "name": "displayName",
+                  "type": "String",
+                  "example": "Rob"
+                }
+              ]
+            },
+            {
+              "id": "RevokeAccess/Specification/RevokeAccess/an administrator revokes a grant within their subtree/given/1",
+              "title": "AccessGranted",
+              "type": "SPEC_EVENT",
+              "linkedId": "GrantAccess/Event/Deydotci.Platform.Access.AccessGranted",
+              "fields": [
+                {
+                  "name": "role",
+                  "type": "Custom",
+                  "example": "Workforce reader"
+                },
+                {
+                  "name": "scope",
+                  "type": "Custom",
+                  "example": "North"
+                }
+              ]
+            }
+          ],
+          "when": [
+            {
+              "id": "RevokeAccess/Specification/RevokeAccess/an administrator revokes a grant within their subtree/when/0",
+              "title": "RevokeAccess",
+              "type": "SPEC_COMMAND",
+              "linkedId": "RevokeAccess/Command/Deydotci.Platform.Access.RevokeAccess",
+              "fields": []
+            }
+          ],
+          "then": [
+            {
+              "id": "RevokeAccess/Specification/RevokeAccess/an administrator revokes a grant within their subtree/then/0",
+              "title": "AccessRevoked",
+              "type": "SPEC_EVENT",
+              "linkedId": "RevokeAccess/Event/Deydotci.Platform.Access.AccessRevoked",
+              "fields": []
+            }
+          ]
+        }
+      ],
       "aggregates": [
         "MemberAccess"
       ]

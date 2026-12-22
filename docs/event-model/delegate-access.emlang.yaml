@@ -1,0 +1,43 @@
+# The editable board for the DelegateAccess chapter, in the emlang format that `critterstack import-event-model` reads.
+# A slice takes the name of its command or view, so these names are stable. Each test name is the name of a Bobcat
+# specification in src/Deydotci.Platform/Access/Specs. Run `scripts/event-model.sh` after a change.
+slices:
+  DelegateAccess:
+    steps:
+      - t: Administrator/Members page
+      - c: Administrator/GrantAccess
+      - e: Administrator/AccessGranted
+      - t: Administrator/Members page
+      - c: Administrator/RevokeAccess
+      - e: Administrator/AccessRevoked
+      - v: Member/MemberAccess
+    tests:
+      an administrator grants read access within their subtree:
+        given:
+          - e: MembershipStarted
+            props: { displayName: Rob }
+        when:
+          - c: GrantAccess
+            props: { role: Workforce reader, scope: North }
+        then:
+          - e: AccessGranted
+            props: { role: Workforce reader, scope: North }
+      an administrator cannot grant access outside their subtree:
+        given:
+          - e: MembershipStarted
+            props: { displayName: Rob }
+        when:
+          - c: GrantAccess
+            props: { role: Workforce reader, scope: South }
+        then:
+          - x: AccessDeniedException
+      an administrator revokes a grant within their subtree:
+        given:
+          - e: MembershipStarted
+            props: { displayName: Rob }
+          - e: AccessGranted
+            props: { role: Workforce reader, scope: North }
+        when:
+          - c: RevokeAccess
+        then:
+          - e: AccessRevoked
