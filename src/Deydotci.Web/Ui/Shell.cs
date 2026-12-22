@@ -14,6 +14,10 @@ internal static class Look
         .platform a:not(.ui-tab, .brand) { color: var(--ui-accent); text-decoration: underline; text-underline-offset: 0.2em; }
         .brand { font-weight: 700; color: var(--hw-ink); text-decoration: none; }
         .invitation-link { font-family: var(--ui-font-mono); overflow-wrap: anywhere; user-select: all; }
+        .fold { display: block; }
+        .fold > summary { display: list-item; list-style: disclosure-closed inside; width: fit-content; cursor: pointer; color: var(--ui-accent); padding-block: 0.25rem; }
+        .fold > summary > * { display: inline; }
+        .fold[open] > summary { list-style-type: disclosure-open; margin-bottom: 0.75rem; }
         .masked { letter-spacing: 0.1em; }
         """;
 }
