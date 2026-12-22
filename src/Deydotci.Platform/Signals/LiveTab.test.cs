@@ -15,7 +15,7 @@ namespace Deydotci.Platform.Signals;
 
 /// <summary>
 /// An open page with its live stream, as Datastar runs it: it applies each patch by ID, opens the stream again after every
-/// end, states the last ID that it saw, and stops when a patch removes the element that opened the stream.
+/// end, states the last ID that it saw, and stops only when an answer has no content.
 /// </summary>
 internal sealed class LiveTab : IAsyncDisposable
 {
@@ -65,7 +65,8 @@ internal sealed class LiveTab : IAsyncDisposable
 
     private async Task FollowAsync()
     {
-        while (Stream is { } address && !closed.IsCancellationRequested)
+        var address = Stream ?? throw new InvalidOperationException("The page has no live stream.");
+        while (!closed.IsCancellationRequested)
         {
             try
             {
@@ -73,14 +74,12 @@ internal sealed class LiveTab : IAsyncDisposable
                 if ((lastId = LastId) is not null) request.Headers.Add("Last-Event-ID", lastId);
                 using var stop = CancellationTokenSource.CreateLinkedTokenSource(closed.Token, connection.Token);
                 using var answer = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stop.Token);
+                if (answer.StatusCode == HttpStatusCode.NoContent) return;
                 answer.EnsureSuccessStatusCode();
                 Connections++;
                 events = SseParser.Create(await answer.Content.ReadAsStreamAsync(stop.Token));
                 await foreach (var patch in events.EnumerateAsync(stop.Token))
-                {
                     Apply(patch.Data);
-                    if (Stream is null) return;
-                }
             }
             catch (Exception ex) when (ex is HttpRequestException or System.IO.IOException or OperationCanceledException or ObjectDisposedException) { }
             if (connection.IsCancellationRequested) connection = new();

@@ -14,7 +14,7 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
     public const string Client = "signals";
 
     /// <summary>The API sends something every 15 seconds, so a longer silence means a broken connection.</summary>
-    private static readonly TimeSpan LongestSilence = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan LongestSilence = TimeSpan.FromSeconds(45), LongestStart = TimeSpan.FromSeconds(10);
 
     /// <summary>When every viewer must read again, their reads are spread over this time.</summary>
     private static readonly TimeSpan Spread = TimeSpan.FromSeconds(1);
@@ -39,25 +39,29 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
 
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
+        var warned = false;
         while (true)
         {
+            var received = false;
             try
             {
-                await ReceiveAsync(stopping);
+                await ReceiveAsync(() => received = true, stopping);
             }
             catch (Exception ex) when (!stopping.IsCancellationRequested)
             {
-                // Live pages still read again whenever they reconnect, so they fall behind by minutes at most.
-                log.LogWarning(ex, "This host doesn't receive change signals. It connects again.");
+                // Live pages still read again whenever they reconnect, so they fall behind by minutes at most. One warning
+                // covers an outage, however many attempts it takes.
+                if (received || !warned) log.LogWarning(ex, "This host doesn't receive change signals. It tries until it does.");
+                warned = true;
             }
             await Task.Delay(Random.Shared.Next(200, 1000), stopping);
         }
     }
 
-    private async Task ReceiveAsync(CancellationToken stopping)
+    private async Task ReceiveAsync(Action received, CancellationToken stopping)
     {
         using var silence = CancellationTokenSource.CreateLinkedTokenSource(stopping);
-        silence.CancelAfter(LongestSilence);
+        silence.CancelAfter(LongestStart);
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/signals");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await identity.SignalsTokenAsync(silence.Token));
         using var client = clients.CreateClient(Client);
@@ -66,6 +70,7 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
         await foreach (var signal in SseParser.Create(await answer.Content.ReadAsStreamAsync(silence.Token)).EnumerateAsync(silence.Token))
         {
             silence.CancelAfter(LongestSilence);
+            received();
             Mark(signal);
         }
     }

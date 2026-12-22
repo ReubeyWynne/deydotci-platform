@@ -33,13 +33,19 @@ internal sealed class LiveStream(Changes changes, IHostApplicationLifetime host,
 {
     private const string Region = "live-region", Status = "live-status";
 
+    /// <summary>
+    /// The ID of the last event of a stream that is over. Datastar opens a stream again even after a patch has removed its
+    /// element, if the stream ends in the same moment. It then states this ID, and only an answer without content stops it.
+    /// </summary>
+    private const string Over = "over";
+
     /// <summary>A viewer reads at most once in this time, however often the data changes.</summary>
     private static readonly TimeSpan Pace = TimeSpan.FromSeconds(1);
 
     /// <summary>An idle stream repeats its last ID this often, so that no proxy closes it.</summary>
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(20);
 
-    private static readonly TimeSpan LastSeconds = TimeSpan.FromSeconds(28), ShortestLife = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan LastSeconds = TimeSpan.FromSeconds(28), ShortestLife = TimeSpan.FromSeconds(5), LongestRead = TimeSpan.FromSeconds(10);
 
     /// <summary>Identifies the build of the pages. A stream from another build could send markup that an open page doesn't expect.</summary>
     public static string Release { get; } = typeof(LiveStream).Module.ModuleVersionId.ToString("N")[..8];
@@ -76,21 +82,22 @@ internal sealed class LiveStream(Changes changes, IHostApplicationLifetime host,
     }
 
     public IResult Follow(HttpContext http, LivePage page, Func<CancellationToken, Task<LiveView>> read) =>
-        Patch.Stream(request => FollowAsync(http, page, request.LastEventId ?? page.Version, read, request.Aborted));
+        http.Request.Headers["Last-Event-ID"] == Over ? Results.NoContent()
+            : Patch.Stream(request => FollowAsync(http, page, request.LastEventId ?? page.Version, read, request.Aborted));
 
     private async IAsyncEnumerable<Patch> FollowAsync(HttpContext http, LivePage page, string shown, Func<CancellationToken, Task<LiveView>> read,
         [EnumeratorCancellation] CancellationToken aborted)
     {
-        // These two replace the element that opened the stream, so the browser doesn't open it again. The rest of the page
-        // stays, because it may hold a form that the person is filling in.
+        // These two replace only the line for the state of the page. The rest stays, because it may hold a form that the
+        // person is filling in.
         if (http.User.Identity?.IsAuthenticated != true)
         {
-            yield return Patch.Widgets(Notice(Status, "Your session has ended, so this page no longer updates.", Shell.Go(new ChooseSignIn(page.Page.Url), "Sign in again")));
+            yield return Patch.Widgets(Notice(Status, "Your session has ended, so this page no longer updates.", Shell.Go(new ChooseSignIn(page.Page.Url), "Sign in again"))).WithId(Over);
             yield break;
         }
         if (page.Release != Release)
         {
-            yield return Patch.Widgets(Notice(Status, "This page has a new version. Reload it to see updates again.", Shell.Go(page.Page, "Reload the page")));
+            yield return Patch.Widgets(Notice(Status, "This page has a new version. Reload it to see updates again.", Shell.Go(page.Page, "Reload the page"))).WithId(Over);
             yield break;
         }
 
@@ -105,7 +112,7 @@ internal sealed class LiveStream(Changes changes, IHostApplicationLifetime host,
             var (view, refusal) = await ReadAsync(read, end.Token);
             if (refusal is not null)
             {
-                yield return Patch.Widgets(Column(key: Region, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RefusalPages.Section(refusal, page.Page)]).Attr("role", "status"));
+                yield return Patch.Widgets(Column(key: Region, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [RefusalPages.Section(refusal, page.Page)]).Attr("role", "status")).WithId(Over);
                 yield break;
             }
             // While the API doesn't answer, the page keeps what it shows, and this viewer tries again.
@@ -135,7 +142,9 @@ internal sealed class LiveStream(Changes changes, IHostApplicationLifetime host,
         try
         {
             await reads.WaitAsync(end);
-            try { return (await read(end), null); }
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(end);
+            limit.CancelAfter(LongestRead);
+            try { return (await read(limit.Token), null); }
             finally { reads.Release(); }
         }
         // The session was valid when the stream started, so a 401 means that its token ran out while nobody could renew it.

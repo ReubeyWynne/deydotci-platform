@@ -36,7 +36,11 @@ public sealed class PlatformFixture : IAsyncLifetime
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
+    /// <summary>The first copy of the pages. Providers and the identity host send people back here.</summary>
     public Uri Site => app!.GetEndpoint("web", "http");
+
+    /// <summary>The proxy in front of both copies of the pages. Browsers send it the same cookies, because they ignore the port.</summary>
+    public Uri Proxy => app!.GetEndpoint("web-proxy", "http");
 
     private string Provider => app!.GetEndpoint("keycloak", "http").ToString().TrimEnd('/');
 
@@ -44,16 +48,16 @@ public sealed class PlatformFixture : IAsyncLifetime
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         limit.CancelAfter(Startup);
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Deydotci_AppHost>(limit.Token);
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Deydotci_AppHost>(["--Platform:Copies=2"], limit.Token);
         // A failed test saves the logs to files, so the test output stays readable.
         builder.Services.AddLogging(logging => logging.ClearProviders());
         foreach (var resource in builder.Resources)
             foreach (var volume in resource.Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Type == ContainerMountType.Volume).ToArray())
             {
                 resource.Annotations.Remove(volume);
-                // The pages must keep their keys when a test restarts them, so they get a folder of this run instead.
-                if (resource.Name != "web") continue;
-                webKeys = Directory.CreateTempSubdirectory("deydotci-web-keys-");
+                // The copies of the pages share their keys and must keep them when a test restarts one, so they get a folder of this run instead.
+                if (!resource.Name.StartsWith("web")) continue;
+                webKeys ??= Directory.CreateTempSubdirectory("deydotci-web-keys-");
                 // The user of the container isn't the user of this process.
                 if (!OperatingSystem.IsWindows()) webKeys.UnixFileMode = (UnixFileMode)0b111_111_111;
                 resource.Annotations.Add(new ContainerMountAnnotation(webKeys.FullName, volume.Target, ContainerMountType.BindMount, isReadOnly: false));
@@ -62,7 +66,7 @@ public sealed class PlatformFixture : IAsyncLifetime
         try
         {
             await app.StartAsync(limit.Token);
-            await app.ResourceNotifications.WaitForResourceHealthyAsync("web", limit.Token);
+            await app.ResourceNotifications.WaitForResourceHealthyAsync("web-proxy", limit.Token);
         }
         catch
         {
@@ -81,9 +85,41 @@ public sealed class PlatformFixture : IAsyncLifetime
     public async Task<IPage> NewPersonAsync()
     {
         var context = await browser!.NewContextAsync(new() { BaseURL = Site.ToString() });
+        // DATASTAR_PATH names a copy of Datastar, for a machine that can't reach its CDN.
+        if (Environment.GetEnvironmentVariable("DATASTAR_PATH") is { Length: > 0 } datastar)
+            await context.RouteAsync("**/bundles/datastar.js", route => route.FulfillAsync(new()
+            {
+                Path = datastar, ContentType = "text/javascript", Headers = new Dictionary<string, string> { ["Access-Control-Allow-Origin"] = "*" },
+            }));
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
         return page;
+    }
+
+    /// <summary>Ends a host at once, as a crash does. It can't close its connections or finish a request.</summary>
+    public async Task KillAsync(string host)
+    {
+        Assert.True(app!.ResourceNotifications.TryGetCurrentState(host, out var state));
+        object? Property(string name) => state.Snapshot.Properties.FirstOrDefault(property => property.Name == name)?.Value;
+        if (Property("container.id") is string container)
+        {
+            using var docker = System.Diagnostics.Process.Start("docker", ["kill", container]);
+            await docker.WaitForExitAsync(Cancel);
+            Assert.Equal(0, docker.ExitCode);
+        }
+        else
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(Convert.ToInt32(Property("executable.pid"), System.Globalization.CultureInfo.InvariantCulture));
+            process.Kill();
+        }
+        await app.ResourceNotifications.WaitForResourceAsync(host, KnownResourceStates.TerminalStates, Cancel);
+    }
+
+    public async Task StartAsync(string host)
+    {
+        var result = await app!.ResourceCommands.ExecuteCommandAsync(host, KnownResourceCommands.StartCommand, Cancel);
+        Assert.True(result.Success, $"{host} didn't start: {result.Message}");
+        await app.ResourceNotifications.WaitForResourceHealthyAsync(host, Cancel);
     }
 
     /// <summary>Restarts a host. A container is replaced by a new one, so it keeps only what it stored outside itself.</summary>
@@ -156,9 +192,7 @@ public sealed class PlatformFixture : IAsyncLifetime
     public async Task SaveEvidenceAsync(string test)
     {
         var folder = Directory.CreateDirectory(Path.Combine(Projects.Deydotci_AppHost.ProjectPath, "..", "..", "TestResults", "browser", test)).FullName;
-        foreach (var (index, page) in (browser?.Contexts ?? []).SelectMany(context => context.Pages).Index())
-            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"page-{index}.png"), FullPage = true });
-        foreach (var resource in new[] { "web", "identity", "platform", "postgres", "keycloak", "openbao" })
+        foreach (var resource in new[] { "web", "web-2", "web-proxy", "identity", "platform", "platform-2", "api-proxy", "postgres", "keycloak", "openbao" })
         {
             // Aspire keeps the log under the name of the running instance, such as platform-abcdefgh.
             if (!app!.ResourceNotifications.TryGetCurrentState(resource, out var state)) continue;
@@ -167,6 +201,9 @@ public sealed class PlatformFixture : IAsyncLifetime
                 lines.AddRange(batch.Select(line => line.Content));
             await File.WriteAllLinesAsync(Path.Combine(folder, resource + ".log"), lines);
         }
+        // The logs come first, because a page that never finishes loading can't be saved.
+        foreach (var (index, page) in (browser?.Contexts ?? []).SelectMany(context => context.Pages).Index())
+            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"page-{index}.png"), FullPage = true });
     }
 
     public async ValueTask ClosePeopleAsync()
@@ -189,11 +226,19 @@ public sealed class PlatformFixture : IAsyncLifetime
     }
 }
 
+/// <summary>Lets every class of browser tests use one running setup.</summary>
+[CollectionDefinition(Name)]
+public sealed class BrowserTests : ICollectionFixture<PlatformFixture>
+{
+    public const string Name = "Browser tests";
+}
+
 /// <summary>
 /// What only a browser can prove: the redirects, cookies, forms and links that carry a person between the platform and
 /// a real provider. The rules behind each page have their own checks in Deydotci.Platform.
 /// </summary>
-public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<PlatformFixture>, IAsyncLifetime
+[Collection(BrowserTests.Name)]
+public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 {
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
@@ -203,18 +248,18 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         await platform.ClosePeopleAsync();
     }
 
-    private static ILocator Form(IPage page, string name) => page.GetByRole(AriaRole.Form, new() { Name = name, Exact = true });
+    internal static ILocator Form(IPage page, string name) => page.GetByRole(AriaRole.Form, new() { Name = name, Exact = true });
 
-    private static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+    internal static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
 
-    private static async Task Submit(IPage page, string form, string button, params (string Label, string Value)[] fields)
+    internal static async Task Submit(IPage page, string form, string button, params (string Label, string Value)[] fields)
     {
         foreach (var (label, value) in fields) await Form(page, form).GetByLabel(label, new() { Exact = true }).FillAsync(value);
         await Form(page, form).GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync();
     }
 
     /// <summary>Fills in the provider's own login page. A repeated sign-in keeps the username and asks for the password.</summary>
-    private static async Task LogIn(IPage page, string realm, string account)
+    internal static async Task LogIn(IPage page, string realm, string account)
     {
         await Expect(page).ToHaveURLAsync(new Regex($"/realms/{realm}/"));
         var username = page.Locator("input#username");
@@ -225,7 +270,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     }
 
     /// <summary>Signs in with a new account at the provider, and creates an identity for it. Returns the account.</summary>
-    private async Task<string> Register(IPage page, string provider, string name)
+    internal static async Task<string> Register(PlatformFixture platform, IPage page, string provider, string name)
     {
         var account = await platform.NewAccountAsync(provider.ToLowerInvariant(), name);
         await Link(page, $"Sign in with {provider}").ClickAsync();
@@ -234,7 +279,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         return account;
     }
 
-    private static async Task<string> Provision(IPage page, string name)
+    internal static async Task<string> Provision(IPage page, string name)
     {
         await Submit(page, "Provision a root organisation", "Provision", ("Organisation name", name));
         await Expect(page.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync(new() { Timeout = 30_000 });
@@ -245,7 +290,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     public async Task AnInvitedPersonSignsInAtTheProviderAndReturnsToTheInvitation()
     {
         var ada = await platform.NewPersonAsync();
-        await Register(ada, "Harbour", "Ada");
+        await Register(platform, ada, "Harbour", "Ada");
         var acme = await Provision(ada, "Acme");
         await Link(ada, "Members").ClickAsync();
         await Submit(ada, "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
@@ -253,7 +298,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
 
         var ben = await platform.NewPersonAsync();
         await ben.GotoAsync(invitation);
-        await Register(ben, "Harbour", "Ben");
+        await Register(platform, ben, "Harbour", "Ben");
         await Expect(ben.GetByText("You are invited as Ben.")).ToBeVisibleAsync();
         await Submit(ben, "Accept the invitation", "Accept the invitation");
         await Expect(ben).ToHaveURLAsync(new Regex(Regex.Escape(acme) + "$"), new() { Timeout = 30_000 });
@@ -264,7 +309,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     public async Task AnOrganisationThatNeedsAnotherProviderSendsThePersonThereAndBack()
     {
         var ada = await platform.NewPersonAsync();
-        await Register(ada, "Meridian", "Ada");
+        await Register(platform, ada, "Meridian", "Ada");
         var birch = await Provision(ada, "Birch");
         await Link(ada, "deydotci").ClickAsync();
         await Link(ada, "Link Harbour").ClickAsync();
@@ -293,7 +338,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     public async Task ARestartOfTheHostsSignsNobodyOut()
     {
         var ada = await platform.NewPersonAsync();
-        await Register(ada, "Harbour", "Ada");
+        await Register(platform, ada, "Harbour", "Ada");
         await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
         await platform.RestartAsync("identity");
         await platform.RestartAsync("web");
@@ -314,13 +359,21 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         var mia = await platform.NewPersonAsync();
         string account;
         await using (await platform.SignInsHappenedAtAsync("meridian", DateTimeOffset.UtcNow.AddMinutes(-11)))
-            account = await Register(mia, "Meridian", "Mia");
+            account = await Register(platform, mia, "Meridian", "Mia");
 
         var cedar = await Provision(mia, "Cedar");
         await Submit(mia, "Add an employer", "Add employer");
         await Link(mia, "Workforce").ClickAsync();
         await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
         await Link(mia, "Nell").ClickAsync();
+        // The forms that change a worker stay folded away until someone opens one. Opening a second closes the first.
+        await Expect(mia.GetByRole(AriaRole.Form)).ToHaveCountAsync(1);
+        await mia.GetByText("Set the employee number", new() { Exact = true }).ClickAsync();
+        await mia.GetByText("Add a contract", new() { Exact = true }).ClickAsync();
+        await Expect(Form(mia, "Set the number for the employment with Cedar from 5 Jan 2026")).ToHaveCountAsync(0);
+        await Submit(mia, "Add a contract to the employment with Cedar from 5 Jan 2026", "Add contract", ("Weekly hours", "37.5"));
+        await Expect(mia.Locator(".contracts")).ToContainTextAsync("Permanent");
+        await mia.GetByText("Record a detail", new() { Exact = true }).ClickAsync();
         await Form(mia, "Record a confidential detail").GetByLabel("Detail").SelectOptionAsync("Bank account");
         await Submit(mia, "Record a confidential detail", "Save detail", ("New value", "GB00 TEST 1234"));
         await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);

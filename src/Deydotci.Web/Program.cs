@@ -1,5 +1,6 @@
 using Deydotci.SessionKeys;
 using Deydotci.Web.Client;
+using Deydotci.Web.Lab;
 using Deydotci.Web.Live;
 using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
@@ -47,6 +48,7 @@ app.MapGet("/health", () => Results.Ok());
 var pages = app.MapGroup("");
 pages.AddEndpointFilter(RefusalPages.ShowAsync);
 pages.MapRoutes();
+if (development) pages.MapRoutes(ShowSessionLab.Group);
 app.Run();
 
 // The API sets no cookie. A shared cookie store would mix people's requests if it ever did.

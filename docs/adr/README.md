@@ -18,6 +18,7 @@ Start with the [milestone 0 implementation](../decisions.md) and [delegated acce
 | [010](010-broker.md) | Accepted | Issue tokens from an OpenIddict host of our own |
 | [011](011-encryption.md) | Accepted | Encrypt confidential details with keys held in OpenBao |
 | [012](012-session-keys.md) | Accepted | Encrypt each host's session keys with a key file |
+| [013](013-live-pages.md) | Accepted | Keep open pages current with signals and fresh reads |
 
 When a decision changes, link its replacement from the old record. Update the implementation summary as capabilities ship.
 
