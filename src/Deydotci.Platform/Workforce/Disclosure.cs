@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Organisations;
+using Deydotci.Platform.Protection;
 using Deydotci.Platform.Shared;
 using Marten;
 using Wolverine.Marten;
@@ -41,15 +42,16 @@ public static class Disclosures
     /// <summary>
     /// The actor needs to read the worker, <see cref="PermissionKey.WorkforceDisclose"/> on the worker's unit, and a
     /// recent sign-in that the organisation accepts. Every attempt on an existing worker returns a record to store, and
-    /// a refusal is an answer rather than an exception, because an exception would roll the record back.
+    /// a refusal is an answer rather than an exception, because an exception would roll the record back. An allowed
+    /// attempt also returns the encrypted value to open, so nothing is decrypted before the decision.
     /// </summary>
-    public static (Disclosure Answer, DisclosureRecord? Audit) Decide(DiscloseWorkerDetail command, OrganisationChart chart, MemberAccess actor,
+    public static (Disclosure Answer, DisclosureRecord? Audit, SealedValue? ToOpen) Decide(DiscloseWorkerDetail command, OrganisationChart chart, MemberAccess actor,
         WorkforceRecord? worker, ConfidentialDetails? details, DateTimeOffset now)
     {
         if (!Enum.IsDefined(command.Category) || !Enum.IsDefined(command.Purpose))
             throw new InvalidCommandException("Choose a kind of detail and a purpose from the lists.");
         var hidden = new Disclosure(DisclosureOutcome.WorkerNotFound, "The worker doesn't exist, or you can't see them.");
-        if (worker is null) return (hidden, null);
+        if (worker is null) return (hidden, null, null);
 
         var access = AccessPolicy.Decide(actor, chart, PermissionKey.WorkforceDisclose, worker.Unit, now);
         var signIn = chart.SignIn.FindStepUp(command.Session, now);
@@ -58,28 +60,30 @@ public static class Disclosures
 
         // The audit names the refusal, and the answer doesn't confirm that a worker outside the actor's scope exists.
         if (!AccessPolicy.Decide(actor, chart, PermissionKey.WorkforceRead, worker.Unit, now).Allowed)
-            return (hidden, Audit(DisclosureOutcome.AccessDenied));
+            return (hidden, Audit(DisclosureOutcome.AccessDenied), null);
         if (!access.Allowed)
-            return (new(DisclosureOutcome.AccessDenied, access.Explanation), Audit(DisclosureOutcome.AccessDenied));
+            return (new(DisclosureOutcome.AccessDenied, access.Explanation), Audit(DisclosureOutcome.AccessDenied), null);
         if (signIn is null)
-            return (new(DisclosureOutcome.StepUpRequired, "This needs a recent sign-in.", StepUp: chart.SignIn.StepUpRequirement()), Audit(DisclosureOutcome.StepUpRequired));
+            return (new(DisclosureOutcome.StepUpRequired, "This needs a recent sign-in.", StepUp: chart.SignIn.StepUpRequirement()), Audit(DisclosureOutcome.StepUpRequired), null);
         return details?.Values.GetValueOrDefault(command.Category) is { } value
-            ? (new(DisclosureOutcome.Disclosed, access.Explanation, new Sensitive(value)), Audit(DisclosureOutcome.Disclosed))
-            : (new(DisclosureOutcome.NothingRecorded, "Nothing is recorded."), Audit(DisclosureOutcome.NothingRecorded));
+            ? (new(DisclosureOutcome.Disclosed, access.Explanation), Audit(DisclosureOutcome.Disclosed), value)
+            : (new(DisclosureOutcome.NothingRecorded, "Nothing is recorded."), Audit(DisclosureOutcome.NothingRecorded), null);
     }
 }
 
 public static class DiscloseWorkerDetailHandler
 {
     /// <summary>Wolverine commits the audit record before it returns the answer, so no value leaves without its record.</summary>
-    public static (Disclosure, IMartenOp) Handle(DiscloseWorkerDetail command,
+    public static async Task<(Disclosure, IMartenOp)> Handle(DiscloseWorkerDetail command,
         [ReadModel(nameof(DiscloseWorkerDetail.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(DiscloseWorkerDetail.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
         [Entity(nameof(DiscloseWorkerDetail.Worker), Required = false)] WorkforceRecord? worker,
         [Entity(nameof(DiscloseWorkerDetail.Worker), Required = false)] ConfidentialDetails? details,
-        TimeProvider clock)
+        ValueProtector protector, TimeProvider clock, CancellationToken cancellation)
     {
-        var (answer, audit) = Disclosures.Decide(command, chart, actor, worker, details, clock.GetUtcNow());
+        var (answer, audit, toOpen) = Disclosures.Decide(command, chart, actor, worker, details, clock.GetUtcNow());
+        if (toOpen is not null)
+            answer = answer with { Value = await protector.OpenAsync(toOpen, ConfidentialDetails.ContextOf(chart.Organisation, command.Worker, command.Category), cancellation) };
         return (answer, audit is null ? MartenOps.Nothing() : MartenOps.Insert(audit));
     }
 }

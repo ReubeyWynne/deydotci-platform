@@ -3,6 +3,7 @@ using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
+using Deydotci.Platform.Protection;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
@@ -427,6 +428,10 @@ public static class Endpoints
         catch (RequiredDataMissingException)
         {
             return Refused(StatusCodes.Status404NotFound, "This organisation, member or record doesn't exist.");
+        }
+        catch (ProtectionException)
+        {
+            return Refused(StatusCodes.Status503ServiceUnavailable, "This detail can't be saved or read at the moment. Try again later.");
         }
         catch (Exception ex) when (Collision.Is(ex))
         {

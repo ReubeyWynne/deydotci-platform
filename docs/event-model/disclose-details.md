@@ -30,6 +30,8 @@ This board is the editable source for the fourth slice. It covers the fourth acc
 | Sam works in South, or Ben's grant has ended | Ben tries to reveal Sam's detail | Answer "not found", so that Ben can't learn that Sam exists. Record the attempt for South's auditors. | `DisclosureTests`, `WorkerDisclosureTests` |
 | A message from inside the host carries no recent sign-in | Send `DiscloseWorkerDetail` | Refuse and record it, as for a request. | `WorkerDisclosureTests` |
 | The audit record can't be saved | Reveal a detail | Fail, and return no value. | `WorkerDisclosureTests` |
+| OpenBao is stopped | Record or reveal a detail, then start OpenBao again | Answer HTTP 503 and show no value. Work again without restarting the platform. | `WorkerDisclosureTests` |
+| Someone copies an encrypted value to another worker's row | Reveal it there | Fail, and return no value. | `WorkerDisclosureTests`, `ValueProtectorTests` |
 | Several attempts were made in North and South | An administrator opens the audit | List them newest first, with no value. A member without `workforce.audit` gets HTTP 403. | `WorkerDisclosureTests` |
 
 ## Rules that the examples rely on
@@ -37,4 +39,4 @@ This board is the editable source for the fourth slice. It covers the fourth acc
 1. A recent sign-in is at most ten minutes old by the provider's own `auth_time`. A sign-in with no stated time never counts.
 2. The decision checks the permission before the sign-in, so a person isn't sent to sign in for something that they still can't do.
 3. An attempt on a worker that doesn't exist isn't recorded, because it has no unit and so no auditor.
-4. The value is in `ConfidentialDetails` and nowhere else. A test reveals one, then searches every log line and every table for it.
+4. Only `ConfidentialDetails` holds the value, and only in encrypted form. A test reveals one, then searches every log line and every table for its plain text.

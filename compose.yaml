@@ -30,6 +30,17 @@ services:
     ports:
       - "127.0.0.1:5180:8080"
 
+  # Holds the keys that encrypt confidential details. It unlocks itself with the key in dev/openbao, which is why this
+  # setup is for development only. docs/operations/openbao.md covers real hosts.
+  openbao:
+    image: openbao/openbao:2.7.4
+    command: server
+    volumes:
+      - ./dev/openbao:/openbao/config:ro
+      - openbao-data:/openbao/file
+    ports:
+      - "127.0.0.1:8200:8200"
+
   app:
     build: .
     profiles: [app]
@@ -38,13 +49,17 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_started
+      openbao:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       Auth__Providers__harbour__MetadataAddress: http://keycloak:8080/realms/harbour/.well-known/openid-configuration
       Auth__Providers__meridian__MetadataAddress: http://keycloak:8080/realms/meridian/.well-known/openid-configuration
       ConnectionStrings__Platform: Host=db;Port=5432;Database=deydotci;Username=postgres;Password=deydotci
+      Keys__Address: http://openbao:8200
     ports:
       - "127.0.0.1:5100:8080"
 
 volumes:
   platform-data:
+  openbao-data:

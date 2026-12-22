@@ -51,7 +51,7 @@ public class SignInFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     private string Provider => $"http://localhost:{keycloak.GetMappedPublicPort(8080)}";
 
-    public async ValueTask InitializeAsync() => await Task.WhenAll(postgres.StartAsync(Cancel), keycloak.StartAsync(Cancel));
+    public virtual async ValueTask InitializeAsync() => await Task.WhenAll(postgres.StartAsync(Cancel), keycloak.StartAsync(Cancel));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
+using Deydotci.Platform.Protection;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
@@ -25,13 +26,23 @@ namespace Deydotci.Platform.Web;
 /// <summary>The sign-in host with every log line kept, at the most detailed level.</summary>
 public sealed class DisclosureFixture : SignInFixture
 {
+    public OpenBaoServer Keys { get; } = new();
+
+    public override async ValueTask InitializeAsync() => await Task.WhenAll(base.InitializeAsync().AsTask(), Keys.StartAsync());
+
+    public override async ValueTask DisposeAsync()
+    {
+        try { await base.DisposeAsync(); }
+        finally { await Keys.DisposeAsync(); }
+    }
+
     public ConcurrentQueue<string> Log { get; } = [];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
         builder.ConfigureLogging(logging => logging.ClearProviders().AddFilter(null, LogLevel.Trace).AddProvider(new Collector(Log)));
-        builder.UseSetting("Logging:LogLevel:Default", "Trace");
+        builder.UseSetting("Logging:LogLevel:Default", "Trace").UseSetting("Keys:Address", Keys.Address);
     }
 
     private sealed class Collector(ConcurrentQueue<string> log) : ILoggerProvider, ILogger
@@ -157,8 +168,6 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
                 command with { Session = [new("harbour", DateTimeOffset.UtcNow)] }, Cancel));
             Assert.True(Collision.Is(unrecordable), unrecordable.ToString());
 
-            // PostgreSQL refuses a NUL character inside JSON, and its error quotes the text around it, which would reach
-            // the log. The decision refuses it first.
             await Assert.ThrowsAsync<InvalidCommandException>(() => bus.InvokeForTenantAsync(tenant, new RecordWorkerDetail(command.Organisation,
                 Id("Ada"), nellId, DetailCategory.BankAccount, new Sensitive(secret + "\0x")), Cancel));
         }
@@ -177,10 +186,33 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         Assert.DoesNotContain(secret, page.DocumentElement.OuterHtml);
         Assert.Equal(HttpStatusCode.Forbidden, await ben.Status(acme + "/disclosures"));
 
-        // No log line and no other table holds the value.
+        // The database holds the value only in encrypted form, and no log line holds it at all.
         Assert.Contains(app.Log, line => line.Contains("mt_doc_confidentialdetails", StringComparison.Ordinal));
         Assert.DoesNotContain(app.Log, line => line.Contains(secret, StringComparison.Ordinal));
-        Assert.Equal(["shared: public.mt_doc_confidentialdetails"], await TablesHolding(secret));
+        Assert.Equal(["shared: public.mt_doc_confidentialdetails"], await TablesHolding("vault:v1:"));
+        Assert.Empty(await TablesHolding(secret));
+
+        // While OpenBao is down, details are unavailable and the rest of the platform works. Afterwards the same host
+        // carries on, with nothing to restart.
+        await app.Keys.StopAsync();
+        Assert.Equal(HttpStatusCode.OK, await ben.Status(nell));
+        var down = await Read(ben.Site.Post(nell + "/disclosures", Attempt));
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, false), (down.Status, down.Html.Contains(secret)));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, await ada.Submit(nell, "Record a confidential detail", new() { ["category"] = "NationalId", ["value"] = secret }));
+        await app.Keys.StartAsync();
+        Assert.Contains(secret, (await Read(ben.Site.Post(nell + "/disclosures", Attempt))).Html);
+
+        // A value copied to another worker, even with its own key, can't be read there.
+        await using (var tampered = store.LightweightSession(tenant))
+        {
+            var samId = Guid.ParseExact(sam[^32..], "N");
+            var (from, to) = ((await tampered.LoadAsync<ConfidentialDetails>(nellId.Value, Cancel))!, (await tampered.LoadAsync<ConfidentialDetails>(samId, Cancel))!);
+            tampered.Store(to.With(DetailCategory.BankAccount, from.Values[DetailCategory.BankAccount]));
+            await tampered.SaveChangesAsync(Cancel);
+        }
+        var moved = await Read(ada.Site.Post(sam + "/disclosures", Attempt));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, moved.Status);
+        Assert.DoesNotContain(secret, moved.Html);
     }
 
     [Fact, Verifies(typeof(LinkProviderHandler), nameof(LinkProviderHandler.Handle))]
