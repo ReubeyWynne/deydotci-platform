@@ -5,15 +5,13 @@ using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Protection;
 using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
-using Deydotci.Platform.Web;
-using Hyper;
+using Deydotci.Platform.Api;
+using Deydotci.Web;
 using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using JasperFx.MultiTenancy;
 using Marten;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authorization;
 using Npgsql;
 using Wolverine;
 using Wolverine.ErrorHandling;
@@ -23,11 +21,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddKeyService(builder.Configuration, builder.Environment);
-builder.Services.AddHyper(options =>
-{
-    options.AddStylesheet("/platform.css");
-    options.VerifyTemplates = builder.Environment.IsDevelopment();
-});
+builder.Services.AddApi(builder.Configuration);
+// The pages know this host only by the address of its API.
+builder.Services.AddPages(ApiSetup.AddressOf, builder.Environment.IsDevelopment());
 
 var controlPlane = builder.Configuration.GetConnectionString("Platform")
     ?? "Host=localhost;Port=5449;Database=deydotci;Username=postgres;Password=deydotci";
@@ -93,30 +89,13 @@ builder.Host.UseWolverine(options =>
     options.OnException<NpgsqlException>().RetryWithCooldown(ProvisioningRetries.Cooldowns);
 });
 
-builder.Services.AddSingleton<MemberLookup>();
-builder.Services.AddSingleton<IAuthorizationHandler, RequirePermissionAuthorization>();
-builder.Services.AddAuthorization();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.Cookie.Name = "deydotci";
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        // An idle session ends after a working day. An organisation's sign-in policy can ask for less.
-        options.ExpireTimeSpan = TimeSpan.FromHours(12);
-        options.Events.OnRedirectToLogin = context =>
-            Endpoints.Refused(StatusCodes.Status401Unauthorized, "Your session has ended, or you haven't signed in yet.").ExecuteAsync(context.HttpContext);
-        options.Events.OnRedirectToAccessDenied = context => Endpoints.RefuseAccess(context.HttpContext);
-    })
-    .AddProviders(builder.Configuration);
-
 var app = builder.Build();
-app.UseStaticFiles();
-app.UseScriptNonces();
-app.UseHyperCsrf();
-app.MapHyperAssets();
+app.UseApiRefusals();
+app.UsePages();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapPlatform();
+app.MapApi();
+app.MapPages();
 // A first argument such as `event-model` or `db-apply` runs a JasperFx command instead of the server.
 if (args.Length > 0 && !args[0].StartsWith('-'))
     return await app.RunJasperFxCommands(args);

@@ -1,6 +1,8 @@
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Marten;
+using Wolverine.Persistence;
+using Wolverine.Persistence.EventSourcing;
 
 namespace Deydotci.Platform.Access;
 
@@ -49,5 +51,35 @@ public sealed record ReadMemberDirectory(OrganisationChart Chart, MemberAccess A
             .Where(member => member.Linked && !member.Ended && (member.GrantUnits.Any(unit => units.Contains(unit)) || member.LiveUntil <= Now))
             .ToListAsync(token);
         return MemberDirectory.Visible(Actor, Chart, candidates, Now);
+    }
+}
+
+/// <summary>One page of the members that the actor may see, with the total across every page.</summary>
+public record ListMembers(RootOrganisationId Organisation, MembershipId Actor, int Page = 1, int PageSize = 25);
+
+public record MemberPage(MemberEntry[] Rows, int Page, int PageSize, int Total)
+{
+    public int PageCount => Math.Max(1, (Total + PageSize - 1) / PageSize);
+}
+
+/// <summary>
+/// Reads the inline <see cref="MemberAccess"/> documents through <see cref="ReadMemberDirectory"/>. Authorisation never
+/// reads these documents: it reads each stream with FetchLatest.
+/// </summary>
+public static class ListMembersHandler
+{
+    /// <remarks>
+    /// The page is cut after the read, because <see cref="MemberDirectory.Visible"/> decides who appears and PostgreSQL
+    /// knows only a superset.
+    /// </remarks>
+    public static async Task<MemberPage> Handle(ListMembers query,
+        [ReadModel(nameof(ListMembers.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(ListMembers.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
+        IQuerySession session, TimeProvider clock, CancellationToken cancellation)
+    {
+        var visible = await session.QueryByPlanAsync(new ReadMemberDirectory(chart, actor, clock.GetUtcNow()), cancellation);
+        var size = Math.Clamp(query.PageSize, 1, 100);
+        var page = Math.Clamp(query.Page, 1, Math.Max(1, (visible.Length + size - 1) / size));
+        return new([.. visible.Skip((page - 1) * size).Take(size)], page, size, visible.Length);
     }
 }

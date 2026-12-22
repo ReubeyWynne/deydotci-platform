@@ -1,0 +1,2270 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "deydotci platform",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/orgs/{org}/members": {
+      "get": {
+        "tags": [
+          "AccessEndpoints"
+        ],
+        "operationId": "AccessEndpoints_List",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/invitations": {
+      "post": {
+        "tags": [
+          "AccessEndpoints"
+        ],
+        "operationId": "Invite",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteMember"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationIssued"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/members/{membership}": {
+      "delete": {
+        "tags": [
+          "AccessEndpoints"
+        ],
+        "operationId": "EndMembership",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membership",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/members/{membership}/grants": {
+      "post": {
+        "tags": [
+          "AccessEndpoints"
+        ],
+        "operationId": "Grant",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membership",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRole"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/members/{membership}/grants/{grant}": {
+      "delete": {
+        "tags": [
+          "AccessEndpoints"
+        ],
+        "operationId": "Revoke",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membership",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provisioning": {
+      "post": {
+        "tags": [
+          "ProvisioningEndpoints"
+        ],
+        "operationId": "Start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionRoot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisioningView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provisioning/{request}": {
+      "get": {
+        "tags": [
+          "ProvisioningEndpoints"
+        ],
+        "operationId": "ProvisioningEndpoints_Get",
+        "parameters": [
+          {
+            "name": "request",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisioningView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provisioning/{request}/retry": {
+      "post": {
+        "tags": [
+          "ProvisioningEndpoints"
+        ],
+        "operationId": "ProvisioningEndpoints_Retry",
+        "parameters": [
+          {
+            "name": "request",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invitations/open": {
+      "post": {
+        "tags": [
+          "JoiningEndpoints"
+        ],
+        "operationId": "Open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationSecret"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invitations/accept": {
+      "post": {
+        "tags": [
+          "JoiningEndpoints"
+        ],
+        "operationId": "Accept",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationSecret"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/joins/{join}": {
+      "get": {
+        "tags": [
+          "JoiningEndpoints"
+        ],
+        "operationId": "JoiningEndpoints_Get",
+        "parameters": [
+          {
+            "name": "join",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/joins/{join}/retry": {
+      "post": {
+        "tags": [
+          "JoiningEndpoints"
+        ],
+        "operationId": "JoiningEndpoints_Retry",
+        "parameters": [
+          {
+            "name": "join",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}": {
+      "get": {
+        "tags": [
+          "OrganisationEndpoints"
+        ],
+        "operationId": "OrganisationEndpoints_Get",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/units": {
+      "post": {
+        "tags": [
+          "OrganisationEndpoints"
+        ],
+        "operationId": "AddUnit",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddUnit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/sign-in-policy": {
+      "put": {
+        "tags": [
+          "OrganisationEndpoints"
+        ],
+        "operationId": "SetSignInPolicy",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSignInPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/session": {
+      "get": {
+        "tags": [
+          "SessionEndpoints"
+        ],
+        "operationId": "SessionEndpoints_Get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SessionEndpoints"
+        ],
+        "operationId": "SessionEndpoints_Delete",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-in/{provider}": {
+      "get": {
+        "tags": [
+          "SignInEndpoints"
+        ],
+        "operationId": "Check",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "link",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-in/complete": {
+      "post": {
+        "tags": [
+          "SignInEndpoints"
+        ],
+        "operationId": "Complete",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-in/register": {
+      "post": {
+        "tags": [
+          "SignInEndpoints"
+        ],
+        "operationId": "SignInEndpoints_Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-in/link": {
+      "post": {
+        "tags": [
+          "SignInEndpoints"
+        ],
+        "operationId": "Link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers": {
+      "get": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "WorkforceEndpoints_List",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkersView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "WorkforceEndpoints_Register",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWorker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers.csv": {
+      "get": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "Export",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}": {
+      "get": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "WorkforceEndpoints_Get",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerDetailView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/details/{kind}": {
+      "put": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "Record",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDetail"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/disclosures": {
+      "post": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "Disclose",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscloseDetail"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisclosedDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/disclosures": {
+      "get": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "Audit",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisclosuresView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountView": {
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "AddUnit": {
+        "required": [
+          "parent",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "parent": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DetailKind": {
+        "enum": [
+          "HomeAddress",
+          "BankAccount",
+          "NationalId"
+        ]
+      },
+      "DisclosedDetail": {
+        "required": [
+          "context",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscloseDetail": {
+        "required": [
+          "kind",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DetailKind"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/DisclosureReason"
+          }
+        }
+      },
+      "DisclosureReason": {
+        "enum": [
+          "Payroll",
+          "IdentityCheck",
+          "EmergencyContact",
+          "WorkerRequest"
+        ]
+      },
+      "DisclosureResult": {
+        "enum": [
+          "Disclosed",
+          "AccessDenied",
+          "StepUpRequired",
+          "NothingRecorded",
+          "WorkerNotFound"
+        ]
+      },
+      "DisclosuresView": {
+        "required": [
+          "context",
+          "rows",
+          "paging"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisclosureView"
+            }
+          },
+          "paging": {
+            "$ref": "#/components/schemas/Paging"
+          }
+        }
+      },
+      "DisclosureView": {
+        "required": [
+          "at",
+          "member",
+          "worker",
+          "kind",
+          "purpose",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "member": {
+            "type": "string"
+          },
+          "worker": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DetailKind"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/DisclosureReason"
+          },
+          "result": {
+            "$ref": "#/components/schemas/DisclosureResult"
+          }
+        }
+      },
+      "GrantRole": {
+        "required": [
+          "grant",
+          "role",
+          "unit",
+          "thisUnitOnly",
+          "from",
+          "until"
+        ],
+        "type": "object",
+        "properties": {
+          "grant": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "thisUnitOnly": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "GrantStatus": {
+        "enum": [
+          "Active",
+          "Scheduled",
+          "Expired",
+          "Revoked"
+        ]
+      },
+      "GrantView": {
+        "required": [
+          "id",
+          "role",
+          "scope",
+          "until",
+          "status",
+          "revocable"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GrantStatus"
+          },
+          "revocable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InvitationIssued": {
+        "required": [
+          "context",
+          "name",
+          "secret",
+          "validDays"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "name": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          },
+          "validDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "InvitationSecret": {
+        "required": [
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string"
+          }
+        }
+      },
+      "InvitationView": {
+        "required": [
+          "organisationName",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "organisationName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "InviteMember": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "JoinView": {
+        "required": [
+          "id",
+          "organisationName",
+          "progress",
+          "reason",
+          "organisation"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "organisationName": {
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organisation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LinkAccount": {
+        "required": [
+          "account",
+          "identity"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "identity": {
+            "type": "string"
+          }
+        }
+      },
+      "MembershipView": {
+        "required": [
+          "organisation",
+          "name",
+          "storage"
+        ],
+        "type": "object",
+        "properties": {
+          "organisation": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageKind"
+          }
+        }
+      },
+      "MembersView": {
+        "required": [
+          "context",
+          "rows",
+          "paging",
+          "delegableUnits",
+          "roles",
+          "canEndMemberships",
+          "canInvite",
+          "canAddDirectly"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberView"
+            }
+          },
+          "paging": {
+            "$ref": "#/components/schemas/Paging"
+          },
+          "delegableUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitView"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleView"
+            }
+          },
+          "canEndMemberships": {
+            "type": "boolean"
+          },
+          "canInvite": {
+            "type": "boolean"
+          },
+          "canAddDirectly": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MemberView": {
+        "required": [
+          "id",
+          "displayName",
+          "grants"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantView"
+            }
+          }
+        }
+      },
+      "OrganisationContext": {
+        "required": [
+          "id",
+          "name",
+          "signedInAs",
+          "canDelegate",
+          "canAudit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "signedInAs": {
+            "type": "string"
+          },
+          "canDelegate": {
+            "type": "boolean"
+          },
+          "canAudit": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OrganisationView": {
+        "required": [
+          "context",
+          "yourGrants",
+          "units",
+          "manageableUnits",
+          "signInPolicy"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "yourGrants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantView"
+            }
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitView"
+            }
+          },
+          "manageableUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitView"
+            }
+          },
+          "signInPolicy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignInPolicyView"
+              }
+            ]
+          }
+        }
+      },
+      "Paging": {
+        "required": [
+          "page",
+          "pageCount",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "Progress": {
+        "enum": [
+          "Working",
+          "Paused",
+          "Done",
+          "Refused"
+        ]
+      },
+      "ProviderView": {
+        "required": [
+          "key",
+          "name",
+          "linked"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "linked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProvisioningView": {
+        "required": [
+          "id",
+          "name",
+          "storage",
+          "progress",
+          "reason",
+          "organisation"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageKind"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organisation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProvisionRoot": {
+        "required": [
+          "request",
+          "name",
+          "founder",
+          "storage"
+        ],
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "founder": {
+            "type": "string"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageKind"
+          }
+        }
+      },
+      "RecordDetail": {
+        "required": [
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "Refusal": {
+        "required": [
+          "status",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "Other",
+              "SignInPolicy",
+              "StepUp"
+            ],
+            "default": "Other"
+          },
+          "signIn": {
+            "required": [
+              "reason",
+              "providers",
+              "fresh"
+            ],
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "providers": {
+                "type": "array",
+                "items": {
+                  "required": [
+                    "key",
+                    "name",
+                    "linked"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "fresh": {
+                "type": "boolean"
+              }
+            }
+          },
+          "organisation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RegisterAccount": {
+        "required": [
+          "account",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterWorker": {
+        "required": [
+          "worker",
+          "unit",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "worker": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RoleView": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SessionView": {
+        "required": [
+          "account",
+          "organisations",
+          "providers",
+          "developmentAccounts"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountView"
+              }
+            ]
+          },
+          "organisations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipView"
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderView"
+            }
+          },
+          "developmentAccounts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AccountView"
+            }
+          }
+        }
+      },
+      "SetSignInPolicy": {
+        "required": [
+          "providers",
+          "maxAgeMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxAgeMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SignInAnswer": {
+        "required": [
+          "returnTo",
+          "unknown"
+        ],
+        "type": "object",
+        "properties": {
+          "returnTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unknown": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnknownSignIn"
+              }
+            ]
+          }
+        }
+      },
+      "SignInNeeded": {
+        "required": [
+          "reason",
+          "providers",
+          "fresh"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderView"
+            }
+          },
+          "fresh": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SignInPolicyView": {
+        "required": [
+          "providers",
+          "maxAgeMinutes",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxAgeMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "available": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderView"
+            }
+          }
+        }
+      },
+      "StorageKind": {
+        "enum": [
+          "Shared",
+          "Dedicated"
+        ]
+      },
+      "UnitView": {
+        "required": [
+          "id",
+          "name",
+          "depth"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "depth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "UnknownSignIn": {
+        "required": [
+          "account",
+          "provider",
+          "name",
+          "current"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderView"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountView"
+              }
+            ]
+          }
+        }
+      },
+      "WorkerDetailView": {
+        "required": [
+          "context",
+          "worker",
+          "access",
+          "held",
+          "canRecord",
+          "canDisclose",
+          "stepUp"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "worker": {
+            "$ref": "#/components/schemas/WorkerView"
+          },
+          "access": {
+            "type": "string"
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DetailKind"
+            }
+          },
+          "canRecord": {
+            "type": "boolean"
+          },
+          "canDisclose": {
+            "type": "boolean"
+          },
+          "stepUp": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignInNeeded"
+              }
+            ]
+          }
+        }
+      },
+      "WorkersView": {
+        "required": [
+          "context",
+          "rows",
+          "paging",
+          "writableUnits"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkerView"
+            }
+          },
+          "paging": {
+            "$ref": "#/components/schemas/Paging"
+          },
+          "writableUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitView"
+            }
+          }
+        }
+      },
+      "WorkerView": {
+        "required": [
+          "id",
+          "name",
+          "unitName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "AccessEndpoints"
+    },
+    {
+      "name": "JoiningEndpoints"
+    },
+    {
+      "name": "OrganisationEndpoints"
+    },
+    {
+      "name": "ProvisioningEndpoints"
+    },
+    {
+      "name": "SessionEndpoints"
+    },
+    {
+      "name": "SignInEndpoints"
+    },
+    {
+      "name": "WorkforceEndpoints"
+    }
+  ]
+}

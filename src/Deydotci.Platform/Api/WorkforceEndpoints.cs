@@ -1,0 +1,81 @@
+using Deydotci.Contracts;
+using Deydotci.Platform.Access;
+using Deydotci.Platform.Identity;
+using Deydotci.Platform.Shared;
+using Deydotci.Platform.Workforce;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+
+namespace Deydotci.Platform.Api;
+
+public static class WorkforceEndpoints
+{
+    /// <summary>Every member may ask. The answer holds only the workers within their scope, which may be none.</summary>
+    [WolverineGet("/api/orgs/{org}/workers"), RequireMember]
+    public static async Task<WorkersView> List(int? page, SignedInMember member, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
+    {
+        var now = clock.GetUtcNow();
+        var workers = await bus.InvokeForTenantAsync<WorkerPage>(member.Tenant, new ListWorkers(member.Organisation, member.Id, page ?? 1), cancellation);
+        return new(member.ToContext(now), [.. workers.Rows.Select(ToView)], new(workers.Page, workers.PageCount, workers.Total),
+            member.UnitsWith(PermissionKey.WorkforceWrite, now));
+    }
+
+    [WolverinePost("/api/orgs/{org}/workers"), RequirePermission(Permissions.WorkforceWrite)]
+    public static Task Register(Contracts.RegisterWorker body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new Workforce.RegisterWorker(member.Organisation, member.Id, ParseId.Of<WorkerId>(body.Worker),
+            ParseId.Of<OrganisationUnitId>(body.Unit), body.Name), cancellation);
+
+    [WolverineGet("/api/orgs/{org}/workers.csv"), RequirePermission(Permissions.WorkforceRead), ProducesResponseType<string>(StatusCodes.Status200OK, "text/csv")]
+    public static async Task<IResult> Export(SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        Results.Text(await bus.InvokeForTenantAsync<string>(member.Tenant, new ExportWorkers(member.Organisation, member.Id), cancellation), "text/csv; charset=utf-8");
+
+    [WolverineGet("/api/orgs/{org}/workers/{worker}"), RequirePermission(Permissions.WorkforceRead)]
+    public static async Task<WorkerDetailView> Get(string worker, SignedInMember member, HttpContext http, MemberLookup members, IdentityProviders providers,
+        IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
+    {
+        var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(member.Tenant, new GetWorker(member.Organisation, member.Id,
+            new(ParseId.Address(worker)), SessionCookie.AuthenticationsOf(http.User)), cancellation) ?? throw Refusals.NotFound();
+        var stepUp = detail.StepUp?.ToStepUp(providers, await members.LinkedProvidersAsync(member.Account.Identity, cancellation));
+        return new(member.ToContext(clock.GetUtcNow()), ToView(detail.Row), detail.Explanation, [.. detail.Held.Select(kind => kind.Same<DetailKind>())],
+            detail.CanRecord, detail.CanDisclose, stepUp);
+    }
+
+    [WolverinePut("/api/orgs/{org}/workers/{worker}/details/{kind}"), RequirePermission(Permissions.WorkforceWrite)]
+    public static Task Record(string worker, string kind, RecordDetail body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new RecordWorkerDetail(member.Organisation, member.Id, ParseId.Of<WorkerId>(worker),
+            Enum.GetNames<DetailCategory>().Contains(kind) ? Enum.Parse<DetailCategory>(kind) : throw Refusals.NotFound(), new Sensitive(body.Value)), cancellation);
+
+    /// <summary>
+    /// Reveals one detail. This asks only for read access. The handler decides on disclosure, so that the audit also
+    /// holds the refusals.
+    /// </summary>
+    [WolverinePost("/api/orgs/{org}/workers/{worker}/disclosures"), RequirePermission(Permissions.WorkforceRead)]
+    public static async Task<DisclosedDetail> Disclose(string worker, DiscloseDetail body, SignedInMember member, HttpContext http, MemberLookup members,
+        IdentityProviders providers, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        var answer = await bus.InvokeForTenantAsync<Disclosure>(member.Tenant, new DiscloseWorkerDetail(member.Organisation, member.Id,
+            ParseId.Of<WorkerId>(worker), DisclosureId.New(), body.Kind.Same<DetailCategory>(), body.Purpose.Same<DisclosurePurpose>(),
+            SessionCookie.AuthenticationsOf(http.User)), cancellation);
+        return answer.Outcome switch
+        {
+            DisclosureOutcome.Disclosed => new(member.ToContext(clock.GetUtcNow()), answer.Value!.Reveal()),
+            DisclosureOutcome.StepUpRequired => throw Refusals.StepUp(answer.StepUp!, providers, await members.LinkedProvidersAsync(member.Account.Identity, cancellation)),
+            DisclosureOutcome.AccessDenied => throw new AccessDeniedException(answer.Explanation),
+            _ => throw Refusals.NotFound(),
+        };
+    }
+
+    [WolverineGet("/api/orgs/{org}/disclosures"), RequirePermission(Permissions.WorkforceAudit)]
+    public static async Task<DisclosuresView> Audit(int? page, SignedInMember member, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
+    {
+        var audit = await bus.InvokeForTenantAsync<DisclosurePage>(member.Tenant, new ListDisclosures(member.Organisation, member.Id, page ?? 1), cancellation);
+        return new(member.ToContext(clock.GetUtcNow()),
+            [.. audit.Rows.Select(row => new DisclosureView(row.At, row.Actor, row.Worker, row.Category.Same<DetailKind>(), row.Purpose.Same<DisclosureReason>(),
+                row.Outcome.Same<DisclosureResult>()))],
+            new(audit.Page, audit.PageCount, audit.Total));
+    }
+
+    private static WorkerView ToView(WorkerRow row) => new(row.Worker.ToString(), row.Name, row.UnitName);
+}

@@ -251,6 +251,6 @@ These procedures ran on 22 December 2026 against OpenBao 2.7.4, with three nodes
 | New platform secret, destroying an old one, and revoking its tokens | Worked |
 | Full audit disk | Every request failed with HTTP 500 until space was freed |
 | Development restart, wrong key, missing key | As described above |
-| OpenBao stopped and started under the running platform | Automated in `Web/WorkerDisclosure.test.cs` |
+| OpenBao stopped and started under the running platform | Automated in `Api/WorkerDisclosure.test.cs` |
 
 These parts are **not rehearsed**: separate machines, an HSM, restoring a self-unlocking cluster, a first production setup, and an upgrade between OpenBao versions. The platform's policy in `dev/openbao/openbao.hcl` is the one to use in production, with new credentials. Rehearse this page on the real host before it holds a customer's data, and repeat the restore every quarter.

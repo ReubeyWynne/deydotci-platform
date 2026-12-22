@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using Deydotci.Platform.Api;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -33,7 +34,8 @@ public sealed class RecoveryHost(string connection, ProvisioningProbe probe) : W
             .UseSetting("Auth:DevelopmentSignIn", "true")
             .UseSetting("Wolverine:Solo", "true")
             .UseSetting("Logging:LogLevel:Default", "Critical")
-            .ConfigureTestServices(services => services.AddSingleton(probe));
+            .ConfigureTestServices(services => services.AddSingleton(probe))
+            .WithPagesOnTestServer();
 }
 
 /// <summary>Runs an action when disposed.</summary>
@@ -82,7 +84,7 @@ public sealed class StopAt(ProvisioningStage stage) : ProvisioningProbe
 }
 
 [Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Start)), Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Handle)), Verifies(typeof(ProvisioningStepHandler), nameof(ProvisioningStepHandler.Handle)), Verifies(typeof(ProvisioningProgress))]
-[Verifies(typeof(Web.Endpoints), nameof(Web.Endpoints.MapPlatform)), Verifies(typeof(Tenancy.TenantDatabases))]
+[Verifies(typeof(ProvisioningEndpoints)), Verifies(typeof(ProvisioningRequests)), Verifies(typeof(Tenancy.TenantDatabases))]
 public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixture<RecoveryDatabase>
 {
     [Theory]
@@ -145,7 +147,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
     [Theory]
     [InlineData(ProvisioningStage.StoragePrepared, Tenancy.StorageChoice.Dedicated)]
     [InlineData(ProvisioningStage.IdentityLinked, Tenancy.StorageChoice.Shared)]
-    [Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Handle)), Verifies(typeof(Web.MessagePage), "Scaffold")]
+    [Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Handle))]
     public async Task StepThatRunsOutOfRetriesPausesTheRequestUntilTheFounderRetries(ProvisioningStage stage, Tenancy.StorageChoice storage)
     {
         // PrepareStorage is the message that Start returns. LinkFounder is one that a later reply sends. The saga must
@@ -179,7 +181,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
 
         // Once the database is back, the founder's retry resumes the same request with the same IDs.
         probe.Failing = false;
-        using (var retry = await founder.Submit(paused, "Retry provisioning"))
+        using (var retry = await founder.Submit(paused, "Retry"))
             Assert.Equal(progress, retry.Headers.Location!.OriginalString);
         Assert.Equal(orgPath, await founder.Opened(progress));
         await ProgramTests.AssertProvisionedOnce(host.Services, orgPath);

@@ -1,8 +1,1727 @@
 {
   "slices": [
     {
-      "id": "OrganisationChart",
+      "id": "InvitationSecret",
       "index": 0,
+      "title": "InvitationSecret",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "InvitationSecret/Command/Deydotci.Contracts.InvitationSecret",
+          "title": "InvitationSecret",
+          "type": "COMMAND",
+          "slice": "InvitationSecret",
+          "fields": [
+            {
+              "name": "Secret",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "apiEndpoint": "POST /api/invitations/accept",
+          "dependencies": [],
+          "linkedId": "InvitationSecret/Command/Deydotci.Contracts.InvitationSecret",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/joins/{join}",
+      "index": 1,
+      "title": "GET /api/joins/{join}",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/joins/{join}/ReadModel/Deydotci.Contracts.JoinView",
+          "title": "JoinView",
+          "type": "READMODEL",
+          "slice": "GET /api/joins/{join}",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "OrganisationName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Progress",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Progress"
+            },
+            {
+              "name": "Reason",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "Organisation",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/joins/{join}/ReadModel/Deydotci.Contracts.JoinView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "POST /api/joins/{join}/retry",
+      "index": 2,
+      "title": "POST /api/joins/{join}/retry",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/orgs/{org}",
+      "index": 3,
+      "title": "GET /api/orgs/{org}",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/ReadModel/Deydotci.Contracts.OrganisationView",
+          "title": "OrganisationView",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "YourGrants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "GrantView"
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "UnitView"
+            },
+            {
+              "name": "ManageableUnits",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "UnitView"
+            },
+            {
+              "name": "SignInPolicy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicyView"
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/ReadModel/Deydotci.Contracts.OrganisationView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/orgs/{org}/disclosures",
+      "index": 4,
+      "title": "GET /api/orgs/{org}/disclosures",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/disclosures/ReadModel/Deydotci.Contracts.DisclosuresView",
+          "title": "DisclosuresView",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/disclosures",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "Rows",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DisclosureView"
+            },
+            {
+              "name": "Paging",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Paging"
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/disclosures/ReadModel/Deydotci.Contracts.DisclosuresView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "InviteMember",
+      "index": 5,
+      "title": "InviteMember",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "InviteMember/Command/Deydotci.Contracts.InviteMember",
+          "title": "InviteMember",
+          "type": "COMMAND",
+          "slice": "InviteMember",
+          "fields": [
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "apiEndpoint": "POST /api/orgs/{org}/invitations",
+          "dependencies": [],
+          "linkedId": "InviteMember/Command/Deydotci.Contracts.InviteMember",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/orgs/{org}/members",
+      "index": 6,
+      "title": "GET /api/orgs/{org}/members",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/members/ReadModel/Deydotci.Contracts.MembersView",
+          "title": "MembersView",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/members",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "Rows",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "MemberView"
+            },
+            {
+              "name": "Paging",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Paging"
+            },
+            {
+              "name": "DelegableUnits",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "UnitView"
+            },
+            {
+              "name": "Roles",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "RoleView"
+            },
+            {
+              "name": "CanEndMemberships",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "CanInvite",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "CanAddDirectly",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/members/ReadModel/Deydotci.Contracts.MembersView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "DELETE /api/orgs/{org}/members/{membership}",
+      "index": 7,
+      "title": "DELETE /api/orgs/{org}/members/{membership}",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GrantRole",
+      "index": 8,
+      "title": "GrantRole",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "GrantRole/Command/Deydotci.Contracts.GrantRole",
+          "title": "GrantRole",
+          "type": "COMMAND",
+          "slice": "GrantRole",
+          "fields": [
+            {
+              "name": "Grant",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Role",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Unit",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "ThisUnitOnly",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "From",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "Until",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            }
+          ],
+          "apiEndpoint": "POST /api/orgs/{org}/members/{membership}/grants",
+          "dependencies": [],
+          "linkedId": "GrantRole/Command/Deydotci.Contracts.GrantRole",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "DELETE /api/orgs/{org}/members/{membership}/grants/{grant}",
+      "index": 9,
+      "title": "DELETE /api/orgs/{org}/members/{membership}/grants/{grant}",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "SetSignInPolicy",
+      "index": 10,
+      "title": "SetSignInPolicy",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+          "title": "SetSignInPolicy",
+          "type": "COMMAND",
+          "slice": "SetSignInPolicy",
+          "fields": [
+            {
+              "name": "Providers",
+              "type": "String",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "MaxAgeMinutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            }
+          ],
+          "aggregate": "OrganisationChart",
+          "apiEndpoint": "PUT /api/orgs/{org}/sign-in-policy",
+          "dependencies": [
+            {
+              "id": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+              "type": "OUTBOUND",
+              "title": "SignInPolicyChanged",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "SetSignInPolicy/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+          "title": "SignInPolicyChanged",
+          "type": "EVENT",
+          "slice": "SetSignInPolicy",
+          "fields": [
+            {
+              "name": "Providers",
+              "type": "String",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "MaxAgeMinutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "OrganisationChart",
+          "dependencies": [
+            {
+              "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+              "type": "INBOUND",
+              "title": "SetSignInPolicy",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "OUTBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "SetSignInPolicy/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "SetSignInPolicy",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+              "type": "OUTBOUND",
+              "title": "SetSignInPolicy",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "OrganisationChart"
+      ]
+    },
+    {
+      "id": "AddUnit",
+      "index": 11,
+      "title": "AddUnit",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+          "title": "AddUnit",
+          "type": "COMMAND",
+          "slice": "AddUnit",
+          "fields": [
+            {
+              "name": "Parent",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "aggregate": "OrganisationChart",
+          "apiEndpoint": "POST /api/orgs/{org}/units",
+          "dependencies": [
+            {
+              "id": "AddUnit/Event/Deydotci.Platform.Organisations.UnitAdded",
+              "type": "OUTBOUND",
+              "title": "UnitAdded",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "AddUnit/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "AddUnit/Event/Deydotci.Platform.Organisations.UnitAdded",
+          "title": "UnitAdded",
+          "type": "EVENT",
+          "slice": "AddUnit",
+          "fields": [
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "Parent",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "OrganisationChart",
+          "dependencies": [
+            {
+              "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+              "type": "INBOUND",
+              "title": "AddUnit",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "OUTBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "AddUnit/Event/Deydotci.Platform.Organisations.UnitAdded",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "AddUnit/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "AddUnit",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+              "type": "OUTBOUND",
+              "title": "AddUnit",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "OrganisationChart"
+      ]
+    },
+    {
+      "id": "GET /api/orgs/{org}/workers",
+      "index": 12,
+      "title": "GET /api/orgs/{org}/workers",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/workers/ReadModel/Deydotci.Contracts.WorkersView",
+          "title": "WorkersView",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/workers",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "Rows",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkerView"
+            },
+            {
+              "name": "Paging",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Paging"
+            },
+            {
+              "name": "WritableUnits",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "UnitView"
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/workers/ReadModel/Deydotci.Contracts.WorkersView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "RegisterWorker",
+      "index": 13,
+      "title": "RegisterWorker",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+          "title": "RegisterWorker",
+          "type": "COMMAND",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Worker",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Unit",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "apiEndpoint": "POST /api/orgs/{org}/workers",
+          "dependencies": [
+            {
+              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+              "type": "INBOUND",
+              "title": "WorkforceRecord",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "type": "OUTBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "type": "OUTBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "title": "WorkforceRecord",
+          "type": "READMODEL",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "UnitId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "RegisteredAt",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "type": "OUTBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/orgs/{org}/workers.csv",
+      "index": 14,
+      "title": "GET /api/orgs/{org}/workers.csv",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/workers.csv/ReadModel/Microsoft.AspNetCore.Http.IResult",
+          "title": "IResult",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/workers.csv",
+          "fields": [],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/workers.csv/ReadModel/Microsoft.AspNetCore.Http.IResult",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/orgs/{org}/workers/{worker}",
+      "index": 15,
+      "title": "GET /api/orgs/{org}/workers/{worker}",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/workers/{worker}/ReadModel/Deydotci.Contracts.WorkerDetailView",
+          "title": "WorkerDetailView",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/workers/{worker}",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkerView"
+            },
+            {
+              "name": "Access",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Held",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DetailKind"
+            },
+            {
+              "name": "CanRecord",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "CanDisclose",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "StepUp",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInNeeded"
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/workers/{worker}/ReadModel/Deydotci.Contracts.WorkerDetailView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "RecordDetail",
+      "index": 16,
+      "title": "RecordDetail",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "RecordDetail/Command/Deydotci.Contracts.RecordDetail",
+          "title": "RecordDetail",
+          "type": "COMMAND",
+          "slice": "RecordDetail",
+          "fields": [
+            {
+              "name": "Value",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "apiEndpoint": "PUT /api/orgs/{org}/workers/{worker}/details/{kind}",
+          "dependencies": [],
+          "linkedId": "RecordDetail/Command/Deydotci.Contracts.RecordDetail",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "DiscloseDetail",
+      "index": 17,
+      "title": "DiscloseDetail",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "DiscloseDetail/Command/Deydotci.Contracts.DiscloseDetail",
+          "title": "DiscloseDetail",
+          "type": "COMMAND",
+          "slice": "DiscloseDetail",
+          "fields": [
+            {
+              "name": "Kind",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DetailKind"
+            },
+            {
+              "name": "Purpose",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DisclosureReason"
+            }
+          ],
+          "apiEndpoint": "POST /api/orgs/{org}/workers/{worker}/disclosures",
+          "dependencies": [],
+          "linkedId": "DiscloseDetail/Command/Deydotci.Contracts.DiscloseDetail",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "ProvisionRoot",
+      "index": 18,
+      "title": "ProvisionRoot",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ProvisionRoot/Command/Deydotci.Contracts.ProvisionRoot",
+          "title": "ProvisionRoot",
+          "type": "COMMAND",
+          "slice": "ProvisionRoot",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Founder",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Storage",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "StorageKind"
+            }
+          ],
+          "apiEndpoint": "POST /api/provisioning",
+          "dependencies": [],
+          "linkedId": "ProvisionRoot/Command/Deydotci.Contracts.ProvisionRoot",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/provisioning/{request}",
+      "index": 19,
+      "title": "GET /api/provisioning/{request}",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/provisioning/{request}/ReadModel/Deydotci.Contracts.ProvisioningView",
+          "title": "ProvisioningView",
+          "type": "READMODEL",
+          "slice": "GET /api/provisioning/{request}",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Storage",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "StorageKind"
+            },
+            {
+              "name": "Progress",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Progress"
+            },
+            {
+              "name": "Reason",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "Organisation",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/provisioning/{request}/ReadModel/Deydotci.Contracts.ProvisioningView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "POST /api/provisioning/{request}/retry",
+      "index": 20,
+      "title": "POST /api/provisioning/{request}/retry",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "DELETE /api/session",
+      "index": 21,
+      "title": "DELETE /api/session",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/session",
+      "index": 22,
+      "title": "GET /api/session",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/session/ReadModel/Deydotci.Contracts.SessionView",
+          "title": "SessionView",
+          "type": "READMODEL",
+          "slice": "GET /api/session",
+          "fields": [
+            {
+              "name": "Account",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "AccountView"
+            },
+            {
+              "name": "Organisations",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "MembershipView"
+            },
+            {
+              "name": "Providers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "ProviderView"
+            },
+            {
+              "name": "DevelopmentAccounts",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "AccountView"
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/session/ReadModel/Deydotci.Contracts.SessionView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "POST /api/sign-in/complete",
+      "index": 23,
+      "title": "POST /api/sign-in/complete",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "LinkAccount",
+      "index": 24,
+      "title": "LinkAccount",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "LinkAccount/Command/Deydotci.Contracts.LinkAccount",
+          "title": "LinkAccount",
+          "type": "COMMAND",
+          "slice": "LinkAccount",
+          "fields": [
+            {
+              "name": "Account",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Identity",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "apiEndpoint": "POST /api/sign-in/link",
+          "dependencies": [],
+          "linkedId": "LinkAccount/Command/Deydotci.Contracts.LinkAccount",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "RegisterAccount",
+      "index": 25,
+      "title": "RegisterAccount",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "RegisterAccount/Command/Deydotci.Contracts.RegisterAccount",
+          "title": "RegisterAccount",
+          "type": "COMMAND",
+          "slice": "RegisterAccount",
+          "fields": [
+            {
+              "name": "Account",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "apiEndpoint": "POST /api/sign-in/register",
+          "dependencies": [],
+          "linkedId": "RegisterAccount/Command/Deydotci.Contracts.RegisterAccount",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/sign-in/{provider}",
+      "index": 26,
+      "title": "GET /api/sign-in/{provider}",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "OrganisationChart",
+      "index": 27,
       "title": "OrganisationChart",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -233,9 +1952,21 @@
               "elementType": "EVENT"
             },
             {
+              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "type": "OUTBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
               "type": "OUTBOUND",
               "title": "GrantAccess",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "ListMembers/Command/Deydotci.Platform.Access.ListMembers",
+              "type": "OUTBOUND",
+              "title": "ListMembers",
               "elementType": "COMMAND"
             },
             {
@@ -254,12 +1985,6 @@
               "id": "ProvisionOrganisation/Command/Deydotci.Platform.Onboarding.ProvisionOrganisation",
               "type": "OUTBOUND",
               "title": "ProvisionOrganisation",
-              "elementType": "COMMAND"
-            },
-            {
-              "id": "GetOrganisationOverview/Command/Deydotci.Platform.Web.GetOrganisationOverview",
-              "type": "OUTBOUND",
-              "title": "GetOrganisationOverview",
               "elementType": "COMMAND"
             },
             {
@@ -297,12 +2022,6 @@
               "type": "OUTBOUND",
               "title": "RecordWorkerDetail",
               "elementType": "COMMAND"
-            },
-            {
-              "id": "RegisterWorker/Command/Deydotci.Platform.Workforce.RegisterWorker",
-              "type": "OUTBOUND",
-              "title": "RegisterWorker",
-              "elementType": "COMMAND"
             }
           ],
           "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
@@ -317,7 +2036,7 @@
     },
     {
       "id": "MemberAccess",
-      "index": 1,
+      "index": 28,
       "title": "MemberAccess",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -699,6 +2418,24 @@
               "elementType": "EVENT"
             },
             {
+              "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+              "type": "OUTBOUND",
+              "title": "SetSignInPolicy",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+              "type": "OUTBOUND",
+              "title": "AddUnit",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "type": "OUTBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "AddMember/Command/Deydotci.Platform.Access.AddMember",
               "type": "OUTBOUND",
               "title": "AddMember",
@@ -708,6 +2445,12 @@
               "id": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
               "type": "OUTBOUND",
               "title": "GrantAccess",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "ListMembers/Command/Deydotci.Platform.Access.ListMembers",
+              "type": "OUTBOUND",
+              "title": "ListMembers",
               "elementType": "COMMAND"
             },
             {
@@ -723,27 +2466,9 @@
               "elementType": "COMMAND"
             },
             {
-              "id": "AddUnit/Command/Deydotci.Platform.Onboarding.AddUnit",
-              "type": "OUTBOUND",
-              "title": "AddUnit",
-              "elementType": "COMMAND"
-            },
-            {
               "id": "ProvisionOrganisation/Command/Deydotci.Platform.Onboarding.ProvisionOrganisation",
               "type": "OUTBOUND",
               "title": "ProvisionOrganisation",
-              "elementType": "COMMAND"
-            },
-            {
-              "id": "SetSignInPolicy/Command/Deydotci.Platform.Onboarding.SetSignInPolicy",
-              "type": "OUTBOUND",
-              "title": "SetSignInPolicy",
-              "elementType": "COMMAND"
-            },
-            {
-              "id": "GetOrganisationOverview/Command/Deydotci.Platform.Web.GetOrganisationOverview",
-              "type": "OUTBOUND",
-              "title": "GetOrganisationOverview",
               "elementType": "COMMAND"
             },
             {
@@ -781,12 +2506,6 @@
               "type": "OUTBOUND",
               "title": "RecordWorkerDetail",
               "elementType": "COMMAND"
-            },
-            {
-              "id": "RegisterWorker/Command/Deydotci.Platform.Workforce.RegisterWorker",
-              "type": "OUTBOUND",
-              "title": "RegisterWorker",
-              "elementType": "COMMAND"
             }
           ],
           "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
@@ -801,7 +2520,7 @@
     },
     {
       "id": "AddMember",
-      "index": 2,
+      "index": 29,
       "title": "AddMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1132,7 +2851,7 @@
     },
     {
       "id": "ConfirmMembership",
-      "index": 3,
+      "index": 30,
       "title": "ConfirmMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1180,7 +2899,7 @@
     },
     {
       "id": "GrantAccess",
-      "index": 4,
+      "index": 31,
       "title": "GrantAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1540,8 +3259,243 @@
       ]
     },
     {
+      "id": "ListMembers",
+      "index": 32,
+      "title": "ListMembers",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ListMembers/Command/Deydotci.Platform.Access.ListMembers",
+          "title": "ListMembers",
+          "type": "COMMAND",
+          "slice": "ListMembers",
+          "fields": [
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Actor",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Page",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "PageSize",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListMembers/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "ListMembers/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "ListMembers/Command/Deydotci.Platform.Access.ListMembers",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "ListMembers/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "ListMembers",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListMembers/Command/Deydotci.Platform.Access.ListMembers",
+              "type": "OUTBOUND",
+              "title": "ListMembers",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "ListMembers/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "ListMembers",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListMembers/Command/Deydotci.Platform.Access.ListMembers",
+              "type": "OUTBOUND",
+              "title": "ListMembers",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "RevokeAccess",
-      "index": 5,
+      "index": 33,
       "title": "RevokeAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1848,7 +3802,7 @@
     },
     {
       "id": "RevokeMembership",
-      "index": 6,
+      "index": 34,
       "title": "RevokeMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2139,7 +4093,7 @@
     },
     {
       "id": "ClaimInvitation",
-      "index": 7,
+      "index": 35,
       "title": "ClaimInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2290,7 +4244,7 @@
     },
     {
       "id": "EndIdentityMembership",
-      "index": 8,
+      "index": 36,
       "title": "EndIdentityMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2458,7 +4412,7 @@
     },
     {
       "id": "IssueInvitation",
-      "index": 9,
+      "index": 37,
       "title": "IssueInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2533,7 +4487,7 @@
     },
     {
       "id": "JoinOrganisation",
-      "index": 10,
+      "index": 38,
       "title": "JoinOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2761,7 +4715,7 @@
     },
     {
       "id": "LinkProvider",
-      "index": 11,
+      "index": 39,
       "title": "LinkProvider",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2941,7 +4895,7 @@
     },
     {
       "id": "RegisterIdentity",
-      "index": 12,
+      "index": 40,
       "title": "RegisterIdentity",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3074,7 +5028,7 @@
     },
     {
       "id": "ReserveMembership",
-      "index": 13,
+      "index": 41,
       "title": "ReserveMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3248,237 +5202,8 @@
       "aggregates": []
     },
     {
-      "id": "AddUnit",
-      "index": 14,
-      "title": "AddUnit",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "AddUnit/Command/Deydotci.Platform.Onboarding.AddUnit",
-          "title": "AddUnit",
-          "type": "COMMAND",
-          "slice": "AddUnit",
-          "fields": [
-            {
-              "name": "Organisation",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Actor",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
-            },
-            {
-              "name": "Parent",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
-            },
-            {
-              "name": "Name",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "aggregate": "OrganisationChart",
-          "dependencies": [
-            {
-              "id": "AddUnit/Event/Deydotci.Platform.Organisations.UnitAdded",
-              "type": "OUTBOUND",
-              "title": "UnitAdded",
-              "elementType": "EVENT"
-            },
-            {
-              "id": "AddUnit/ReadModel/Deydotci.Platform.Access.MemberAccess",
-              "type": "INBOUND",
-              "title": "MemberAccess",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "AddUnit/Command/Deydotci.Platform.Onboarding.AddUnit",
-          "elementCopy": false
-        }
-      ],
-      "events": [
-        {
-          "id": "AddUnit/Event/Deydotci.Platform.Organisations.UnitAdded",
-          "title": "UnitAdded",
-          "type": "EVENT",
-          "slice": "AddUnit",
-          "fields": [
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
-            },
-            {
-              "name": "Parent",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
-            },
-            {
-              "name": "Name",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "At",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "context": "INTERNAL",
-          "aggregate": "OrganisationChart",
-          "dependencies": [
-            {
-              "id": "AddUnit/Command/Deydotci.Platform.Onboarding.AddUnit",
-              "type": "INBOUND",
-              "title": "AddUnit",
-              "elementType": "COMMAND"
-            },
-            {
-              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-              "type": "OUTBOUND",
-              "title": "OrganisationChart",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "AddUnit/Event/Deydotci.Platform.Organisations.UnitAdded",
-          "elementCopy": false
-        }
-      ],
-      "readmodels": [
-        {
-          "id": "AddUnit/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "title": "MemberAccess",
-          "type": "READMODEL",
-          "slice": "AddUnit",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Grants",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "Grant"
-            },
-            {
-              "name": "Linked",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Ended",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Membership",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "GrantUnits",
-              "type": "UUID",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "LiveUntil",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "AddUnit/Command/Deydotci.Platform.Onboarding.AddUnit",
-              "type": "OUTBOUND",
-              "title": "AddUnit",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "elementCopy": true
-        }
-      ],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": [
-        "OrganisationChart"
-      ]
-    },
-    {
       "id": "CommitFoundingAccess",
-      "index": 15,
+      "index": 42,
       "title": "CommitFoundingAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3578,7 +5303,7 @@
     },
     {
       "id": "ConfirmFounderMembership",
-      "index": 16,
+      "index": 43,
       "title": "ConfirmFounderMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3633,7 +5358,7 @@
     },
     {
       "id": "ConfirmMember",
-      "index": 17,
+      "index": 44,
       "title": "ConfirmMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3703,7 +5428,7 @@
     },
     {
       "id": "JoinStepCompleted",
-      "index": 18,
+      "index": 45,
       "title": "JoinStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3759,7 +5484,7 @@
     },
     {
       "id": "JoinStepRejected",
-      "index": 19,
+      "index": 46,
       "title": "JoinStepRejected",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3937,7 +5662,7 @@
     },
     {
       "id": "LinkFounder",
-      "index": 20,
+      "index": 47,
       "title": "LinkFounder",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4028,7 +5753,7 @@
     },
     {
       "id": "LinkMember",
-      "index": 21,
+      "index": 48,
       "title": "LinkMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4119,7 +5844,7 @@
     },
     {
       "id": "PrepareStorage",
-      "index": 22,
+      "index": 49,
       "title": "PrepareStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4189,7 +5914,7 @@
     },
     {
       "id": "ProvisionOrganisation",
-      "index": 23,
+      "index": 50,
       "title": "ProvisionOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4670,7 +6395,7 @@
     },
     {
       "id": "ProvisioningStepCompleted",
-      "index": 24,
+      "index": 51,
       "title": "ProvisioningStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4726,7 +6451,7 @@
     },
     {
       "id": "ProvisioningStepFailed",
-      "index": 25,
+      "index": 52,
       "title": "ProvisioningStepFailed",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4789,7 +6514,7 @@
     },
     {
       "id": "ReserveIdentity",
-      "index": 26,
+      "index": 53,
       "title": "ReserveIdentity",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4880,7 +6605,7 @@
     },
     {
       "id": "ResumeJoin",
-      "index": 27,
+      "index": 54,
       "title": "ResumeJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4914,7 +6639,7 @@
     },
     {
       "id": "ResumeProvisioning",
-      "index": 28,
+      "index": 55,
       "title": "ResumeProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4947,227 +6672,8 @@
       "aggregates": []
     },
     {
-      "id": "SetSignInPolicy",
-      "index": 29,
-      "title": "SetSignInPolicy",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "SetSignInPolicy/Command/Deydotci.Platform.Onboarding.SetSignInPolicy",
-          "title": "SetSignInPolicy",
-          "type": "COMMAND",
-          "slice": "SetSignInPolicy",
-          "fields": [
-            {
-              "name": "Organisation",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Actor",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Providers",
-              "type": "String",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "MaxAgeMinutes",
-              "type": "Int",
-              "cardinality": "Single",
-              "optional": true,
-              "idAttribute": false
-            },
-            {
-              "name": "Session",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "SessionAuthentication"
-            }
-          ],
-          "aggregate": "OrganisationChart",
-          "dependencies": [
-            {
-              "id": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
-              "type": "OUTBOUND",
-              "title": "SignInPolicyChanged",
-              "elementType": "EVENT"
-            },
-            {
-              "id": "SetSignInPolicy/ReadModel/Deydotci.Platform.Access.MemberAccess",
-              "type": "INBOUND",
-              "title": "MemberAccess",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "SetSignInPolicy/Command/Deydotci.Platform.Onboarding.SetSignInPolicy",
-          "elementCopy": false
-        }
-      ],
-      "events": [
-        {
-          "id": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
-          "title": "SignInPolicyChanged",
-          "type": "EVENT",
-          "slice": "SetSignInPolicy",
-          "fields": [
-            {
-              "name": "Providers",
-              "type": "String",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "MaxAgeMinutes",
-              "type": "Int",
-              "cardinality": "Single",
-              "optional": true,
-              "idAttribute": false
-            },
-            {
-              "name": "At",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "context": "INTERNAL",
-          "aggregate": "OrganisationChart",
-          "dependencies": [
-            {
-              "id": "SetSignInPolicy/Command/Deydotci.Platform.Onboarding.SetSignInPolicy",
-              "type": "INBOUND",
-              "title": "SetSignInPolicy",
-              "elementType": "COMMAND"
-            },
-            {
-              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-              "type": "OUTBOUND",
-              "title": "OrganisationChart",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
-          "elementCopy": false
-        }
-      ],
-      "readmodels": [
-        {
-          "id": "SetSignInPolicy/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "title": "MemberAccess",
-          "type": "READMODEL",
-          "slice": "SetSignInPolicy",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Grants",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "Grant"
-            },
-            {
-              "name": "Linked",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Ended",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Membership",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "GrantUnits",
-              "type": "UUID",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "LiveUntil",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "SetSignInPolicy/Command/Deydotci.Platform.Onboarding.SetSignInPolicy",
-              "type": "OUTBOUND",
-              "title": "SetSignInPolicy",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "elementCopy": true
-        }
-      ],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": [
-        "OrganisationChart"
-      ]
-    },
-    {
       "id": "StartJoin",
-      "index": 30,
+      "index": 56,
       "title": "StartJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5209,7 +6715,7 @@
     },
     {
       "id": "StartMembership",
-      "index": 31,
+      "index": 57,
       "title": "StartMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5295,7 +6801,7 @@
     },
     {
       "id": "StartProvisioning",
-      "index": 32,
+      "index": 58,
       "title": "StartProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5336,236 +6842,8 @@
       "aggregates": []
     },
     {
-      "id": "GetOrganisationOverview",
-      "index": 33,
-      "title": "GetOrganisationOverview",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "GetOrganisationOverview/Command/Deydotci.Platform.Web.GetOrganisationOverview",
-          "title": "GetOrganisationOverview",
-          "type": "COMMAND",
-          "slice": "GetOrganisationOverview",
-          "fields": [
-            {
-              "name": "Organisation",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Actor",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Page",
-              "type": "Int",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "GetOrganisationOverview/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-              "type": "INBOUND",
-              "title": "OrganisationChart",
-              "elementType": "READMODEL"
-            },
-            {
-              "id": "GetOrganisationOverview/ReadModel/Deydotci.Platform.Access.MemberAccess",
-              "type": "INBOUND",
-              "title": "MemberAccess",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "GetOrganisationOverview/Command/Deydotci.Platform.Web.GetOrganisationOverview",
-          "elementCopy": false
-        }
-      ],
-      "events": [],
-      "readmodels": [
-        {
-          "id": "GetOrganisationOverview/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-          "title": "OrganisationChart",
-          "type": "READMODEL",
-          "slice": "GetOrganisationOverview",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Name",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Units",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnit"
-            },
-            {
-              "name": "Policy",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": true,
-              "idAttribute": false,
-              "schema": "SignInPolicy"
-            },
-            {
-              "name": "Organisation",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Root",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnit"
-            },
-            {
-              "name": "SignIn",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "SignInPolicy"
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "GetOrganisationOverview/Command/Deydotci.Platform.Web.GetOrganisationOverview",
-              "type": "OUTBOUND",
-              "title": "GetOrganisationOverview",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-          "elementCopy": true
-        },
-        {
-          "id": "GetOrganisationOverview/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "title": "MemberAccess",
-          "type": "READMODEL",
-          "slice": "GetOrganisationOverview",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Grants",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "Grant"
-            },
-            {
-              "name": "Linked",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Ended",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Membership",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "GrantUnits",
-              "type": "UUID",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "LiveUntil",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "GetOrganisationOverview/Command/Deydotci.Platform.Web.GetOrganisationOverview",
-              "type": "OUTBOUND",
-              "title": "GetOrganisationOverview",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "elementCopy": true
-        }
-      ],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
       "id": "DiscloseWorkerDetail",
-      "index": 34,
+      "index": 59,
       "title": "DiscloseWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5888,8 +7166,8 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
-          "elementCopy": false
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "elementCopy": true
         },
         {
           "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
@@ -5933,7 +7211,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 35,
+      "index": 60,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6154,7 +7432,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 36,
+      "index": 61,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6453,7 +7731,7 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
           "elementCopy": true
         },
         {
@@ -6498,7 +7776,7 @@
     },
     {
       "id": "ListDisclosures",
-      "index": 37,
+      "index": 62,
       "title": "ListDisclosures",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6733,7 +8011,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 38,
+      "index": 63,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6968,7 +8246,7 @@
     },
     {
       "id": "RecordWorkerDetail",
-      "index": 39,
+      "index": 64,
       "title": "RecordWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7275,7 +8553,7 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
           "elementCopy": true
         },
         {
@@ -7309,318 +8587,6 @@
             }
           ],
           "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
-          "elementCopy": true
-        }
-      ],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
-      "id": "RegisterWorker",
-      "index": 40,
-      "title": "RegisterWorker",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "RegisterWorker/Command/Deydotci.Platform.Workforce.RegisterWorker",
-          "title": "RegisterWorker",
-          "type": "COMMAND",
-          "slice": "RegisterWorker",
-          "fields": [
-            {
-              "name": "Organisation",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Actor",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Worker",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "WorkerId"
-            },
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
-            },
-            {
-              "name": "Name",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-              "type": "INBOUND",
-              "title": "OrganisationChart",
-              "elementType": "READMODEL"
-            },
-            {
-              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Access.MemberAccess",
-              "type": "INBOUND",
-              "title": "MemberAccess",
-              "elementType": "READMODEL"
-            },
-            {
-              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
-              "type": "INBOUND",
-              "title": "WorkforceRecord",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "RegisterWorker/Command/Deydotci.Platform.Workforce.RegisterWorker",
-          "elementCopy": false
-        }
-      ],
-      "events": [],
-      "readmodels": [
-        {
-          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-          "title": "OrganisationChart",
-          "type": "READMODEL",
-          "slice": "RegisterWorker",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Name",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Units",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnit"
-            },
-            {
-              "name": "Policy",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": true,
-              "idAttribute": false,
-              "schema": "SignInPolicy"
-            },
-            {
-              "name": "Organisation",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Root",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnit"
-            },
-            {
-              "name": "SignIn",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "SignInPolicy"
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "RegisterWorker/Command/Deydotci.Platform.Workforce.RegisterWorker",
-              "type": "OUTBOUND",
-              "title": "RegisterWorker",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-          "elementCopy": true
-        },
-        {
-          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "title": "MemberAccess",
-          "type": "READMODEL",
-          "slice": "RegisterWorker",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Grants",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "Grant"
-            },
-            {
-              "name": "Linked",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Ended",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Membership",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "MembershipId"
-            },
-            {
-              "name": "GrantUnits",
-              "type": "UUID",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "LiveUntil",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "RegisterWorker/Command/Deydotci.Platform.Workforce.RegisterWorker",
-              "type": "OUTBOUND",
-              "title": "RegisterWorker",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
-          "elementCopy": true
-        },
-        {
-          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
-          "title": "WorkforceRecord",
-          "type": "READMODEL",
-          "slice": "RegisterWorker",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true
-            },
-            {
-              "name": "UnitId",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Name",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "RegisteredAt",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Worker",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "WorkerId"
-            },
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "RegisterWorker/Command/Deydotci.Platform.Workforce.RegisterWorker",
-              "type": "OUTBOUND",
-              "title": "RegisterWorker",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
           "elementCopy": true
         }
       ],

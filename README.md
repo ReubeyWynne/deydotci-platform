@@ -2,11 +2,19 @@
 
 A workforce platform built on Hyper, Wolverine and Marten, with tests beside the code through Inlay. Milestone 0 proves the first product slice: a founding administrator delegates access to one branch of an organisation, and every read applies that scope. The second slice lets each root organisation choose shared or dedicated storage. The third signs people in through their own OpenID Connect providers. The fourth masks workers' confidential details, asks for a recent sign-in before it reveals one, and audits every attempt. Those details are encrypted with keys that OpenBao holds.
 
+| Project | What it holds |
+|---|---|
+| `src/Deydotci.Platform` | The host: the business modules, the Wolverine.HTTP API under `/api`, the session and the redirects to sign-in providers |
+| `src/Deydotci.Contracts` | The requests and answers of the API, as plain types |
+| `src/Deydotci.Web` | The Hyper pages. They reach the platform only through the API, and they reference only the contracts |
+| `src/Deydotci.AppHost` | The Aspire setup for local development, and the browser tests |
+
 - [The board for the first slice](docs/event-model/delegate-access.md)
 - [The board for shared and dedicated roots](docs/event-model/provision-roots.md)
 - [The board for sign-in, linking and switching](docs/event-model/sign-in.md)
 - [The board for confidential details](docs/event-model/disclose-details.md)
 - [Restart and recover OpenBao](docs/operations/openbao.md)
+- [The API as an OpenAPI document](docs/api/openapi.json)
 - [Decisions for milestone 0](docs/decisions.md)
 - [Architecture decision records](docs/adr/README.md)
 
@@ -57,14 +65,16 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Access/Specs/DelegatingAccess.test.cs` | The first two board examples as Bobcat specifications, through Wolverine and PostgreSQL |
 | `Tenancy/Placement.test.cs`, `Onboarding/Provisioning.test.cs`, `Onboarding/ProvisioningProgress.test.cs` | Pure placement and provisioning decisions, and how the saga advances |
 | `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, racing replies, and a control plane that goes away |
-| `Program.test.cs` | The board examples through the pages and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
+| `Program.test.cs` | The board examples through the pages, the API and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
 | `Organisations/SignInPolicy.test.cs`, `Identity/ProviderBinding.test.cs`, `Identity/Invitation.test.cs`, `Access/MembershipRevocation.test.cs` | Pure decisions: sign-in policies, provider links, invitations and revoked memberships |
 | `Onboarding/JoiningProgress.test.cs`, `Onboarding/JoiningRecovery.test.cs` | How a join advances, a host that stops part of the way through, lost replies, lost authority and late messages |
-| `Web/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations and revocation |
+| `Api/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations and revocation |
 | `Workforce/Disclosure.test.cs` | Pure decisions: who may record or reveal a confidential detail, and what the audit holds |
-| `Web/WorkerDisclosure.test.cs` | The disclosure board through PostgreSQL and Keycloak: step-up, refusals, the audit, and a search of every log line and table for the revealed value |
+| `Api/WorkerDisclosure.test.cs` | The disclosure board through PostgreSQL and Keycloak: step-up, refusals, the audit, and a search of every log line and table for the revealed value |
 | `Protection/ValueProtector.test.cs` | Encryption against a real OpenBao: moved or changed values, a restart, an outage and the platform's limited rights |
-| `Modules.test.cs` | Module boundaries |
+| `Api/BrowserCookies.test.cs` | The session's way from the browser through a page to the API and back, and requests from another site |
+| `Api/ApiDocument.test.cs`, `Api/Views.test.cs` | The committed OpenAPI document matches the API, and the contracts name the same choices as the domain |
+| `Modules.test.cs` | Module boundaries, and that the pages and the host's own code never reach each other's libraries |
 | `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, and step-up before a detail is revealed |
 
 The integration checks start disposable PostgreSQL, Keycloak and OpenBao containers through Testcontainers, so Docker must be running.
@@ -74,6 +84,16 @@ The browser tests start the AppHost with free ports and no stored data, so they 
 ```sh
 dotnet inlay test --project Deydotci.AppHost    # the browser tests alone
 dotnet inlay test --project Deydotci.Platform   # everything else
+```
+
+## API
+
+The pages call the API over HTTP, even though one host serves both for now. The host finds its own address. Set `Api__Address` when that address doesn't work from inside the host. If you restrict `AllowedHosts`, keep `localhost` in the list, because the pages' requests arrive under that name.
+
+A development host describes the API at `/api/openapi.json`. When you change an endpoint or a contract, write the new document and commit it:
+
+```sh
+UPDATE_API_DOCUMENT=1 dotnet inlay test --check ApiDocumentTests.TheCommittedDocumentDescribesTheApi
 ```
 
 ## Event Model

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Lets the host map the typed routes of this library. -->
+    <HyperExposeRoutes>true</HyperExposeRoutes>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The contracts are all that the pages know about the platform. Don't reference Deydotci.Platform, Marten or Wolverine here. -->
+    <ProjectReference Include="../Deydotci.Contracts/Deydotci.Contracts.csproj" />
+    <!-- PrivateAssets keeps Hyper out of reach of the host's own code. -->
+    <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" PrivateAssets="compile" />
+    <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.3" PrivateAssets="compile" />
+    <PackageReference Include="HyperWidgets.Generators" Version="0.1.0-preview.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Deydotci.Contracts" />
+    <Using Include="Hyper" />
+    <Using Include="Hyper.UI" />
+    <Using Include="Hyper.Widgets" Static="true" />
+    <Using Include="Hyper.UI.Kit" Static="true" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+  </ItemGroup>
+</Project>
