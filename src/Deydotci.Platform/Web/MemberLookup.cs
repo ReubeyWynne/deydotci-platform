@@ -52,7 +52,7 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
     public async Task<(IdentityMembership Link, OrganisationPlacement Placement)[]> MembershipsAsync(IdentityId identity, CancellationToken cancellation)
     {
         await using var session = control.QuerySession();
-        var links = await session.Query<IdentityMembership>().Where(link => link.IdentityKey == identity.Value).ToListAsync(cancellation);
+        var links = await session.Query<IdentityMembership>().Where(link => link.IdentityKey == identity.Value && link.Confirmed).ToListAsync(cancellation);
         var placements = await session.LoadManyAsync<OrganisationPlacement>(cancellation, links.Select(link => link.OrganisationKey));
         return [.. links
             .Join(placements.Where(p => p.IsActive), link => link.OrganisationKey, placement => placement.Id, (link, placement) => (link, placement))
@@ -77,9 +77,9 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
             account = await session.LoadAsync<IdentityAccount>(identity.Value, cancellation);
             link = await session.LoadAsync<IdentityMembership>(IdentityMembership.KeyOf(identity, organisation), cancellation);
         }
-        if (account is null || link is null) return null;
+        if (account is null || link is not { Confirmed: true }) return null;
         await using var tenant = tenants.LightweightSession(organisation.ToTenantId());
         var access = await tenant.Events.FetchLatest<MemberAccess>(link.MembershipKey, cancellation);
-        return access is null || access.Identity != account.Identity ? null : new(account, access);
+        return access is not { Linked: true } || access.Identity != account.Identity ? null : new(account, access);
     }
 }

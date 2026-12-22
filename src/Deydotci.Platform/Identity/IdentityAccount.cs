@@ -19,11 +19,14 @@ public record IdentityAccount(Guid Id, string DisplayName)
 /// <see cref="KeyOf"/>, so joins to two organisations write two documents and can't overwrite each other.
 /// </summary>
 /// <remarks>
-/// The join contract: joining is idempotent for the same membership. A second join of the same identity to the same
-/// organisation with another membership is rejected. Two concurrent first joins insert the same key, so the second
-/// fails at commit instead of silently replacing the first.
+/// The join contract has two steps. <see cref="DecideReserve"/> claims the identity and organisation pair for one
+/// membership before the membership stream starts. <see cref="DecideConfirm"/> confirms it once the stream exists.
+/// Both are idempotent for the same membership and reject another membership. Two concurrent reservations insert
+/// the same key, so the second fails at commit, before it can write anything to the tenant. Only a confirmed link
+/// lets the identity open the organisation.
 /// </remarks>
-public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey, Guid MembershipKey, string OrganisationName)
+public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey, Guid MembershipKey, string OrganisationName,
+    bool Confirmed = false)
 {
     [JsonIgnore] public IdentityId Identity => new(IdentityKey);
     [JsonIgnore] public RootOrganisationId Organisation => new(OrganisationKey);
@@ -40,15 +43,26 @@ public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey
         return new Guid(hash[..16]);
     }
 
-    /// <summary>
-    /// Decides a join. It returns the link to insert, or nothing when the same membership already joined.
-    /// </summary>
-    public static IdentityMembership? DecideJoin(IdentityMembership? existing, IdentityId identity,
+    /// <summary>Reserves the pair for a membership. It returns the pending link to insert, or nothing for a repeat.</summary>
+    public static IdentityMembership? DecideReserve(IdentityMembership? existing, IdentityId identity,
         RootOrganisationId organisation, MembershipId membership, string organisationName)
     {
         if (existing is null)
             return new(KeyOf(identity, organisation), identity.Value, organisation.Value, membership.Value, organisationName);
-        if (existing.Membership == membership) return null;
-        throw new InvalidCommandException("The identity is already a member of this organisation.");
+        return existing.Membership == membership
+            ? null
+            : throw new InvalidCommandException("The identity is already a member of this organisation.");
+    }
+
+    /// <summary>
+    /// Confirms the link for a membership whose stream exists. It returns the link to store, or nothing when it is
+    /// already confirmed. A founder has no reservation, because their organisation is new, so a missing link is
+    /// created confirmed.
+    /// </summary>
+    public static IdentityMembership? DecideConfirm(IdentityMembership? existing, IdentityId identity,
+        RootOrganisationId organisation, MembershipId membership, string organisationName)
+    {
+        var link = DecideReserve(existing, identity, organisation, membership, organisationName) ?? existing!;
+        return link.Confirmed ? null : link with { Confirmed = true };
     }
 }

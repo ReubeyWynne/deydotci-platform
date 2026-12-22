@@ -10,7 +10,8 @@ public record MemberGrant(Grant Grant, bool Revocable);
 public record MemberEntry(MembershipId Membership, string DisplayName, MemberGrant[] Grants);
 
 /// <summary>
-/// The members that one delegate may see and grant to. A member appears when the delegate's scope covers at least
+/// The members that one delegate may see and grant to. A member whose identity link isn't confirmed yet never
+/// appears. Otherwise a member appears when the delegate's scope covers at least
 /// one of their grants, or when they hold no live grant at all and so are waiting for access. Grants outside the
 /// delegate's scope never leave this type.
 /// </summary>
@@ -25,7 +26,7 @@ public static class MemberDirectory
         // The same rule as MemberAccess.LiveUntil, which ReadMemberDirectory filters on in PostgreSQL.
 
         return [.. members
-            .Where(member => member.Id != actor.Id)
+            .Where(member => member.Id != actor.Id && member.Linked)
             .Select(member => (member, grants: member.Grants.Where(InScope).ToArray()))
             .Where(m => m.grants.Length > 0 || !m.member.Grants.Any(Live))
             .OrderBy(m => m.member.DisplayName, StringComparer.CurrentCultureIgnoreCase).ThenBy(m => m.member.Id.Value)
@@ -45,7 +46,7 @@ public sealed record ReadMemberDirectory(OrganisationChart Chart, MemberAccess A
         var units = AccessPolicy.PermittedUnits(Actor, Chart, PermissionKey.AccessDelegate, Now).Select(u => u.Value).ToArray();
         if (units.Length == 0) return [];
         var candidates = await session.Query<MemberAccess>()
-            .Where(member => member.GrantUnits.Any(unit => units.Contains(unit)) || member.LiveUntil <= Now)
+            .Where(member => member.Linked && (member.GrantUnits.Any(unit => units.Contains(unit)) || member.LiveUntil <= Now))
             .ToListAsync(token);
         return MemberDirectory.Visible(Actor, Chart, candidates, Now);
     }

@@ -46,3 +46,12 @@ public static class AddMemberHandler
             ? MartenOps.StartStream<MemberAccess>(command.Membership.Value, started)
             : MartenOps.Nothing();
 }
+
+public static class ConfirmMembershipHandler
+{
+    /// <summary>Appends the fact once. A repeat finds the membership linked and appends nothing.</summary>
+    public static Events Handle(ConfirmMembership command,
+        [WriteModel(nameof(ConfirmMembership.Membership), OnMissing = OnMissing.ThrowException)] MemberAccess member,
+        TimeProvider clock) =>
+        member.Linked ? [] : [new MembershipLinked(member.Membership, clock.GetUtcNow())];
+}

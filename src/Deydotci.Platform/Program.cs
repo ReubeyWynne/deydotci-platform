@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Npgsql;
 using Wolverine;
+using Wolverine.ErrorHandling;
 using Wolverine.Marten;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -63,12 +64,24 @@ builder.Services.AddMartenStore<IControlPlaneStore>(options =>
     options.Schema.For<IdentityAccount>();
     options.Schema.For<IdentityMembership>().Index(link => link.IdentityKey);
     options.Schema.For<ProvisioningRequest>();
+    options.Schema.For<ProvisioningSaga>();
     options.Schema.For<OrganisationPlacement>();
 }).IntegrateWithWolverine();
 builder.Services.AddSingleton<TenantDatabases>();
-builder.Services.AddScoped<OrganisationProvisioning>();
+builder.Services.AddSingleton<ProvisioningProbe>();
 
-builder.Host.UseWolverine(options => options.Policies.AutoApplyTransactions());
+builder.Host.UseWolverine(options =>
+{
+    options.Policies.AutoApplyTransactions();
+    // Every local message, such as each provisioning step, is stored before it runs. A step that a stopped host
+    // didn't finish runs again on the next host.
+    options.Policies.UseDurableLocalQueues();
+    options.Durability.PersistOutgoingMessagesBeforeCompletion = true;
+    // One node owns every stored message, so a restarted host recovers them at once. A cluster uses Balanced.
+    if (builder.Configuration.GetValue<bool>("Wolverine:Solo")) options.Durability.Mode = DurabilityMode.Solo;
+    options.OnException<NpgsqlException>().RetryWithCooldown(
+        TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2));
+});
 
 builder.Services.AddSingleton<MemberLookup>();
 builder.Services.AddSingleton<IAuthorizationHandler, RequirePermissionAuthorization>();

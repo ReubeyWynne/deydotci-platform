@@ -10,3 +10,6 @@ public record GrantAccess(RootOrganisationId Organisation, MembershipId Actor, M
     AccessScope Scope, DateTimeOffset? From = null, DateTimeOffset? Until = null);
 
 public record RevokeAccess(RootOrganisationId Organisation, MembershipId Actor, MembershipId Member, GrantId Grant);
+
+/// <summary>Marks a membership as linked once the Identity module has confirmed its identity link.</summary>
+public record ConfirmMembership(RootOrganisationId Organisation, MembershipId Membership);

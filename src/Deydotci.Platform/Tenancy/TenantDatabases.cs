@@ -1,3 +1,4 @@
+using Deydotci.Platform.Shared;
 using Marten;
 using Npgsql;
 
@@ -32,15 +33,18 @@ public sealed class TenantDatabases(IDocumentStore tenants, TenantDatabaseOption
         }
     }
 
-    /// <summary>Makes sure that the placement's database exists, is in the pool and holds the organisation's tenant.</summary>
-    public async Task PrepareAsync(OrganisationPlacement placement, CancellationToken cancellation)
+    /// <summary>
+    /// Makes sure that the database exists, is in the pool and holds the organisation's tenant. Creating a database is
+    /// a side effect outside any transaction, so each part checks what already exists and does only what is missing.
+    /// </summary>
+    public async Task PrepareAsync(RootOrganisationId organisation, StorageChoice storage, string databaseId, CancellationToken cancellation)
     {
-        if (placement.Storage == StorageChoice.Dedicated)
+        if (storage == StorageChoice.Dedicated)
         {
-            await CreateIfMissingAsync(options.ServerConnectionString, options.Prefix + placement.DatabaseId, cancellation);
-            await tenants.Advanced.AddDatabaseToPoolAsync(placement.DatabaseId, ConnectionStringFor(placement.DatabaseId), cancellation);
+            await CreateIfMissingAsync(options.ServerConnectionString, options.Prefix + databaseId, cancellation);
+            await tenants.Advanced.AddDatabaseToPoolAsync(databaseId, ConnectionStringFor(databaseId), cancellation);
         }
-        await tenants.Advanced.AddTenantToShardAsync(placement.Organisation.ToTenantId(), placement.DatabaseId, cancellation);
+        await tenants.Advanced.AddTenantToShardAsync(organisation.ToTenantId(), databaseId, cancellation);
     }
 }
 

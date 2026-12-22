@@ -7,44 +7,72 @@ eventmodeling
     rf 01 cmd AddMember
     tf 02 evt MemberAccess.MembershipStarted
 
+    %% ConfirmMembership (Command)
+    rf 03 cmd MemberAccess.ConfirmMembership
+
     %% GrantAccess (Command)
-    rf 03 cmd MemberAccess.GrantAccess
-    tf 04 evt MemberAccess.AccessGranted
+    rf 04 cmd MemberAccess.GrantAccess
+    tf 05 evt MemberAccess.AccessGranted
 
     %% RevokeAccess (Command)
-    rf 05 cmd MemberAccess.RevokeAccess
-    tf 06 evt MemberAccess.AccessRevoked
+    rf 06 cmd MemberAccess.RevokeAccess
+    tf 07 evt MemberAccess.AccessRevoked
 
     %% JoinOrganisation (Command)
-    rf 07 cmd JoinOrganisation
+    rf 08 cmd JoinOrganisation
+
+    %% ReserveMembership (Command)
+    rf 09 cmd ReserveMembership
 
     %% AddUnit (Command)
-    rf 08 cmd OrganisationChart.AddUnit
-    tf 09 evt OrganisationChart.UnitAdded
+    rf 10 cmd OrganisationChart.AddUnit
+    tf 11 evt OrganisationChart.UnitAdded
+
+    %% CommitFoundingAccess (Command)
+    rf 12 cmd CommitFoundingAccess
+
+    %% ConfirmFounderMembership (Command)
+    rf 13 cmd ConfirmFounderMembership
+
+    %% LinkFounder (Command)
+    rf 14 cmd LinkFounder
+
+    %% PrepareStorage (Command)
+    rf 15 cmd PrepareStorage
 
     %% ProvisionOrganisation (Command)
-    rf 10 cmd ProvisionOrganisation
-    tf 11 evt OrganisationChart.OrganisationProvisioned
-    rf 12 evt MemberAccess.MembershipStarted ->> 10
-    rf 13 evt MemberAccess.AccessGranted ->> 10
+    rf 16 cmd ProvisionOrganisation
+    tf 17 evt OrganisationChart.OrganisationProvisioned
+    rf 18 evt MemberAccess.MembershipStarted ->> 16
+    rf 19 evt MemberAccess.AccessGranted ->> 16
+
+    %% ProvisioningStepCompleted (Command)
+    rf 20 cmd ProvisioningStepCompleted
+
+    %% ProvisioningStepFailed (Command)
+    rf 21 cmd ProvisioningStepFailed
+
+    %% StartProvisioning (Command)
+    rf 22 cmd StartProvisioning
 
     %% GetOrganisationOverview (Command)
-    rf 14 cmd GetOrganisationOverview
+    rf 23 cmd GetOrganisationOverview
 
     %% ExportWorkers (Command)
-    rf 15 cmd ExportWorkers
+    rf 24 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 16 cmd GetWorker
+    rf 25 cmd GetWorker
 
     %% ListWorkers (Command)
-    rf 17 cmd ListWorkers
+    rf 26 cmd ListWorkers
 
     %% RegisterWorker (Command)
-    rf 18 cmd RegisterWorker
+    rf 27 cmd RegisterWorker
 
     %% OrganisationChart (View)
-    rf 19 rmo OrganisationChart ->> 09 ->> 11
+    rf 28 rmo OrganisationChart ->> 11 ->> 17
 
     %% MemberAccess (View)
-    rf 20 rmo MemberAccess ->> 02 ->> 04 ->> 06 ->> 12 ->> 13
+    rf 29 evt MemberAccess.MembershipLinked
+    rf 30 rmo MemberAccess ->> 02 ->> 05 ->> 07 ->> 18 ->> 19 ->> 29

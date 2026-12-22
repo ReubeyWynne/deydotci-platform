@@ -244,6 +244,41 @@
       "commands": [],
       "events": [
         {
+          "id": "MemberAccess/Event/Deydotci.Platform.Access.MembershipLinked",
+          "title": "MembershipLinked",
+          "type": "EVENT",
+          "slice": "MemberAccess",
+          "fields": [
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "OUTBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "MemberAccess/Event/Deydotci.Platform.Access.MembershipLinked",
+          "elementCopy": false
+        },
+        {
           "id": "MemberAccess/Event/Deydotci.Platform.Access.AccessGranted",
           "title": "AccessGranted",
           "type": "EVENT",
@@ -471,6 +506,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -495,6 +537,12 @@
             }
           ],
           "dependencies": [
+            {
+              "id": "MemberAccess/Event/Deydotci.Platform.Access.MembershipLinked",
+              "type": "INBOUND",
+              "title": "MembershipLinked",
+              "elementType": "EVENT"
+            },
             {
               "id": "MemberAccess/Event/Deydotci.Platform.Access.AccessGranted",
               "type": "INBOUND",
@@ -830,6 +878,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -872,8 +927,56 @@
       "aggregates": []
     },
     {
-      "id": "GrantAccess",
+      "id": "ConfirmMembership",
       "index": 3,
+      "title": "ConfirmMembership",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ConfirmMembership/Command/Deydotci.Platform.Access.ConfirmMembership",
+          "title": "ConfirmMembership",
+          "type": "COMMAND",
+          "slice": "ConfirmMembership",
+          "fields": [
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            }
+          ],
+          "aggregate": "MemberAccess",
+          "dependencies": [],
+          "linkedId": "ConfirmMembership/Command/Deydotci.Platform.Access.ConfirmMembership",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "MemberAccess"
+      ]
+    },
+    {
+      "id": "GrantAccess",
+      "index": 4,
       "title": "GrantAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1159,6 +1262,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -1204,7 +1314,7 @@
     },
     {
       "id": "RevokeAccess",
-      "index": 4,
+      "index": 5,
       "title": "RevokeAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1436,6 +1546,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -1481,7 +1598,7 @@
     },
     {
       "id": "JoinOrganisation",
-      "index": 5,
+      "index": 6,
       "title": "JoinOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1642,6 +1759,13 @@
               "idAttribute": false
             },
             {
+              "name": "Confirmed",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Identity",
               "type": "Custom",
               "cardinality": "Single",
@@ -1687,8 +1811,169 @@
       "aggregates": []
     },
     {
+      "id": "ReserveMembership",
+      "index": 7,
+      "title": "ReserveMembership",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ReserveMembership/Command/Deydotci.Platform.Identity.ReserveMembership",
+          "title": "ReserveMembership",
+          "type": "COMMAND",
+          "slice": "ReserveMembership",
+          "fields": [
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "OrganisationName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Link",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ReserveMembership/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
+              "type": "INBOUND",
+              "title": "IdentityMembership",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "ReserveMembership/Command/Deydotci.Platform.Identity.ReserveMembership",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "ReserveMembership/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
+          "title": "IdentityMembership",
+          "type": "READMODEL",
+          "slice": "ReserveMembership",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "IdentityKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "OrganisationKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "MembershipKey",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "OrganisationName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Confirmed",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ReserveMembership/Command/Deydotci.Platform.Identity.ReserveMembership",
+              "type": "OUTBOUND",
+              "title": "ReserveMembership",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "JoinOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "AddUnit",
-      "index": 6,
+      "index": 8,
       "title": "AddUnit",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1858,6 +2143,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -1902,8 +2194,324 @@
       ]
     },
     {
+      "id": "CommitFoundingAccess",
+      "index": 9,
+      "title": "CommitFoundingAccess",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "CommitFoundingAccess/Command/Deydotci.Platform.Onboarding.CommitFoundingAccess",
+          "title": "CommitFoundingAccess",
+          "type": "COMMAND",
+          "slice": "CommitFoundingAccess",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Command",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "ProvisionOrganisation",
+              "subfields": [
+                {
+                  "name": "Organisation",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "tag": true,
+                  "schema": "RootOrganisationId"
+                },
+                {
+                  "name": "RootUnit",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "schema": "OrganisationUnitId"
+                },
+                {
+                  "name": "Name",
+                  "type": "String",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false
+                },
+                {
+                  "name": "Founder",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "schema": "IdentityId"
+                },
+                {
+                  "name": "FounderName",
+                  "type": "String",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false
+                },
+                {
+                  "name": "FounderMembership",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "tag": true,
+                  "schema": "MembershipId"
+                },
+                {
+                  "name": "FounderGrant",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "schema": "GrantId"
+                }
+              ]
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "CommitFoundingAccess/Command/Deydotci.Platform.Onboarding.CommitFoundingAccess",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "ConfirmFounderMembership",
+      "index": 10,
+      "title": "ConfirmFounderMembership",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ConfirmFounderMembership/Command/Deydotci.Platform.Onboarding.ConfirmFounderMembership",
+          "title": "ConfirmFounderMembership",
+          "type": "COMMAND",
+          "slice": "ConfirmFounderMembership",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Organisation",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Founder",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "ConfirmFounderMembership/Command/Deydotci.Platform.Onboarding.ConfirmFounderMembership",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "LinkFounder",
+      "index": 11,
+      "title": "LinkFounder",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "LinkFounder/Command/Deydotci.Platform.Onboarding.LinkFounder",
+          "title": "LinkFounder",
+          "type": "COMMAND",
+          "slice": "LinkFounder",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Join",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "JoinOrganisation",
+              "subfields": [
+                {
+                  "name": "Identity",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "schema": "IdentityId"
+                },
+                {
+                  "name": "DisplayName",
+                  "type": "String",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false
+                },
+                {
+                  "name": "Organisation",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "tag": true,
+                  "schema": "RootOrganisationId"
+                },
+                {
+                  "name": "Membership",
+                  "type": "Custom",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false,
+                  "tag": true,
+                  "schema": "MembershipId"
+                },
+                {
+                  "name": "OrganisationName",
+                  "type": "String",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false
+                },
+                {
+                  "name": "Link",
+                  "type": "UUID",
+                  "cardinality": "Single",
+                  "optional": false,
+                  "idAttribute": false
+                }
+              ]
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "LinkFounder/Command/Deydotci.Platform.Onboarding.LinkFounder",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "PrepareStorage",
+      "index": 12,
+      "title": "PrepareStorage",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "PrepareStorage/Command/Deydotci.Platform.Onboarding.PrepareStorage",
+          "title": "PrepareStorage",
+          "type": "COMMAND",
+          "slice": "PrepareStorage",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Organisation",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Founder",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Storage",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "StorageChoice"
+            },
+            {
+              "name": "DatabaseId",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "StartProvisioning/Command/Deydotci.Platform.Onboarding.StartProvisioning",
+              "type": "INBOUND",
+              "title": "StartProvisioning",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "PrepareStorage/Command/Deydotci.Platform.Onboarding.PrepareStorage",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "ProvisionOrganisation",
-      "index": 7,
+      "index": 13,
       "title": "ProvisionOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2311,6 +2919,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -2353,8 +2968,155 @@
       "aggregates": []
     },
     {
+      "id": "ProvisioningStepCompleted",
+      "index": 14,
+      "title": "ProvisioningStepCompleted",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ProvisioningStepCompleted/Command/Deydotci.Platform.Onboarding.ProvisioningStepCompleted",
+          "title": "ProvisioningStepCompleted",
+          "type": "COMMAND",
+          "slice": "ProvisioningStepCompleted",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Stage",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "ProvisioningStage"
+            },
+            {
+              "name": "Organisation",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Founder",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "ProvisioningStepCompleted/Command/Deydotci.Platform.Onboarding.ProvisioningStepCompleted",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "ProvisioningStepFailed",
+      "index": 15,
+      "title": "ProvisioningStepFailed",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ProvisioningStepFailed/Command/Deydotci.Platform.Onboarding.ProvisioningStepFailed",
+          "title": "ProvisioningStepFailed",
+          "type": "COMMAND",
+          "slice": "ProvisioningStepFailed",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Stage",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "ProvisioningStage"
+            },
+            {
+              "name": "Reason",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "ProvisioningStepFailed/Command/Deydotci.Platform.Onboarding.ProvisioningStepFailed",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "StartProvisioning",
+      "index": 16,
+      "title": "StartProvisioning",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "StartProvisioning/Command/Deydotci.Platform.Onboarding.StartProvisioning",
+          "title": "StartProvisioning",
+          "type": "COMMAND",
+          "slice": "StartProvisioning",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "ProvisioningRequest"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "PrepareStorage/Command/Deydotci.Platform.Onboarding.PrepareStorage",
+              "type": "OUTBOUND",
+              "title": "PrepareStorage",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "StartProvisioning/Command/Deydotci.Platform.Onboarding.StartProvisioning",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "GetOrganisationOverview",
-      "index": 8,
+      "index": 17,
       "title": "GetOrganisationOverview",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2509,6 +3271,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -2552,7 +3321,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 9,
+      "index": 18,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2700,6 +3469,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -2743,7 +3519,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 10,
+      "index": 19,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2905,6 +3681,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -3010,7 +3793,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 11,
+      "index": 20,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3172,6 +3955,13 @@
               "schema": "Grant"
             },
             {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Membership",
               "type": "Custom",
               "cardinality": "Single",
@@ -3215,7 +4005,7 @@
     },
     {
       "id": "RegisterWorker",
-      "index": 12,
+      "index": 21,
       "title": "RegisterWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3390,6 +4180,13 @@
               "optional": false,
               "idAttribute": false,
               "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
             },
             {
               "name": "Membership",

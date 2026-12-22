@@ -26,16 +26,10 @@ public sealed class PlatformFixture : WebApplicationFactory<Program>, IAsyncLife
         builder.UseEnvironment("Development")
             .UseSetting("ConnectionStrings:Platform", postgres.GetConnectionString())
             .UseSetting("Auth:DevelopmentSignIn", "true")
+            .UseSetting("Wolverine:Solo", "true")
             .UseSetting("Logging:LogLevel:Default", "Critical");
 
-    /// <summary>A browser-like client with its own cookies, which doesn't follow redirects.</summary>
-    public Browser NewBrowser()
-    {
-        var cookies = new System.Net.CookieContainer();
-        var client = CreateDefaultClient(new Microsoft.AspNetCore.Mvc.Testing.Handlers.CookieContainerHandler(cookies));
-        client.DefaultRequestHeaders.Add("Origin", client.BaseAddress!.GetLeftPart(UriPartial.Authority));
-        return new Browser(client, cookies);
-    }
+    public Browser NewBrowser() => Browser.For(this);
 
     public override async ValueTask DisposeAsync()
     {
@@ -46,6 +40,42 @@ public sealed class PlatformFixture : WebApplicationFactory<Program>, IAsyncLife
 
 public sealed class Browser(HttpClient client, System.Net.CookieContainer cookies) : IDisposable
 {
+    /// <summary>A browser-like client with its own cookies, which doesn't follow redirects.</summary>
+    public static Browser For(WebApplicationFactory<Program> app)
+    {
+        var cookies = new System.Net.CookieContainer();
+        var client = app.CreateDefaultClient(new Microsoft.AspNetCore.Mvc.Testing.Handlers.CookieContainerHandler(cookies));
+        client.DefaultRequestHeaders.Add("Origin", client.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        return new Browser(client, cookies);
+    }
+
+    /// <summary>
+    /// Submits the provisioning form and follows the progress page until the root opens. Returns the root's path.
+    /// </summary>
+    public async Task<string> Provision(IHtmlDocument home, IDictionary<string, string> values)
+    {
+        using var accepted = await Submit(home, "Provision a root organisation", values);
+        var progress = accepted.Headers.Location?.OriginalString ?? "";
+        Assert.True(accepted.StatusCode == HttpStatusCode.Found && progress.StartsWith("/provisioning/"),
+            $"Expected the progress page but got {(int)accepted.StatusCode}: {await accepted.Content.ReadAsStringAsync(Cancel)}");
+        return await Opened(progress);
+    }
+
+    /// <summary>Polls a progress page until it redirects to the root.</summary>
+    public async Task<string> Opened(string progress)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            using var response = await client.GetAsync(progress, Cancel);
+            if (response.StatusCode == HttpStatusCode.Found && response.Headers.Location!.OriginalString.StartsWith("/orgs/"))
+                return response.Headers.Location.OriginalString;
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"{progress} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(Cancel)}");
+            Assert.True(DateTime.UtcNow < deadline, $"{progress} didn't open within 30 seconds.");
+            await Task.Delay(100, Cancel);
+        }
+    }
+
     public string Cookie(string name) => cookies.GetCookies(client.BaseAddress!)[name]?.Value ?? "";
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -105,11 +135,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         // Provision a shared root organisation and become its founding administrator.
         var home = await founder.Page("/");
-        using var provisioned = await founder.Submit(home, "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Acme", ["founder"] = "Ada" });
-        Assert.Equal(HttpStatusCode.Found, provisioned.StatusCode);
-        var orgPath = provisioned.Headers.Location!.OriginalString;
-        Assert.StartsWith("/orgs/", orgPath);
+        var orgPath = await founder.Provision(home, new Dictionary<string, string> { ["name"] = "Acme", ["founder"] = "Ada" });
 
         // Build the chart: North with North East beneath it, and South.
         var page = await founder.Page(orgPath);
@@ -198,49 +224,14 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal("Records you can read: 0", page.QuerySelector(".total")!.TextContent.Trim());
     }
 
-    [Theory]
-    [InlineData(Tenancy.StorageChoice.Shared)]
-    [InlineData(Tenancy.StorageChoice.Dedicated)]
-    public async Task InterruptedProvisioningFinishesOnRetryWithoutDuplicates(Tenancy.StorageChoice storage)
-    {
-        var cancel = TestContext.Current.CancellationToken;
-        using var scope = app.Services.CreateScope();
-        var provisioning = scope.ServiceProvider.GetRequiredService<Onboarding.OrganisationProvisioning>();
-        var control = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>();
-        var request = await Onboarding.ProvisioningRequests.ClaimAsync(control, Onboarding.ProvisioningRequest.Create(Guid.NewGuid(),
-            "identity:test", Shared.IdentityId.New(), $"Retry {storage} Ltd", "Ria", storage), cancel);
-        var command = request.Command();
-
-        // The first attempt stops after creating the tenant's streams, before the founder's identity is linked.
-        await provisioning.PlaceAsync(request, cancel);
-        await provisioning.ProvisionAsync(request, cancel);
-        await using (var session = control.QuerySession())
-            Assert.Equal(Tenancy.PlacementStatus.Provisioning,
-                (await session.LoadAsync<Tenancy.OrganisationPlacement>(command.Organisation.Value, cancel))!.Status);
-
-        // Two more complete runs finish the work once.
-        await provisioning.RunAsync(request, cancel);
-        var placement = await provisioning.RunAsync(request, cancel);
-        Assert.True(placement.IsActive);
-        Assert.Equal(storage == Tenancy.StorageChoice.Dedicated ? Tenancy.Placement.DedicatedDatabase(command.Organisation) : "shared",
-            placement.DatabaseId);
-
-        await AssertProvisionedOnce("/orgs/" + command.Organisation.ToTenantId());
-        await using var global = control.QuerySession();
-        Assert.NotNull(await global.LoadAsync<Identity.IdentityAccount>(command.Founder.Value, cancel));
-        Assert.Equal(storage == Tenancy.StorageChoice.Dedicated ? 1 : 0, await DatabaseCount(Tenancy.Placement.DedicatedDatabase(command.Organisation)));
-    }
-
     [Fact]
     public async Task DedicatedAndSharedRootsKeepTheirDataApart()
     {
         using var founder = app.NewBrowser();
-        using var shared = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
+        var sharedPath = await founder.Provision(await founder.Page("/"),
             new Dictionary<string, string> { ["name"] = "Shared Root", ["founder"] = "Sky", ["storage"] = "shared" });
-        var sharedPath = Location(shared);
-        using var dedicated = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
+        var dedicatedPath = await founder.Provision(await founder.Page("/"),
             new Dictionary<string, string> { ["name"] = "Dedicated Root", ["storage"] = "dedicated" });
-        var dedicatedPath = Location(dedicated);
 
         foreach (var (path, name) in new[] { (sharedPath, "Sasha"), (dedicatedPath, "Dara") })
         {
@@ -267,48 +258,10 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     }
 
     [Fact]
-    public async Task OrganisationOpensOnlyOnceItIsActive()
-    {
-        var cancel = TestContext.Current.CancellationToken;
-        using var founder = app.NewBrowser();
-        using (var first = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Gate One", ["founder"] = "Gil" }))
-            Assert.Equal(HttpStatusCode.Found, first.StatusCode);
-        var control = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>();
-        Identity.IdentityAccount gil;
-        await using (var session = control.QuerySession())
-            gil = (await session.Query<Identity.IdentityAccount>().ToListAsync(cancel)).Single(a => a.DisplayName == "Gil");
-
-        // An attempt by the same signed-in founder stops before activation.
-        var home = await founder.Page("/");
-        var requestId = Guid.ParseExact(home.QuerySelector("input[name='request']")!.GetAttribute("value")!, "N");
-        using var scope = app.Services.CreateScope();
-        var provisioning = scope.ServiceProvider.GetRequiredService<Onboarding.OrganisationProvisioning>();
-        var request = await Onboarding.ProvisioningRequests.ClaimAsync(control, Onboarding.ProvisioningRequest.Create(requestId,
-            "bootstrap:" + BootstrapCookie(founder), gil.Identity, "Gate Two", "Gil", Tenancy.StorageChoice.Dedicated), cancel);
-        await provisioning.PlaceAsync(request, cancel);
-        await provisioning.ProvisionAsync(request, cancel);
-        await provisioning.JoinAsync(request, cancel);
-        var orgPath = "/orgs/" + request.Command().Organisation.ToTenantId();
-
-        await Refused(HttpStatusCode.NotFound, founder.Get(orgPath));
-        Assert.DoesNotContain("Gate Two", (await founder.Page("/")).Body!.TextContent);
-
-        // Submitting the same form again finishes provisioning, and the organisation opens.
-        using (var retry = await founder.Submit(home, "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Gate Two", ["storage"] = "dedicated" }))
-            Assert.Equal(orgPath, Location(retry));
-        await founder.Page(orgPath);
-        await AssertProvisionedOnce(orgPath);
-    }
-
-    [Fact]
     public async Task NorthAdministratorSeesOnlyMembersAndGrantsWithinNorth()
     {
         using var founder = app.NewBrowser();
-        using var provisioned = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Scoped Ltd", ["founder"] = "Ari" });
-        var orgPath = provisioned.Headers.Location!.OriginalString;
+        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Scoped Ltd", ["founder"] = "Ari" });
         var page = await founder.Page(orgPath);
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "North" }));
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "South" }));
@@ -360,7 +313,12 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         using (var response = await visitor.Submit(home, "Provision a root organisation", fields)) first = Location(response);
         using (var response = await visitor.Submit(home, "Provision a root organisation", fields)) second = Location(response);
         Assert.Equal(first, second);
-        await AssertProvisionedOnce(first);
+        var orgPath = await visitor.Opened(first);
+        await AssertProvisionedOnce(app.Services, orgPath);
+
+        // A late repeat, after the root is active, opens the same root.
+        using (var late = await visitor.Submit(home, "Provision a root organisation", fields)) Assert.Equal(first, Location(late));
+        Assert.Equal(orgPath, await visitor.Opened(first));
 
         // The same form with other inputs is refused, and creates nothing.
         await Refused(HttpStatusCode.BadRequest, visitor.Submit(home, "Provision a root organisation",
@@ -375,29 +333,78 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
             racer.Submit(home, "Provision a root organisation", fields));
         var locations = responses.Select(Location).Distinct().ToArray();
         foreach (var response in responses) response.Dispose();
-        await AssertProvisionedOnce(Assert.Single(locations));
+        await AssertProvisionedOnce(app.Services, await racer.Opened(Assert.Single(locations)));
+    }
+
+    [Theory]
+    [InlineData("   ", "Val", "dedicated")]
+    [InlineData("Valid Ltd", "", "dedicated")]
+    [InlineData("Valid Ltd", "Val", "3")]
+    public async Task RejectedFormAllocatesNothing(string name, string founder, string storage)
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        var control = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>();
+        async Task<(int Requests, int Placements, int Sagas, long Databases)> Counts()
+        {
+            await using var session = control.QuerySession();
+            return ((await session.Query<Onboarding.ProvisioningRequest>().ToListAsync(cancel)).Count,
+                (await session.Query<Tenancy.OrganisationPlacement>().ToListAsync(cancel)).Count,
+                (await session.Query<Onboarding.ProvisioningSaga>().ToListAsync(cancel)).Count,
+                (long)(await Scalar(null, "select count(*) from pg_database where datname like 'deydotci_org_%'"))!);
+        }
+
+        var before = await Counts();
+        using var visitor = app.NewBrowser();
+        await Refused(HttpStatusCode.BadRequest, visitor.Submit(await visitor.Page("/"), "Provision a root organisation",
+            new Dictionary<string, string> { ["name"] = name, ["founder"] = founder, ["storage"] = storage }));
+        Assert.Equal(before, await Counts());
     }
 
     [Fact]
     public async Task ConcurrentJoinsToTwoRootsKeepBothMemberships()
     {
         using var founder = app.NewBrowser();
-        using (var first = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "First Root", ["founder"] = "Jo" }))
-            Assert.Equal(HttpStatusCode.Found, first.StatusCode);
+        await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "First Root", ["founder"] = "Jo" });
 
         var homes = await Task.WhenAll(founder.Page("/"), founder.Page("/"));
-        var responses = await Task.WhenAll(
-            founder.Submit(homes[0], "Provision a root organisation", new Dictionary<string, string> { ["name"] = "Second Root" }),
-            founder.Submit(homes[1], "Provision a root organisation", new Dictionary<string, string> { ["name"] = "Third Root" }));
-        foreach (var response in responses)
-        {
-            Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-            response.Dispose();
-        }
+        await Task.WhenAll(
+            founder.Provision(homes[0], new Dictionary<string, string> { ["name"] = "Second Root" }),
+            founder.Provision(homes[1], new Dictionary<string, string> { ["name"] = "Third Root" }));
 
         var names = (await founder.Page("/")).QuerySelectorAll(".list-link").Select(a => a.TextContent.Trim()).Order().ToArray();
         Assert.Equal(["First Root", "Second Root", "Third Root"], names);
+    }
+
+    [Fact]
+    public async Task ConflictingJoinOfOneIdentityLeavesNoOrphanedMember()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        using var founder = app.NewBrowser();
+        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Joins Ltd", ["founder"] = "Jem" });
+        var page = await founder.Page(orgPath);
+        var identity = Guid.NewGuid().ToString("N");
+        Dictionary<string, string> Join(string name) => new()
+        {
+            ["name"] = name, ["membership"] = Guid.NewGuid().ToString("N"), ["identity"] = identity,
+        };
+
+        // The same identity with a second membership is refused before the tenant changes.
+        await Ok(founder.Submit(page, "Add a member", Join("Kit")));
+        await Refused(HttpStatusCode.BadRequest, founder.Submit(page, "Add a member", Join("Kit again")));
+        Assert.Equal(2, await MemberCount(orgPath));
+
+        // Of two concurrent joins of a new identity, one wins and the other leaves nothing behind.
+        identity = Guid.NewGuid().ToString("N");
+        var responses = await Task.WhenAll(
+            founder.Submit(page, "Add a member", Join("Lee")),
+            founder.Submit(page, "Add a member", Join("Lee")));
+        Assert.Equal([HttpStatusCode.Found, HttpStatusCode.BadRequest], responses.Select(r => r.StatusCode).Order());
+        foreach (var response in responses) response.Dispose();
+        Assert.Equal(3, await MemberCount(orgPath));
+
+        // Both joined members are linked, so the founder sees each of them once.
+        page = await founder.Page(orgPath);
+        Assert.Equal(["Kit", "Lee"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()).Order());
     }
 
     [Fact]
@@ -451,9 +458,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     public async Task InternalCommandMeetsTheSamePolicy()
     {
         using var founder = app.NewBrowser();
-        using var provisioned = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Internal Ltd", ["founder"] = "Ivy" });
-        var orgPath = provisioned.Headers.Location!.OriginalString;
+        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Internal Ltd", ["founder"] = "Ivy" });
         var page = await founder.Page(orgPath);
         await Ok(AddMember(founder, page, "Mo"));
 
@@ -479,9 +484,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     {
         var cancel = TestContext.Current.CancellationToken;
         using var founder = app.NewBrowser();
-        using var provisioned = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Dates Ltd", ["founder"] = "Dot" });
-        var orgPath = provisioned.Headers.Location!.OriginalString;
+        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Dates Ltd", ["founder"] = "Dot" });
         var page = await founder.Page(orgPath);
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "North" }));
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "South" }));
@@ -553,7 +556,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         {
             var id = Shared.MembershipId.New();
             await using var session = store.LightweightSession(tenant);
-            var events = new List<object> { new MembershipStarted(id, Shared.IdentityId.New(), name, admin, past) };
+            var events = new List<object> { new MembershipStarted(id, Shared.IdentityId.New(), name, admin, past), new MembershipLinked(id, past) };
             foreach (var (unit, period, revoked) in grants)
             {
                 var grant = Shared.GrantId.New();
@@ -575,6 +578,13 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         await Member("Revoked North", (north, new(past), true), (south, new(past), false));
         await Member("Expired North", (north, new(past, past.AddDays(2)), false), (south, new(past), false));
         await Member("Future North", (north, new(DateTimeOffset.UtcNow.AddDays(10)), false));
+        // A member whose join is unfinished has no link event, and stays out of the directory.
+        await using (var session = store.LightweightSession(tenant))
+        {
+            var unlinked = Shared.MembershipId.New();
+            session.Events.StartStream<MemberAccess>(unlinked.Value, new MembershipStarted(unlinked, Shared.IdentityId.New(), "Unlinked", admin, past));
+            await session.SaveChangesAsync(cancel);
+        }
 
         await using var query = store.QuerySession(tenant);
         var all = await query.Query<MemberAccess>().ToListAsync(cancel);
@@ -588,15 +598,40 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(["Expired North", "Expired South", "Future North", "Revoked North", "Revoked South"], planned);
     }
 
-    /// <summary>Provisions a shared root through the control plane, as the HTTP endpoint does.</summary>
+    /// <summary>Provisions a shared root through its saga, as the HTTP endpoint does, and waits until it is active.</summary>
     private async Task<Onboarding.ProvisionOrganisation> Provision(string name, string founder)
     {
-        using var scope = app.Services.CreateScope();
-        var control = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>();
-        var request = await Onboarding.ProvisioningRequests.ClaimAsync(control, Onboarding.ProvisioningRequest.Create(Guid.NewGuid(),
-            "identity:test", Shared.IdentityId.New(), name, founder, Tenancy.StorageChoice.Shared), TestContext.Current.CancellationToken);
-        await scope.ServiceProvider.GetRequiredService<Onboarding.OrganisationProvisioning>().RunAsync(request, TestContext.Current.CancellationToken);
+        var request = Onboarding.ProvisioningRequest.Create(Guid.NewGuid(), "identity:test", Shared.IdentityId.New(), name, founder,
+            Tenancy.StorageChoice.Shared);
+        using (var scope = app.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>().InvokeAsync(new Onboarding.StartProvisioning(request),
+                TestContext.Current.CancellationToken);
+        await Provisioned(app.Services, request.Id);
         return request.Command();
+    }
+
+    /// <summary>Waits until a provisioning request completes.</summary>
+    internal static async Task Provisioned(IServiceProvider services, Guid request)
+    {
+        var control = services.GetRequiredService<Tenancy.IControlPlaneStore>();
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            await using (var session = control.QuerySession())
+            {
+                var record = await session.LoadAsync<Onboarding.ProvisioningRequest>(request, TestContext.Current.CancellationToken);
+                if (record?.Status == Onboarding.ProvisioningStatus.Completed) return;
+                Assert.NotEqual(Onboarding.ProvisioningStatus.Failed, record?.Status);
+            }
+            Assert.True(DateTime.UtcNow < deadline, "Provisioning didn't complete within 30 seconds.");
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+    }
+
+    private async Task<int> MemberCount(string orgPath)
+    {
+        await using var session = app.Services.GetRequiredService<IDocumentStore>().QuerySession(orgPath["/orgs/".Length..]);
+        return (await session.Query<MemberAccess>().ToListAsync(TestContext.Current.CancellationToken)).Count;
     }
 
     private string ServerConnection => app.Services.GetRequiredService<Tenancy.TenantDatabaseOptions>().ServerConnectionString;
@@ -629,19 +664,26 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         return response.Headers.Location!.OriginalString;
     }
 
-    /// <summary>Checks that the organisation has one chart event, one member with one grant, and one identity link.</summary>
-    private async Task AssertProvisionedOnce(string orgPath)
+    /// <summary>
+    /// Checks that the organisation has one active placement, one chart event, one linked founding member with one
+    /// grant, and one confirmed identity link.
+    /// </summary>
+    internal static async Task AssertProvisionedOnce(IServiceProvider services, string orgPath)
     {
+        var cancel = TestContext.Current.CancellationToken;
         var tenant = orgPath["/orgs/".Length..];
         var organisation = Guid.ParseExact(tenant, "N");
-        var store = app.Services.GetRequiredService<IDocumentStore>();
-        await using var session = store.QuerySession(tenant);
-        var founder = Assert.Single(await session.Query<MemberAccess>().ToListAsync(TestContext.Current.CancellationToken));
+        await using var session = services.GetRequiredService<IDocumentStore>().QuerySession(tenant);
+        var founder = Assert.Single(await session.Query<MemberAccess>().ToListAsync(cancel));
         Assert.Single(founder.Grants);
-        Assert.Single(await session.Events.FetchStreamAsync(organisation, token: TestContext.Current.CancellationToken));
-        await using var global = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>().QuerySession();
-        Assert.Single(await global.Query<Identity.IdentityMembership>()
-            .Where(link => link.OrganisationKey == organisation).ToListAsync(TestContext.Current.CancellationToken));
+        Assert.True(founder.Linked);
+        Assert.Single(await session.Events.FetchStreamAsync(organisation, token: cancel));
+        await using var global = services.GetRequiredService<Tenancy.IControlPlaneStore>().QuerySession();
+        var link = Assert.Single(await global.Query<Identity.IdentityMembership>()
+            .Where(link => link.OrganisationKey == organisation).ToListAsync(cancel));
+        Assert.True(link.Confirmed);
+        Assert.True((await global.LoadAsync<Tenancy.OrganisationPlacement>(organisation, cancel))!.IsActive);
+        Assert.Single(await global.Query<Tenancy.OrganisationPlacement>().ToListAsync(cancel), p => p.Id == organisation);
     }
 
     private async Task SignInAs(Browser browser, string name)
