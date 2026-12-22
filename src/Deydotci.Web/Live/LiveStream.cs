@@ -50,7 +50,9 @@ internal sealed class LiveStream(Changes changes, IHostApplicationLifetime host,
     /// <summary>Identifies the build of the pages. A stream from another build could send markup that an open page doesn't expect.</summary>
     public static string Release { get; } = typeof(LiveStream).Module.ModuleVersionId.ToString("N")[..8];
 
-    private readonly SemaphoreSlim reads = new(32);
+    // One change can make every viewer of an organisation read at once. A low limit keeps those reads from delaying the
+    // pages that people open meanwhile. ADR 013 has the measurements.
+    private readonly SemaphoreSlim reads = new(4);
 
     public static string VersionOf(ReadOnlySpan<byte> content) => Convert.ToHexStringLower(SHA256.HashData(content))[..16];
 
