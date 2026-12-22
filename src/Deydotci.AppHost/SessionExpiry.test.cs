@@ -115,6 +115,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         await Expect(ada.GetByText("Saved: Unsaved words")).ToBeVisibleAsync();
     }
 
+    /// <summary>Fails until hyperwidgets issue 239 is fixed.</summary>
     [Fact(Explicit = true)]
     public async Task WithAuthorizeAloneACommandLeadsToSignIn()
     {
@@ -124,6 +125,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         await SignInAgain(ada, account, AuthorizeOnly);
     }
 
+    /// <summary>Fails until hyperwidgets issue 240 is fixed.</summary>
     [Fact(Explicit = true)]
     public async Task WithAuthorizeAloneACommandIsSentOnce()
     {
@@ -133,6 +135,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         Assert.Equal(1, Sent("POST", "/lab/session/note"));
     }
 
+    /// <summary>Fails until hyperwidgets issue 241 is fixed.</summary>
     [Fact(Explicit = true)]
     public async Task WithAuthorizeAloneALiveStreamEnds()
     {
@@ -142,6 +145,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         await Expect(ada.Locator("#lab-tick")).ToHaveTextAsync(last);
     }
 
+    /// <summary>Fails until hyperwidgets issue 241 is fixed.</summary>
     [Fact(Explicit = true)]
     public async Task WithAuthorizeAloneALiveStreamDoesNotReconnectInALoop()
     {
@@ -151,6 +155,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         Assert.InRange(Sent("GET", "/lab/session/live"), 0, 1);
     }
 
+    /// <summary>Fails until hyperwidgets issue 242 is fixed.</summary>
     [Fact(Explicit = true)]
     public async Task AnUnsavedNoteSurvivesSignIn()
     {
