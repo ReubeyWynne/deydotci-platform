@@ -1,5 +1,5 @@
-using Deydotci.Contracts;
 using Deydotci.Platform.Access;
+using Deydotci.Platform.Api.Contracts;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Shared;
 using Wolverine;
@@ -9,7 +9,7 @@ namespace Deydotci.Platform.Api;
 
 public static class AccessEndpoints
 {
-    [WolverineGet("/api/orgs/{org}/members"), RequirePermission(Permissions.AccessDelegate)]
+    [WolverineGet("/api/orgs/{org}/members", OperationId = "ListMembers"), RequirePermission(Permissions.AccessDelegate)]
     public static async Task<MembersView> List(int? page, SignedInMember member, IdentityProviders providers, DevelopmentSignInOption development,
         IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
@@ -23,7 +23,7 @@ public static class AccessEndpoints
             Delegation.CanEndMemberships(member.Access, member.Chart, now), providers.All.Count > 0, development.On);
     }
 
-    [WolverinePost("/api/orgs/{org}/invitations"), RequirePermission(Permissions.AccessDelegate)]
+    [WolverinePost("/api/orgs/{org}/invitations", OperationId = "InviteMember"), RequirePermission(Permissions.AccessDelegate)]
     public static async Task<InvitationIssued> Invite(InviteMember body, SignedInMember member, HttpContext http, IMessageBus bus, TimeProvider clock,
         CancellationToken cancellation)
     {
@@ -34,11 +34,11 @@ public static class AccessEndpoints
         return new(member.ToContext(clock.GetUtcNow()), name, secret, Invitation.Lifetime.Days);
     }
 
-    [WolverineDelete("/api/orgs/{org}/members/{membership}"), RequirePermission(Permissions.AccessDelegate)]
+    [WolverineDelete("/api/orgs/{org}/members/{membership}", OperationId = "EndMembership"), RequirePermission(Permissions.AccessDelegate)]
     public static Task EndMembership(string membership, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new RevokeMembership(member.Organisation, member.Id, ParseId.Of<MembershipId>(membership)), cancellation);
 
-    [WolverinePost("/api/orgs/{org}/members/{membership}/grants"), RequirePermission(Permissions.AccessDelegate)]
+    [WolverinePost("/api/orgs/{org}/members/{membership}/grants", OperationId = "GrantRole"), RequirePermission(Permissions.AccessDelegate)]
     public static Task Grant(string membership, GrantRole body, SignedInMember member, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
         var unit = ParseId.Of<OrganisationUnitId>(body.Unit);
@@ -50,7 +50,7 @@ public static class AccessEndpoints
             body.From == today ? null : StartOf(body.From), StartOf(body.Until)), cancellation);
     }
 
-    [WolverineDelete("/api/orgs/{org}/members/{membership}/grants/{grant}"), RequirePermission(Permissions.AccessDelegate)]
+    [WolverineDelete("/api/orgs/{org}/members/{membership}/grants/{grant}", OperationId = "RevokeGrant"), RequirePermission(Permissions.AccessDelegate)]
     public static Task Revoke(string membership, string grant, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new RevokeAccess(member.Organisation, member.Id, ParseId.Of<MembershipId>(membership),
             ParseId.Of<GrantId>(grant)), cancellation);

@@ -73,11 +73,11 @@ internal static class ProgressPage
     {
         switch (progress)
         {
-            case Contracts.Progress.Done:
+            case Client.Progress.Done:
                 return Results.Redirect(new ShowOrganisation(organisation!).Url);
-            case Contracts.Progress.Refused:
-                throw new RefusedException(new Refusal(StatusCodes.Status409Conflict, reason ?? "This can't be finished."));
-            case Contracts.Progress.Paused:
+            case Client.Progress.Refused:
+                throw new RefusedException(new Refusal { Status = StatusCodes.Status409Conflict, Detail = reason ?? "This can't be finished." });
+            case Client.Progress.Paused:
                 return new MessagePage(words.Paused, reason ?? "It paused.", Action: Forms.Post(retry, "Retry", [Forms.Submit("Try again")]));
             default:
                 http.Response.Headers["Refresh"] = "1";

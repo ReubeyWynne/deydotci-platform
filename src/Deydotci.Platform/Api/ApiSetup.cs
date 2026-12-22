@@ -1,4 +1,6 @@
-using Deydotci.Contracts;
+using System.Globalization;
+using System.Text.Json.Serialization;
+using Deydotci.Platform.Api.Contracts;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -22,6 +24,8 @@ public static class ApiSetup
     public static void AddApi(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddWolverineHttp();
+        // A number is a number, never text that holds one, and the document says so.
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
         services.AddOpenApi(options =>
         {
             options.AddDocumentTransformer((document, _, _) =>
@@ -59,21 +63,17 @@ public static class ApiSetup
             .AddProviders(configuration);
     }
 
-    /// <summary>Every operation refuses in the same shape, so the document says that once in place of Wolverine's own guesses.</summary>
-    private static async Task DescribeRefusalsAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellation)
+    /// <summary>Tells the API document that an operation can refuse, and with what.</summary>
+    internal static readonly ProducesResponseTypeMetadata RefusalMetadata = new(StatusCodes.Status400BadRequest, typeof(Refusal), ["application/problem+json"]);
+
+    /// <summary>Every operation refuses in the same shape, with any status, so the document says that in place of Wolverine's own guesses.</summary>
+    private static Task DescribeRefusalsAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellation)
     {
-        operation.Responses ??= [];
+        var refusal = operation.Responses![StatusCodes.Status400BadRequest.ToString(CultureInfo.InvariantCulture)];
+        refusal.Description = "The platform refused. The status code and the body say why.";
         foreach (var status in operation.Responses.Keys.Where(status => !status.StartsWith('2')).ToArray()) operation.Responses.Remove(status);
-        var refusal = await context.GetOrCreateSchemaAsync(typeof(Refusal), cancellationToken: cancellation);
-        context.Document!.AddComponent(nameof(Refusal), refusal);
-        operation.Responses["default"] = new OpenApiResponse
-        {
-            Description = "The platform refused. The status code and the body say why.",
-            Content = new Dictionary<string, IOpenApiMediaType>
-            {
-                ["application/problem+json"] = new OpenApiMediaType { Schema = new OpenApiSchemaReference(nameof(Refusal), context.Document) },
-            },
-        };
+        operation.Responses["4XX"] = operation.Responses["5XX"] = refusal;
+        return Task.CompletedTask;
     }
 
     /// <summary>Answers a failed API request with a <see cref="Refusal"/>. It goes before authentication and routing.</summary>
@@ -82,7 +82,11 @@ public static class ApiSetup
 
     public static void MapApi(this WebApplication app)
     {
-        app.MapWolverineEndpoints(options => options.AddParameterHandlingStrategy<SignedInMemberParameter>());
+        app.MapWolverineEndpoints(options =>
+        {
+            options.AddParameterHandlingStrategy<SignedInMemberParameter>();
+            options.ConfigureEndpoints(chain => chain.Metadata.WithMetadata(RefusalMetadata));
+        });
         if (app.Services.GetRequiredService<DevelopmentSignInOption>().On) DevelopmentEndpoints.Map(app);
         SignInEndpoints.MapChallenge(app);
         if (app.Environment.IsDevelopment()) app.MapOpenApi(DocumentPath);

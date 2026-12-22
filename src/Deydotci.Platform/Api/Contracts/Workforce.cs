@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Deydotci.Contracts;
+namespace Deydotci.Platform.Api.Contracts;
 
 [JsonConverter(typeof(NamesOnly<DetailKind>))]
 public enum DetailKind { HomeAddress, BankAccount, NationalId }

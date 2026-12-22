@@ -9,13 +9,13 @@ namespace Deydotci.Web.Home;
 [Route("GET /")]
 public sealed partial record ShowHome
 {
-    public static async Task<IResult> Handle(ShowHome route, PlatformApi api, CancellationToken cancellation) => new HomePage(await api.Session(cancellation));
+    public static async Task<IResult> Handle(ShowHome route, IPlatformApi api, CancellationToken cancellation) => new HomePage(await api.GetSession(cancellation));
 }
 
 [Route("POST /sign-out")]
 public sealed partial record SignOut
 {
-    public static async Task<IResult> Handle(SignOut route, PlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(SignOut route, IPlatformApi api, CancellationToken cancellation)
     {
         await api.SignOut(cancellation);
         return Results.Redirect(new ShowHome().Url);
@@ -26,9 +26,9 @@ public sealed partial record SignOut
 [Route("POST /dev/sign-in")]
 public sealed partial record SignInForDevelopment
 {
-    public static async Task<IResult> Handle(SignInForDevelopment route, FormInput form, PlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(SignInForDevelopment route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
-        await api.SignInForDevelopment(new(form.Id("identity")), cancellation);
+        await api.SignInForDevelopment(new() { Account = form.Id("identity") }, cancellation);
         return Results.Redirect(new ShowHome().Url);
     }
 }
@@ -46,14 +46,14 @@ public sealed record HomePage(SessionView Session) : Page
 
     protected override Widget Scaffold() => Shell.Frame(Session.Account?.DisplayName, [
         Session.Account is null ? null : Organisations(),
-        Session.Account is not null || Session.Providers.Length == 0 ? null
+        Session.Account is not null || Session.Providers.Count == 0 ? null
             : Shell.Section("Sign in", [SignInLinks.For(Session.Providers, new ShowHome().Url)]),
         Session.Account is null && !Development ? null : Provision(),
-        Session.Account is null || Session.Providers.Length == 0 ? null : SignIns(),
-        Session.DevelopmentAccounts is not { Length: > 0 } accounts ? null : DevelopmentSignIn(accounts),
+        Session.Account is null || Session.Providers.Count == 0 ? null : SignIns(),
+        Session.DevelopmentAccounts is not { Count: > 0 } accounts ? null : DevelopmentSignIn(accounts),
     ]);
 
-    private Widget Organisations() => Shell.Section("Your organisations", Session.Organisations.Length == 0
+    private Widget Organisations() => Shell.Section("Your organisations", Session.Organisations.Count == 0
         ? [Text("You aren't a member of any organisation yet.", TextStyle.Muted)]
         : [.. Session.Organisations.Select(organisation => Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
             Expanded(Row(children: [Shell.Go(new ShowOrganisation(organisation.Organisation), organisation.Name).Class("list-link")])),
@@ -83,7 +83,7 @@ public sealed record HomePage(SessionView Session) : Page
         ], "Any linked provider opens this account. An organisation can choose which ones it accepts.");
     }
 
-    private static Widget DevelopmentSignIn(AccountView[] accounts) => Shell.Section("Development sign-in", [
+    private static Widget DevelopmentSignIn(IReadOnlyList<AccountView> accounts) => Shell.Section("Development sign-in", [
         .. accounts.Select(account => Forms.Post(new SignInForDevelopment(), $"Sign in as {account.DisplayName}", [
             Forms.Hidden("signin" + account.Id, "identity", account.Id),
             Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [

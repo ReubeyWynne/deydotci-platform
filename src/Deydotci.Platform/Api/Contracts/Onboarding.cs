@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Deydotci.Contracts;
+namespace Deydotci.Platform.Api.Contracts;
 
 /// <summary>Where a root organisation keeps its data: a tenant among many, or a database of its own.</summary>
 [JsonConverter(typeof(NamesOnly<StorageKind>))]

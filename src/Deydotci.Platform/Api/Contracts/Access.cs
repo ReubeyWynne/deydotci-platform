@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Deydotci.Contracts;
+namespace Deydotci.Platform.Api.Contracts;
 
 [JsonConverter(typeof(NamesOnly<GrantStatus>))]
 public enum GrantStatus { Active, Scheduled, Expired, Revoked }

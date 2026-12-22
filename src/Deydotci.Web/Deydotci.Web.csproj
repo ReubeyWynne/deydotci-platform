@@ -5,15 +5,16 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <!-- The contracts are all that the pages know about the platform. Don't reference Deydotci.Platform, Marten or Wolverine here. -->
-    <ProjectReference Include="../Deydotci.Contracts/Deydotci.Contracts.csproj" />
+    <!-- The pages know the platform only through the client that is generated from its OpenAPI document. Don't reference
+         Deydotci.Platform, Marten or Wolverine here. -->
+    <PackageReference Include="Refit.HttpClientFactory" Version="18.2.1" PrivateAssets="compile" />
     <!-- PrivateAssets keeps Hyper out of reach of the host's own code. -->
     <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" PrivateAssets="compile" />
     <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.3" PrivateAssets="compile" />
     <PackageReference Include="HyperWidgets.Generators" Version="0.1.0-preview.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="Deydotci.Contracts" />
+    <Using Include="Deydotci.Web.Client" />
     <Using Include="Hyper" />
     <Using Include="Hyper.UI" />
     <Using Include="Hyper.Widgets" Static="true" />

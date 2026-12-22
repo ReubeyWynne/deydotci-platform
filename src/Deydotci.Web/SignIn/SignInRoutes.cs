@@ -10,10 +10,10 @@ namespace Deydotci.Web.SignIn;
 [Route("GET /sign-in/{Provider}")]
 public sealed partial record StartSignIn(string Provider, string? ReturnTo = null, bool? Fresh = null, bool? Link = null)
 {
-    public static Task<IResult> Handle(StartSignIn route, PlatformApi api, CancellationToken cancellation) =>
+    public static Task<IResult> Handle(StartSignIn route, IPlatformApi api, CancellationToken cancellation) =>
         Start(route, api, cancellation).OrStepUp(new StartSignIn(route.Provider, Link: true).Url);
 
-    private static async Task<IResult> Start(StartSignIn route, PlatformApi api, CancellationToken cancellation)
+    private static async Task<IResult> Start(StartSignIn route, IPlatformApi api, CancellationToken cancellation)
     {
         await api.CheckSignIn(route.Provider, route.Link == true, cancellation);
         return Results.Redirect(new Challenge(route.Provider, route.ReturnTo, route.Fresh, route.Link).Url);
@@ -35,7 +35,7 @@ public sealed partial record SignInFailed
 [Route("GET /sign-in/complete")]
 public sealed partial record CompleteSignIn
 {
-    public static async Task<IResult> Handle(CompleteSignIn route, PlatformApi api, CancellationToken cancellation) =>
+    public static async Task<IResult> Handle(CompleteSignIn route, IPlatformApi api, CancellationToken cancellation) =>
         await api.CompleteSignIn(cancellation) switch
         {
             { Unknown: { } unknown } => new ConfirmSignInPage(unknown),
@@ -46,16 +46,16 @@ public sealed partial record CompleteSignIn
 [Route("POST /sign-in/register")]
 public sealed partial record CreateAccount
 {
-    public static async Task<IResult> Handle(CreateAccount route, FormInput form, PlatformApi api, CancellationToken cancellation) =>
-        Results.Redirect((await api.Register(new(form.Text("account"), form.Text("name")), cancellation)).ReturnTo!);
+    public static async Task<IResult> Handle(CreateAccount route, FormInput form, IPlatformApi api, CancellationToken cancellation) =>
+        Results.Redirect((await api.RegisterAccount(new() { Account = form.Text("account"), Name = form.Text("name") }, cancellation)).ReturnTo!);
 }
 
 [Route("POST /sign-in/link")]
 public sealed partial record LinkSignIn
 {
-    public static Task<IResult> Handle(LinkSignIn route, FormInput form, PlatformApi api, CancellationToken cancellation) =>
+    public static Task<IResult> Handle(LinkSignIn route, FormInput form, IPlatformApi api, CancellationToken cancellation) =>
         Link(form, api, cancellation).OrStepUp(new StartSignIn(form.Id("provider"), Link: true).Url);
 
-    private static async Task<IResult> Link(FormInput form, PlatformApi api, CancellationToken cancellation) =>
-        Results.Redirect((await api.Link(new(form.Text("account"), form.Text("identity")), cancellation)).ReturnTo!);
+    private static async Task<IResult> Link(FormInput form, IPlatformApi api, CancellationToken cancellation) =>
+        Results.Redirect((await api.LinkAccount(new() { Account = form.Text("account"), Identity = form.Text("identity") }, cancellation)).ReturnTo!);
 }

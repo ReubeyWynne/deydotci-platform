@@ -8,7 +8,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "InvitationSecret/Command/Deydotci.Contracts.InvitationSecret",
+          "id": "InvitationSecret/Command/Deydotci.Platform.Api.Contracts.InvitationSecret",
           "title": "InvitationSecret",
           "type": "COMMAND",
           "slice": "InvitationSecret",
@@ -23,7 +23,7 @@
           ],
           "apiEndpoint": "POST /api/invitations/accept",
           "dependencies": [],
-          "linkedId": "InvitationSecret/Command/Deydotci.Contracts.InvitationSecret",
+          "linkedId": "InvitationSecret/Command/Deydotci.Platform.Api.Contracts.InvitationSecret",
           "elementCopy": false
         }
       ],
@@ -45,7 +45,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/joins/{join}/ReadModel/Deydotci.Contracts.JoinView",
+          "id": "GET /api/joins/{join}/ReadModel/Deydotci.Platform.Api.Contracts.JoinView",
           "title": "JoinView",
           "type": "READMODEL",
           "slice": "GET /api/joins/{join}",
@@ -88,7 +88,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/joins/{join}/ReadModel/Deydotci.Contracts.JoinView",
+          "linkedId": "GET /api/joins/{join}/ReadModel/Deydotci.Platform.Api.Contracts.JoinView",
           "elementCopy": false
         }
       ],
@@ -123,7 +123,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/orgs/{org}/ReadModel/Deydotci.Contracts.OrganisationView",
+          "id": "GET /api/orgs/{org}/ReadModel/Deydotci.Platform.Api.Contracts.OrganisationView",
           "title": "OrganisationView",
           "type": "READMODEL",
           "slice": "GET /api/orgs/{org}",
@@ -170,7 +170,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/orgs/{org}/ReadModel/Deydotci.Contracts.OrganisationView",
+          "linkedId": "GET /api/orgs/{org}/ReadModel/Deydotci.Platform.Api.Contracts.OrganisationView",
           "elementCopy": false
         }
       ],
@@ -190,7 +190,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/orgs/{org}/disclosures/ReadModel/Deydotci.Contracts.DisclosuresView",
+          "id": "GET /api/orgs/{org}/disclosures/ReadModel/Deydotci.Platform.Api.Contracts.DisclosuresView",
           "title": "DisclosuresView",
           "type": "READMODEL",
           "slice": "GET /api/orgs/{org}/disclosures",
@@ -221,7 +221,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/orgs/{org}/disclosures/ReadModel/Deydotci.Contracts.DisclosuresView",
+          "linkedId": "GET /api/orgs/{org}/disclosures/ReadModel/Deydotci.Platform.Api.Contracts.DisclosuresView",
           "elementCopy": false
         }
       ],
@@ -239,7 +239,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "InviteMember/Command/Deydotci.Contracts.InviteMember",
+          "id": "InviteMember/Command/Deydotci.Platform.Api.Contracts.InviteMember",
           "title": "InviteMember",
           "type": "COMMAND",
           "slice": "InviteMember",
@@ -254,7 +254,7 @@
           ],
           "apiEndpoint": "POST /api/orgs/{org}/invitations",
           "dependencies": [],
-          "linkedId": "InviteMember/Command/Deydotci.Contracts.InviteMember",
+          "linkedId": "InviteMember/Command/Deydotci.Platform.Api.Contracts.InviteMember",
           "elementCopy": false
         }
       ],
@@ -276,7 +276,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/orgs/{org}/members/ReadModel/Deydotci.Contracts.MembersView",
+          "id": "GET /api/orgs/{org}/members/ReadModel/Deydotci.Platform.Api.Contracts.MembersView",
           "title": "MembersView",
           "type": "READMODEL",
           "slice": "GET /api/orgs/{org}/members",
@@ -344,7 +344,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/orgs/{org}/members/ReadModel/Deydotci.Contracts.MembersView",
+          "linkedId": "GET /api/orgs/{org}/members/ReadModel/Deydotci.Platform.Api.Contracts.MembersView",
           "elementCopy": false
         }
       ],
@@ -377,7 +377,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "GrantRole/Command/Deydotci.Contracts.GrantRole",
+          "id": "GrantRole/Command/Deydotci.Platform.Api.Contracts.GrantRole",
           "title": "GrantRole",
           "type": "COMMAND",
           "slice": "GrantRole",
@@ -427,7 +427,7 @@
           ],
           "apiEndpoint": "POST /api/orgs/{org}/members/{membership}/grants",
           "dependencies": [],
-          "linkedId": "GrantRole/Command/Deydotci.Contracts.GrantRole",
+          "linkedId": "GrantRole/Command/Deydotci.Platform.Api.Contracts.GrantRole",
           "elementCopy": false
         }
       ],
@@ -462,7 +462,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+          "id": "SetSignInPolicy/Command/Deydotci.Platform.Api.Contracts.SetSignInPolicy",
           "title": "SetSignInPolicy",
           "type": "COMMAND",
           "slice": "SetSignInPolicy",
@@ -498,7 +498,7 @@
               "elementType": "READMODEL"
             }
           ],
-          "linkedId": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+          "linkedId": "SetSignInPolicy/Command/Deydotci.Platform.Api.Contracts.SetSignInPolicy",
           "elementCopy": false
         }
       ],
@@ -535,7 +535,7 @@
           "aggregate": "OrganisationChart",
           "dependencies": [
             {
-              "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+              "id": "SetSignInPolicy/Command/Deydotci.Platform.Api.Contracts.SetSignInPolicy",
               "type": "INBOUND",
               "title": "SetSignInPolicy",
               "elementType": "COMMAND"
@@ -630,7 +630,7 @@
           ],
           "dependencies": [
             {
-              "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+              "id": "SetSignInPolicy/Command/Deydotci.Platform.Api.Contracts.SetSignInPolicy",
               "type": "OUTBOUND",
               "title": "SetSignInPolicy",
               "elementType": "COMMAND"
@@ -656,7 +656,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+          "id": "AddUnit/Command/Deydotci.Platform.Api.Contracts.AddUnit",
           "title": "AddUnit",
           "type": "COMMAND",
           "slice": "AddUnit",
@@ -692,7 +692,7 @@
               "elementType": "READMODEL"
             }
           ],
-          "linkedId": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+          "linkedId": "AddUnit/Command/Deydotci.Platform.Api.Contracts.AddUnit",
           "elementCopy": false
         }
       ],
@@ -738,7 +738,7 @@
           "aggregate": "OrganisationChart",
           "dependencies": [
             {
-              "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+              "id": "AddUnit/Command/Deydotci.Platform.Api.Contracts.AddUnit",
               "type": "INBOUND",
               "title": "AddUnit",
               "elementType": "COMMAND"
@@ -833,7 +833,7 @@
           ],
           "dependencies": [
             {
-              "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+              "id": "AddUnit/Command/Deydotci.Platform.Api.Contracts.AddUnit",
               "type": "OUTBOUND",
               "title": "AddUnit",
               "elementType": "COMMAND"
@@ -861,7 +861,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/orgs/{org}/workers/ReadModel/Deydotci.Contracts.WorkersView",
+          "id": "GET /api/orgs/{org}/workers/ReadModel/Deydotci.Platform.Api.Contracts.WorkersView",
           "title": "WorkersView",
           "type": "READMODEL",
           "slice": "GET /api/orgs/{org}/workers",
@@ -900,7 +900,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/orgs/{org}/workers/ReadModel/Deydotci.Contracts.WorkersView",
+          "linkedId": "GET /api/orgs/{org}/workers/ReadModel/Deydotci.Platform.Api.Contracts.WorkersView",
           "elementCopy": false
         }
       ],
@@ -918,7 +918,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+          "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
           "title": "RegisterWorker",
           "type": "COMMAND",
           "slice": "RegisterWorker",
@@ -966,7 +966,7 @@
               "elementType": "READMODEL"
             }
           ],
-          "linkedId": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+          "linkedId": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
           "elementCopy": false
         }
       ],
@@ -1038,7 +1038,7 @@
           ],
           "dependencies": [
             {
-              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
               "type": "OUTBOUND",
               "title": "RegisterWorker",
               "elementType": "COMMAND"
@@ -1125,7 +1125,7 @@
           ],
           "dependencies": [
             {
-              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
               "type": "OUTBOUND",
               "title": "RegisterWorker",
               "elementType": "COMMAND"
@@ -1187,7 +1187,7 @@
           ],
           "dependencies": [
             {
-              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
               "type": "OUTBOUND",
               "title": "RegisterWorker",
               "elementType": "COMMAND"
@@ -1239,7 +1239,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/orgs/{org}/workers/{worker}/ReadModel/Deydotci.Contracts.WorkerDetailView",
+          "id": "GET /api/orgs/{org}/workers/{worker}/ReadModel/Deydotci.Platform.Api.Contracts.WorkerDetailView",
           "title": "WorkerDetailView",
           "type": "READMODEL",
           "slice": "GET /api/orgs/{org}/workers/{worker}",
@@ -1299,7 +1299,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/orgs/{org}/workers/{worker}/ReadModel/Deydotci.Contracts.WorkerDetailView",
+          "linkedId": "GET /api/orgs/{org}/workers/{worker}/ReadModel/Deydotci.Platform.Api.Contracts.WorkerDetailView",
           "elementCopy": false
         }
       ],
@@ -1317,7 +1317,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "RecordDetail/Command/Deydotci.Contracts.RecordDetail",
+          "id": "RecordDetail/Command/Deydotci.Platform.Api.Contracts.RecordDetail",
           "title": "RecordDetail",
           "type": "COMMAND",
           "slice": "RecordDetail",
@@ -1332,7 +1332,7 @@
           ],
           "apiEndpoint": "PUT /api/orgs/{org}/workers/{worker}/details/{kind}",
           "dependencies": [],
-          "linkedId": "RecordDetail/Command/Deydotci.Contracts.RecordDetail",
+          "linkedId": "RecordDetail/Command/Deydotci.Platform.Api.Contracts.RecordDetail",
           "elementCopy": false
         }
       ],
@@ -1352,7 +1352,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "DiscloseDetail/Command/Deydotci.Contracts.DiscloseDetail",
+          "id": "DiscloseDetail/Command/Deydotci.Platform.Api.Contracts.DiscloseDetail",
           "title": "DiscloseDetail",
           "type": "COMMAND",
           "slice": "DiscloseDetail",
@@ -1376,7 +1376,7 @@
           ],
           "apiEndpoint": "POST /api/orgs/{org}/workers/{worker}/disclosures",
           "dependencies": [],
-          "linkedId": "DiscloseDetail/Command/Deydotci.Contracts.DiscloseDetail",
+          "linkedId": "DiscloseDetail/Command/Deydotci.Platform.Api.Contracts.DiscloseDetail",
           "elementCopy": false
         }
       ],
@@ -1396,7 +1396,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "ProvisionRoot/Command/Deydotci.Contracts.ProvisionRoot",
+          "id": "ProvisionRoot/Command/Deydotci.Platform.Api.Contracts.ProvisionRoot",
           "title": "ProvisionRoot",
           "type": "COMMAND",
           "slice": "ProvisionRoot",
@@ -1433,7 +1433,7 @@
           ],
           "apiEndpoint": "POST /api/provisioning",
           "dependencies": [],
-          "linkedId": "ProvisionRoot/Command/Deydotci.Contracts.ProvisionRoot",
+          "linkedId": "ProvisionRoot/Command/Deydotci.Platform.Api.Contracts.ProvisionRoot",
           "elementCopy": false
         }
       ],
@@ -1455,7 +1455,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/provisioning/{request}/ReadModel/Deydotci.Contracts.ProvisioningView",
+          "id": "GET /api/provisioning/{request}/ReadModel/Deydotci.Platform.Api.Contracts.ProvisioningView",
           "title": "ProvisioningView",
           "type": "READMODEL",
           "slice": "GET /api/provisioning/{request}",
@@ -1506,7 +1506,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/provisioning/{request}/ReadModel/Deydotci.Contracts.ProvisioningView",
+          "linkedId": "GET /api/provisioning/{request}/ReadModel/Deydotci.Platform.Api.Contracts.ProvisioningView",
           "elementCopy": false
         }
       ],
@@ -1556,7 +1556,7 @@
       "events": [],
       "readmodels": [
         {
-          "id": "GET /api/session/ReadModel/Deydotci.Contracts.SessionView",
+          "id": "GET /api/session/ReadModel/Deydotci.Platform.Api.Contracts.SessionView",
           "title": "SessionView",
           "type": "READMODEL",
           "slice": "GET /api/session",
@@ -1595,7 +1595,7 @@
             }
           ],
           "dependencies": [],
-          "linkedId": "GET /api/session/ReadModel/Deydotci.Contracts.SessionView",
+          "linkedId": "GET /api/session/ReadModel/Deydotci.Platform.Api.Contracts.SessionView",
           "elementCopy": false
         }
       ],
@@ -1628,7 +1628,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "LinkAccount/Command/Deydotci.Contracts.LinkAccount",
+          "id": "LinkAccount/Command/Deydotci.Platform.Api.Contracts.LinkAccount",
           "title": "LinkAccount",
           "type": "COMMAND",
           "slice": "LinkAccount",
@@ -1650,7 +1650,7 @@
           ],
           "apiEndpoint": "POST /api/sign-in/link",
           "dependencies": [],
-          "linkedId": "LinkAccount/Command/Deydotci.Contracts.LinkAccount",
+          "linkedId": "LinkAccount/Command/Deydotci.Platform.Api.Contracts.LinkAccount",
           "elementCopy": false
         }
       ],
@@ -1670,7 +1670,7 @@
       "sliceType": "STATE_CHANGE",
       "commands": [
         {
-          "id": "RegisterAccount/Command/Deydotci.Contracts.RegisterAccount",
+          "id": "RegisterAccount/Command/Deydotci.Platform.Api.Contracts.RegisterAccount",
           "title": "RegisterAccount",
           "type": "COMMAND",
           "slice": "RegisterAccount",
@@ -1692,7 +1692,7 @@
           ],
           "apiEndpoint": "POST /api/sign-in/register",
           "dependencies": [],
-          "linkedId": "RegisterAccount/Command/Deydotci.Contracts.RegisterAccount",
+          "linkedId": "RegisterAccount/Command/Deydotci.Platform.Api.Contracts.RegisterAccount",
           "elementCopy": false
         }
       ],
@@ -1952,7 +1952,7 @@
               "elementType": "EVENT"
             },
             {
-              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
               "type": "OUTBOUND",
               "title": "RegisterWorker",
               "elementType": "COMMAND"
@@ -2418,19 +2418,19 @@
               "elementType": "EVENT"
             },
             {
-              "id": "SetSignInPolicy/Command/Deydotci.Contracts.SetSignInPolicy",
+              "id": "SetSignInPolicy/Command/Deydotci.Platform.Api.Contracts.SetSignInPolicy",
               "type": "OUTBOUND",
               "title": "SetSignInPolicy",
               "elementType": "COMMAND"
             },
             {
-              "id": "AddUnit/Command/Deydotci.Contracts.AddUnit",
+              "id": "AddUnit/Command/Deydotci.Platform.Api.Contracts.AddUnit",
               "type": "OUTBOUND",
               "title": "AddUnit",
               "elementType": "COMMAND"
             },
             {
-              "id": "RegisterWorker/Command/Deydotci.Contracts.RegisterWorker",
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
               "type": "OUTBOUND",
               "title": "RegisterWorker",
               "elementType": "COMMAND"

@@ -40,5 +40,7 @@ jobs:
           name: browser-tests
           path: TestResults/browser
           if-no-files-found: ignore
+      - name: Check that the pages' client matches the OpenAPI document
+        run: scripts/api-client.sh --check
       - name: Check that the committed Event Model matches the host
         run: scripts/event-model.sh --check

@@ -6,7 +6,7 @@ namespace Deydotci.Web.Joining;
 [Route("POST /organisations")]
 public sealed partial record ProvisionOrganisation
 {
-    public static async Task<IResult> Handle(ProvisionOrganisation route, FormInput form, PlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(ProvisionOrganisation route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var storage = form.Text("storage") switch
         {
@@ -14,7 +14,7 @@ public sealed partial record ProvisionOrganisation
             "dedicated" => StorageKind.Dedicated,
             _ => throw new RefusedException("Choose shared or dedicated storage."),
         };
-        var accepted = await api.Provision(new(form.Text("request"), form.Text("name"), form.Text("founder"), storage), cancellation);
+        var accepted = await api.StartProvisioning(new() { Request = form.Text("request"), Name = form.Text("name"), Founder = form.Text("founder"), Storage = storage }, cancellation);
         return Results.Redirect(new ShowProvisioning(accepted.Id).Url);
     }
 }
@@ -23,9 +23,9 @@ public sealed partial record ProvisionOrganisation
 [Route("GET /provisioning/{Request}")]
 public sealed partial record ShowProvisioning(string Request)
 {
-    public static async Task<IResult> Handle(ShowProvisioning route, HttpContext http, PlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(ShowProvisioning route, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
-        var view = await api.Provisioning(route.Request, cancellation);
+        var view = await api.GetProvisioning(route.Request, cancellation);
         return ProgressPage.For(http, view.Progress, view.Reason, view.Organisation,
             ($"Setting up {view.Name}", $"Setting up {view.Name} has paused", view.Storage == StorageKind.Dedicated
                 ? "Creating its own database and the founding administrator's access. This page opens it when it's ready."
@@ -37,7 +37,7 @@ public sealed partial record ShowProvisioning(string Request)
 [Route("POST /provisioning/{Request}/retry")]
 public sealed partial record RetryProvisioning(string Request)
 {
-    public static async Task<IResult> Handle(RetryProvisioning route, PlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(RetryProvisioning route, IPlatformApi api, CancellationToken cancellation)
     {
         await api.RetryProvisioning(route.Request, cancellation);
         return Results.Redirect(new ShowProvisioning(route.Request).Url);

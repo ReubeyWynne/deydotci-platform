@@ -5,8 +5,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 | Project | What it holds |
 |---|---|
 | `src/Deydotci.Platform` | The host: the business modules, the Wolverine.HTTP API under `/api`, the session and the redirects to sign-in providers |
-| `src/Deydotci.Contracts` | The requests and answers of the API, as plain types |
-| `src/Deydotci.Web` | The Hyper pages. They reach the platform only through the API, and they reference only the contracts |
+| `src/Deydotci.Web` | The Hyper pages. They reach the platform only through a client that is generated from the API's OpenAPI document |
 | `src/Deydotci.AppHost` | The Aspire setup for local development, and the browser tests |
 
 - [The board for the first slice](docs/event-model/delegate-access.md)
@@ -74,7 +73,7 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Protection/ValueProtector.test.cs` | Encryption against a real OpenBao: moved or changed values, a restart, an outage and the platform's limited rights |
 | `Api/BrowserCookies.test.cs` | The session's way from the browser through a page to the API and back, and requests from another site |
 | `Api/ApiDocument.test.cs`, `Api/Views.test.cs` | The committed OpenAPI document matches the API, and the contracts name the same choices as the domain |
-| `Modules.test.cs` | Module boundaries, and that the pages and the host's own code never reach each other's libraries |
+| `Modules.test.cs` | Module boundaries, and that the pages never reference the host, nor the host's code Hyper |
 | `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, and step-up before a detail is revealed |
 
 The integration checks start disposable PostgreSQL, Keycloak and OpenBao containers through Testcontainers, so Docker must be running.
@@ -90,11 +89,14 @@ dotnet inlay test --project Deydotci.Platform   # everything else
 
 The pages call the API over HTTP, even though one host serves both for now. The host finds its own address. Set `Api__Address` when that address doesn't work from inside the host. If you restrict `AllowedHosts`, keep `localhost` in the list, because the pages' requests arrive under that name.
 
-A development host describes the API at `/api/openapi.json`. When you change an endpoint or a contract, write the new document and commit it:
+A development host describes the API at `/api/openapi.json`. The endpoints and the types in `Api/Contracts` are the only source. When you change one, write the document and the client again, and commit both:
 
 ```sh
-UPDATE_API_DOCUMENT=1 dotnet inlay test --check ApiDocumentTests.TheCommittedDocumentDescribesTheApi
+scripts/api-client.sh          # writes docs/api/openapi.json and src/Deydotci.Web/Client/PlatformApi.g.cs
+scripts/api-client.sh --check  # fails when the client differs from the document
 ```
+
+[Refitter](https://github.com/christianhelle/refitter) generates the client, and `platform.refitter` beside it holds the settings. A page that uses something that the API no longer offers then fails to compile. The host still compiles against the old client until then, so make the change in the API first.
 
 ## Event Model
 

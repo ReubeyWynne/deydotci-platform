@@ -1,5 +1,5 @@
-using Deydotci.Contracts;
 using Deydotci.Platform.Access;
+using Deydotci.Platform.Api.Contracts;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Shared;
 using Wolverine;
@@ -9,7 +9,7 @@ namespace Deydotci.Platform.Api;
 
 public static class OrganisationEndpoints
 {
-    [WolverineGet("/api/orgs/{org}"), RequireMember]
+    [WolverineGet("/api/orgs/{org}", OperationId = "GetOrganisation"), RequireMember]
     public static OrganisationView Get(SignedInMember member, IdentityProviders providers, TimeProvider clock)
     {
         var now = clock.GetUtcNow();
@@ -21,12 +21,12 @@ public static class OrganisationEndpoints
                 : null);
     }
 
-    [WolverinePost("/api/orgs/{org}/units"), RequirePermission(Permissions.OrganisationManage)]
+    [WolverinePost("/api/orgs/{org}/units", OperationId = "AddUnit"), RequirePermission(Permissions.OrganisationManage)]
     public static Task AddUnit(AddUnit body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new Onboarding.AddUnit(member.Organisation, member.Id, OrganisationUnitId.New(),
             ParseId.Of<OrganisationUnitId>(body.Parent), body.Name), cancellation);
 
-    [WolverinePut("/api/orgs/{org}/sign-in-policy"), RequirePermission(Permissions.OrganisationManage)]
+    [WolverinePut("/api/orgs/{org}/sign-in-policy", OperationId = "SetSignInPolicy"), RequirePermission(Permissions.OrganisationManage)]
     public static Task SetSignInPolicy(SetSignInPolicy body, SignedInMember member, HttpContext http, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new Onboarding.SetSignInPolicy(member.Organisation, member.Id, body.Providers, body.MaxAgeMinutes,
             SessionCookie.AuthenticationsOf(http.User)), cancellation);

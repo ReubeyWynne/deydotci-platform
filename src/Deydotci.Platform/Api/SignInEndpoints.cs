@@ -1,4 +1,4 @@
-using Deydotci.Contracts;
+using Deydotci.Platform.Api.Contracts;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
@@ -30,7 +30,7 @@ public static class SignInEndpoints
         }).ExcludeFromDescription();
 
     /// <summary>Checks that a sign-in through this provider can start. A link needs a session with a recent sign-in.</summary>
-    [WolverineGet("/api/sign-in/{provider}"), EmptyResponse]
+    [WolverineGet("/api/sign-in/{provider}", OperationId = "CheckSignIn"), EmptyResponse]
     public static async Task Check(string provider, bool? link, HttpContext http, MemberLookup members, IdentityProviders providers, TimeProvider clock,
         CancellationToken cancellation)
     {
@@ -41,7 +41,7 @@ public static class SignInEndpoints
     }
 
     /// <summary>Reads the provider's answer, which the browser brought back in a cookie.</summary>
-    [WolverinePost("/api/sign-in/complete")]
+    [WolverinePost("/api/sign-in/complete", OperationId = "CompleteSignIn")]
     public static async Task<SignInAnswer> Complete(HttpContext http, MemberLookup members, IControlPlaneStore store, IdentityProviders providers, TimeProvider clock,
         CancellationToken cancellation)
     {
@@ -59,7 +59,7 @@ public static class SignInEndpoints
         return await OpenAsync(http, binding.Identity, pending);
     }
 
-    [WolverinePost("/api/sign-in/register")]
+    [WolverinePost("/api/sign-in/register", OperationId = "RegisterAccount")]
     public static async Task<SignInAnswer> Register(RegisterAccount body, HttpContext http, IControlPlaneStore store, IMessageBus bus, TimeProvider clock,
         CancellationToken cancellation)
     {
@@ -75,7 +75,7 @@ public static class SignInEndpoints
         return await OpenAsync(http, identity, pending);
     }
 
-    [WolverinePost("/api/sign-in/link")]
+    [WolverinePost("/api/sign-in/link", OperationId = "LinkAccount")]
     public static async Task<SignInAnswer> Link(LinkAccount body, HttpContext http, MemberLookup members, IdentityProviders providers, IMessageBus bus, TimeProvider clock,
         CancellationToken cancellation)
     {

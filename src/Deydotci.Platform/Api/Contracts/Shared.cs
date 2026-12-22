@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Deydotci.Contracts;
+namespace Deydotci.Platform.Api.Contracts;
 
 /// <summary>Where a page of a list sits in the whole list.</summary>
 public sealed record Paging(int Page, int PageCount, long Total);

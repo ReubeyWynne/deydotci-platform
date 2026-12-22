@@ -1,0 +1,21 @@
+{
+  "openApiPath": "../../../docs/api/openapi.json",
+  "namespace": "Deydotci.Web.Client",
+  "outputFolder": ".",
+  "outputFilename": "PlatformApi.g.cs",
+  "naming": { "useOpenApiTitle": false, "interfaceName": "PlatformApi" },
+  "operationNameGenerator": "SingleClientFromOperationId",
+  "useCancellationTokens": true,
+  "generateJsonSerializerContext": true,
+  "generateStatusCodeComments": false,
+  "generateDefaultAdditionalProperties": false,
+  "codeGeneratorSettings": {
+    "generateNullableReferenceTypes": true,
+    "generateOptionalPropertiesAsNullable": true,
+    "generateDataAnnotations": false,
+    "arrayType": "System.Collections.Generic.IReadOnlyList",
+    "arrayInstanceType": "System.Collections.Generic.List",
+    "arrayBaseType": "System.Collections.Generic.List",
+    "dateType": "System.DateOnly"
+  }
+}

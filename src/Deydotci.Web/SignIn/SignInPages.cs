@@ -12,7 +12,7 @@ internal static class SignInLinks
 
     public static Widget ToLink(IEnumerable<ProviderView> providers) => List(providers, "Link", provider => new(provider.Key, Link: true));
 
-    public static Widget ToStepUp(SignInNeeded needed, string returnTo) => needed.Providers.Length == 0
+    public static Widget ToStepUp(SignInNeeded needed, string returnTo) => needed.Providers.Count == 0
         ? Text("None of the providers that are linked to your account can do this.", TextStyle.Muted)
         : For(needed, returnTo, "Sign in again with");
 

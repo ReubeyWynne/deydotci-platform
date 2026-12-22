@@ -17,13 +17,13 @@ public sealed record WorkersPage(WorkersView View) : Page
                 Expanded(Text($"Records you can read: {View.Paging.Total}").Class("total")),
                 Shell.Go(new ExportWorkers(Org), "Export CSV"),
             ]),
-            View.Rows.Length == 0 ? null : DataList(View.Rows, [
+            View.Rows.Count == 0 ? null : DataList(View.Rows, [
                 new("Name", worker => Shell.Go(new ShowWorker(Org, worker.Id), worker.Name)) { Width = ColumnWidth.Flex() },
                 new("Unit", worker => Text(worker.UnitName)) { Width = ColumnWidth.Flex() },
             ], worker => worker.Id),
             Shell.Pages(View.Paging, page => new ListWorkers(Org, page)),
         ], "Placeholder records. They prove that lists, totals and exports apply your scope."),
-        View.WritableUnits.Length == 0 ? null : Shell.Section("Register a worker", [
+        View.WritableUnits.Count == 0 ? null : Shell.Section("Register a worker", [
             Forms.Post(new RegisterWorker(Org), "Register a worker", [
                 Forms.Units("worker", "Unit", "unit", View.WritableUnits),
                 Forms.Input("worker", "Name", "name"),
@@ -69,7 +69,7 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
 
     private Widget? Reveal()
     {
-        if (View.Held.Length == 0) return null;
+        if (View.Held.Count == 0) return null;
         if (!View.CanDisclose) return Text("You don't have permission to reveal these details.", TextStyle.Muted);
         if (View.StepUp is { } needed)
             return Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
@@ -106,7 +106,7 @@ public sealed record DisclosureAuditPage(DisclosuresView View) : Page
     protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Audit, [
         Shell.Section("Disclosure audit", [
             Text($"Attempts that you can see: {View.Paging.Total}").Class("total"),
-            View.Rows.Length == 0 ? null : DataList(View.Rows, [
+            View.Rows.Count == 0 ? null : DataList(View.Rows, [
                 new("Time (UTC)", row => Tabular(row.At.UtcDateTime.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture))),
                 new("Member", row => Text(row.Member)),
                 new("Worker", row => Text(row.Worker)),

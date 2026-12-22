@@ -11,11 +11,11 @@ public sealed record MembersPage(MembersView View) : Page
 
     protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Members, [
         Shell.Section("Members and grants", [
-            View.Rows.Length == 0 ? Text("No other members within your scope.", TextStyle.Muted) : null,
+            View.Rows.Count == 0 ? Text("No other members within your scope.", TextStyle.Muted) : null,
             .. View.Rows.Select(Member),
             Shell.Pages(View.Paging, page => new ListMembers(Org, page)),
         ], "You see the members and grants within your own scope. Grants add up: a member sees a unit when any active grant covers it."),
-        View.Rows.Length == 0 ? null : Grant(),
+        View.Rows.Count == 0 ? null : Grant(),
         View.CanInvite ? Shell.Section("Invite a member", [
             Forms.Post(new Invite(Org), "Invite a member", [Forms.Input("invite", "Name of the person to invite", "name"), Forms.Submit("Create invitation")]),
         ]) : null,
@@ -37,7 +37,7 @@ public sealed record MembersPage(MembersView View) : Page
                 SubmitButton("End membership", ButtonVariant.Ghost),
             ]),
         ]),
-        .. member.Grants.Length == 0
+        .. member.Grants.Count == 0
             ? [Text("No grants", TextStyle.Muted)]
             : member.Grants.Select(grant => Shell.Grant(grant, grant.Revocable ? Revoke(member, grant) : null)),
         Rule(),

@@ -4,6 +4,7 @@ using Hyper.Generated;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Refit;
 
 namespace Deydotci.Web;
 
@@ -13,6 +14,9 @@ namespace Deydotci.Web;
 /// </summary>
 public static class WebSetup
 {
+    /// <summary>The name of the pages' HTTP client, for a host that changes how it connects.</summary>
+    public const string ApiClientName = "platform-api";
+
     /// <param name="services">The host's services.</param>
     /// <param name="apiAddress">Finds the API's address when the first page needs it.</param>
     /// <param name="verifyTemplates">Compares each compiled template with a normal rendering. It is for development.</param>
@@ -26,7 +30,8 @@ public static class WebSetup
         });
         services.AddHttpContextAccessor();
         services.AddTransient<BrowserCookies>();
-        services.AddHttpClient<PlatformApi>((provider, client) => client.BaseAddress = apiAddress(provider))
+        services.AddRefitGeneratedClient<IPlatformApi>(PlatformApiSerializerContext.Default, _ => new() { ExceptionFactory = RefusedException.FromAsync }, ApiClientName)
+            .ConfigureHttpClient((provider, client) => client.BaseAddress = apiAddress(provider))
             .AddHttpMessageHandler<BrowserCookies>()
             // The browser's cookies are the only ones. A shared cookie store would mix people's sessions.
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, UseProxy = false });

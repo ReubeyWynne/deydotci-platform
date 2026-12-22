@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Deydotci.Contracts;
+using Deydotci.Platform.Api.Contracts;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
@@ -18,7 +18,7 @@ public static class SessionEndpoints
     /// With the development sign-in on, a visitor who isn't signed in also gets a random cookie, so that a provisioning
     /// request can be bound to them before they have an identity.
     /// </summary>
-    [WolverineGet("/api/session")]
+    [WolverineGet("/api/session", OperationId = "GetSession")]
     public static async Task<SessionView> Get(HttpContext http, MemberLookup members, IdentityProviders providers, DevelopmentSignInOption development,
         IControlPlaneStore store, CancellationToken cancellation)
     {
@@ -39,7 +39,7 @@ public static class SessionEndpoints
             [.. providers.All.Select(p => p.ToView(linked.Contains(p.Key)))], identities);
     }
 
-    [WolverineDelete("/api/session")]
+    [WolverineDelete("/api/session", OperationId = "SignOut")]
     public static async Task Delete(HttpContext http)
     {
         await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -70,10 +70,11 @@ public static class DevelopmentEndpoints
             await using var session = store.QuerySession();
             if (await session.LoadAsync<IdentityAccount>(id.Value, http.RequestAborted) is null) throw Refusals.NotFound();
             await SignInAsync(http, id, clock);
-        }).ExcludeFromDescription();
+            return TypedResults.NoContent();
+        }).WithName("SignInForDevelopment").WithMetadata(ApiSetup.RefusalMetadata);
 
         // Creates an identity that only this sign-in can open. Real members join through an invitation.
-        app.MapPost("/api/development/orgs/{org}/members", [Access.RequirePermission(Access.Permissions.AccessDelegate)] async (AddDevelopmentMember body, HttpContext http, Onboarding.Joins joins) =>
+        app.MapPost("/api/development/orgs/{org}/members", [Access.RequirePermission(Access.Permissions.AccessDelegate)] async (string org, AddDevelopmentMember body, HttpContext http, Onboarding.Joins joins) =>
         {
             var member = SignedInMember.Of(http);
             // The request carries both IDs, so that a retry after a lost response finishes the same membership.
@@ -83,7 +84,8 @@ public static class DevelopmentEndpoints
             var outcome = await joins.OutcomeAsync(join.Id, http.RequestAborted);
             if (outcome.Status != Onboarding.JoinStatus.Completed)
                 throw new InvalidCommandException(outcome.Failure ?? "The member hasn't joined yet. Submit the same form again.");
-        }).ExcludeFromDescription();
+            return TypedResults.NoContent();
+        }).WithName("AddMemberForDevelopment").WithMetadata(ApiSetup.RefusalMetadata);
     }
 
     internal static Task SignInAsync(HttpContext http, IdentityId identity, TimeProvider clock) =>

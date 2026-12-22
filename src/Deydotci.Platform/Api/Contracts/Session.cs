@@ -1,4 +1,4 @@
-namespace Deydotci.Contracts;
+namespace Deydotci.Platform.Api.Contracts;
 
 // Every ID in these contracts is opaque text. A client passes it back as it came. Only the API reads it.
 

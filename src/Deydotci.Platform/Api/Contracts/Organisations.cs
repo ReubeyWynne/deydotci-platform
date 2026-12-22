@@ -1,4 +1,4 @@
-namespace Deydotci.Contracts;
+namespace Deydotci.Platform.Api.Contracts;
 
 /// <summary>
 /// The organisation as every page of it shows it: its name, who is looking, and which areas they can open. The API

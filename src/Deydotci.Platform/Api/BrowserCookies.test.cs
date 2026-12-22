@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Shared;
-using Deydotci.Web.Client;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
