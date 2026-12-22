@@ -113,17 +113,17 @@ public sealed class Browser(HttpClient client, System.Net.CookieContainer cookie
 /// Every test provisions its root through the saga, so the class names the provisioning path.
 /// </summary>
 [Verifies(typeof(Web.Endpoints), nameof(Web.Endpoints.MapPlatform))]
-[Verifies(typeof(Web.MemberLookup))]
-[Verifies(typeof(Web.RequirePermissionAuthorization))]
-[Verifies(typeof(Web.HomePage))]
-[Verifies(typeof(Web.OrganisationPage))]
-[Verifies(typeof(Onboarding.ProvisioningSaga))]
-[Verifies(typeof(Onboarding.ProvisioningStepHandler))]
-[Verifies(typeof(Onboarding.ProvisionOrganisationHandler))]
-[Verifies(typeof(Identity.JoinOrganisationHandler))]
-[Verifies(typeof(ConfirmMembershipHandler))]
+[Verifies(typeof(Web.MemberLookup), nameof(Web.MemberLookup.FindAsync)), Verifies(typeof(Web.MemberLookup), nameof(Web.MemberLookup.AccountAsync)), Verifies(typeof(Web.MemberLookup), nameof(Web.MemberLookup.MembershipsAsync))]
+[Verifies(typeof(Web.RequirePermissionAuthorization), "HandleRequirementAsync")]
+[Verifies(typeof(Web.HomePage), "Scaffold")]
+[Verifies(typeof(Web.OrganisationPage), "Scaffold")]
+[Verifies(typeof(Onboarding.ProvisioningSaga), nameof(Onboarding.ProvisioningSaga.Start)), Verifies(typeof(Onboarding.ProvisioningSaga), nameof(Onboarding.ProvisioningSaga.Handle))]
+[Verifies(typeof(Onboarding.ProvisioningStepHandler), nameof(Onboarding.ProvisioningStepHandler.Handle))]
+[Verifies(typeof(Onboarding.ProvisionOrganisationHandler), nameof(Onboarding.ProvisionOrganisationHandler.Handle))]
+[Verifies(typeof(Identity.JoinOrganisationHandler), nameof(Identity.JoinOrganisationHandler.Handle))]
+[Verifies(typeof(ConfirmMembershipHandler), nameof(ConfirmMembershipHandler.Handle))]
 [Verifies(typeof(Tenancy.TenantDatabases))]
-[Verifies(typeof(Tenancy.PlacementStartup))]
+[Verifies(typeof(Tenancy.PlacementStartup), nameof(Tenancy.PlacementStartup.StartAsync))]
 public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 {
     private static string OptionValue(IHtmlDocument page, string label, string select, string text) =>
@@ -144,7 +144,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(expected, response.StatusCode);
     }
 
-    [Fact, Verifies(typeof(Onboarding.AddUnitHandler)), Verifies(typeof(Workforce.RegisterWorkerHandler)), Verifies(typeof(GrantAccessHandler)), Verifies(typeof(RevokeAccessHandler)), Verifies(typeof(Workforce.ExportWorkersHandler)), Verifies(typeof(Workforce.GetWorkerHandler)), Verifies(typeof(Web.GetOrganisationOverviewHandler)), Verifies(typeof(Web.WorkerPageView))]
+    [Fact, Verifies(typeof(Onboarding.AddUnitHandler), nameof(Onboarding.AddUnitHandler.Handle)), Verifies(typeof(Workforce.RegisterWorkerHandler), nameof(Workforce.RegisterWorkerHandler.Handle)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(RevokeAccessHandler), nameof(RevokeAccessHandler.Handle)), Verifies(typeof(Workforce.ExportWorkersHandler), nameof(Workforce.ExportWorkersHandler.Handle)), Verifies(typeof(Workforce.GetWorkerHandler), nameof(Workforce.GetWorkerHandler.Handle)), Verifies(typeof(Web.GetOrganisationOverviewHandler), nameof(Web.GetOrganisationOverviewHandler.Handle)), Verifies(typeof(Web.WorkerPageView), "Scaffold")]
     public async Task FoundingAdministratorDelegatesNorthAndRevokesIt()
     {
         using var founder = app.NewBrowser();
@@ -240,7 +240,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal("Records you can read: 0", page.QuerySelector(".total")!.TextContent.Trim());
     }
 
-    [Fact, Verifies(typeof(Tenancy.TenantDatabases), nameof(Tenancy.TenantDatabases.PrepareAsync)), Verifies(typeof(Workforce.RegisterWorkerHandler))]
+    [Fact, Verifies(typeof(Tenancy.TenantDatabases), nameof(Tenancy.TenantDatabases.PrepareAsync)), Verifies(typeof(Workforce.RegisterWorkerHandler), nameof(Workforce.RegisterWorkerHandler.Handle))]
     public async Task DedicatedAndSharedRootsKeepTheirDataApart()
     {
         using var founder = app.NewBrowser();
@@ -273,7 +273,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
             $"select count(*) from public.mt_doc_workforcerecord where tenant_id = '{dedicatedId:N}'"));
     }
 
-    [Fact, Verifies(typeof(ReadMemberDirectory)), Verifies(typeof(GrantAccessHandler)), Verifies(typeof(Web.GetOrganisationOverviewHandler))]
+    [Fact, Verifies(typeof(ReadMemberDirectory), nameof(ReadMemberDirectory.Fetch)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(Web.GetOrganisationOverviewHandler), nameof(Web.GetOrganisationOverviewHandler.Handle))]
     public async Task NorthAdministratorSeesOnlyMembersAndGrantsWithinNorth()
     {
         using var founder = app.NewBrowser();
@@ -391,7 +391,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(["First Root", "Second Root", "Third Root"], names);
     }
 
-    [Fact, Verifies(typeof(Identity.ReserveMembershipHandler)), Verifies(typeof(AddMemberHandler)), Verifies(typeof(Delegation), nameof(Delegation.AddMember))]
+    [Fact, Verifies(typeof(Identity.ReserveMembershipHandler), nameof(Identity.ReserveMembershipHandler.Handle)), Verifies(typeof(AddMemberHandler), nameof(AddMemberHandler.Handle)), Verifies(typeof(Delegation), nameof(Delegation.AddMember))]
     public async Task ConflictingJoinOfOneIdentityLeavesNoOrphanedMember()
     {
         var cancel = TestContext.Current.CancellationToken;
@@ -423,7 +423,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(["Kit", "Lee"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()).Order());
     }
 
-    [Fact, Verifies(typeof(Shared.DisplayName), nameof(Shared.DisplayName.Validate)), Verifies(typeof(Identity.ReserveMembershipHandler)), Verifies(typeof(AddMemberHandler))]
+    [Fact, Verifies(typeof(Shared.DisplayName), nameof(Shared.DisplayName.Validate)), Verifies(typeof(Identity.ReserveMembershipHandler), nameof(Identity.ReserveMembershipHandler.Handle)), Verifies(typeof(AddMemberHandler), nameof(AddMemberHandler.Handle))]
     public async Task RejectedMemberNameReservesNothing()
     {
         var cancel = TestContext.Current.CancellationToken;
@@ -453,7 +453,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(["Noor"], (await founder.Page(orgPath)).QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
     }
 
-    [Fact, Verifies(typeof(Workforce.ListWorkersHandler)), Verifies(typeof(Workforce.ReadWorkerPage)), Verifies(typeof(Web.GetOrganisationOverviewHandler))]
+    [Fact, Verifies(typeof(Workforce.ListWorkersHandler), nameof(Workforce.ListWorkersHandler.Handle)), Verifies(typeof(Workforce.ReadWorkerPage), nameof(Workforce.ReadWorkerPage.Fetch)), Verifies(typeof(Web.GetOrganisationOverviewHandler), nameof(Web.GetOrganisationOverviewHandler.Handle))]
     public async Task WorkerListAndOverviewShareTheSamePage()
     {
         using var scope = app.Services.CreateScope();
@@ -500,7 +500,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.All(list1.Rows.Concat(list2.Rows), row => Assert.Equal(north, row.Unit));
     }
 
-    [Fact, Verifies(typeof(Workforce.RegisterWorkerHandler)), Verifies(typeof(GrantAccessHandler))]
+    [Fact, Verifies(typeof(Workforce.RegisterWorkerHandler), nameof(Workforce.RegisterWorkerHandler.Handle)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle))]
     public async Task InternalCommandMeetsTheSamePolicy()
     {
         using var founder = app.NewBrowser();
@@ -525,7 +525,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
                 AccessScope.Subtree(chart.Root.Id)), TestContext.Current.CancellationToken));
     }
 
-    [Fact, Verifies(typeof(GrantAccessHandler)), Verifies(typeof(Delegation), nameof(Delegation.CoverUntil))]
+    [Fact, Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(Delegation), nameof(Delegation.CoverUntil))]
     public async Task GrantFormDatesAndScheduledAuthorityMeetTheRules()
     {
         var cancel = TestContext.Current.CancellationToken;
@@ -581,7 +581,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(events, await EventCount(orgPath, "Ray"));
     }
 
-    [Fact, Verifies(typeof(ReadMemberDirectory))]
+    [Fact, Verifies(typeof(ReadMemberDirectory), nameof(ReadMemberDirectory.Fetch))]
     public async Task MemberQueryInPostgresMatchesTheDirectoryRule()
     {
         var cancel = TestContext.Current.CancellationToken;

@@ -72,7 +72,7 @@ public sealed class StopAt(ProvisioningStage stage) : ProvisioningProbe
     }
 }
 
-[Verifies(typeof(ProvisioningSaga)), Verifies(typeof(ProvisioningStepHandler)), Verifies(typeof(ProvisioningProgress))]
+[Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Start)), Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Handle)), Verifies(typeof(ProvisioningStepHandler), nameof(ProvisioningStepHandler.Handle)), Verifies(typeof(ProvisioningProgress))]
 [Verifies(typeof(Web.Endpoints), nameof(Web.Endpoints.MapPlatform)), Verifies(typeof(Tenancy.TenantDatabases))]
 public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixture<RecoveryDatabase>
 {
@@ -136,7 +136,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
     [Theory]
     [InlineData(Tenancy.StorageChoice.Shared, false)]
     [InlineData(Tenancy.StorageChoice.Dedicated, true)]
-    [Verifies(typeof(ProvisioningReconciler)), Verifies(typeof(Web.MessagePage))]
+    [Verifies(typeof(ProvisioningReconciler), nameof(ProvisioningReconciler.ReconcileAsync)), Verifies(typeof(Web.MessagePage), "Scaffold")]
     public async Task ExhaustedRetriesStallTheRequestUntilItResumes(Tenancy.StorageChoice storage, bool byReconciler)
     {
         var cancel = TestContext.Current.CancellationToken;
