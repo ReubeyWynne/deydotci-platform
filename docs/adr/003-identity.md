@@ -16,4 +16,6 @@ On organisation switch, validate the destination membership, permitted provider,
 
 The host federates with each provider itself for now, and issues only its own session cookie. [ADR 010](010-broker.md) compares that with OpenIddict and an operated broker. Account for signing key rotation, revocation, provider migration and recovery.
 
+A sensitive action needs a sign-in from the last ten minutes, which the provider's `auth_time` proves. Linking another provider needs the same.
+
 `SignInTests` uses two Keycloak realms. It verifies that equal emails never auto-link, that a linked identity can switch after satisfying destination policy, and that revoking one membership leaves the other usable.

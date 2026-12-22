@@ -32,7 +32,7 @@ namespace Deydotci.Platform.Web;
 /// The host without the development sign-in, against PostgreSQL and a Keycloak server with two realms. The realms are
 /// the ones that local development uses.
 /// </summary>
-public sealed class SignInFixture : WebApplicationFactory<Program>, IAsyncLifetime
+public class SignInFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
@@ -51,7 +51,7 @@ public sealed class SignInFixture : WebApplicationFactory<Program>, IAsyncLifeti
 
     private string Provider => $"http://localhost:{keycloak.GetMappedPublicPort(8080)}";
 
-    public async ValueTask InitializeAsync() => await Task.WhenAll(postgres.StartAsync(Cancel), keycloak.StartAsync(Cancel));
+    public virtual async ValueTask InitializeAsync() => await Task.WhenAll(postgres.StartAsync(Cancel), keycloak.StartAsync(Cancel));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -82,6 +82,22 @@ public sealed class SignInFixture : WebApplicationFactory<Program>, IAsyncLifeti
         using var created = await admin.SendAsync(request, Cancel);
         created.EnsureSuccessStatusCode();
         return username;
+    }
+
+    /// <summary>
+    /// Makes every sign-in of a person's session older, as if they had left the browser open. It rewrites the platform's
+    /// own cookie with the host's keys.
+    /// </summary>
+    public void Age(Person person, TimeSpan age)
+    {
+        const string scheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
+        var format = Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>()
+            .Get(scheme).TicketDataFormat;
+        var ticket = format.Unprotect(person.Site.Cookie("deydotci"))!;
+        var identity = SessionCookie.IdentityOf(ticket.Principal)!.Value;
+        var aged = SessionCookie.AuthenticationsOf(ticket.Principal).Aggregate(new System.Security.Claims.ClaimsPrincipal(),
+            (principal, sign) => SessionCookie.Principal(principal, identity, sign with { At = sign.At - age }));
+        person.Site.SetCookie("deydotci", format.Protect(new(aged, ticket.Properties, scheme)));
     }
 
     public Person NewPerson() => new(Browser.For(this));

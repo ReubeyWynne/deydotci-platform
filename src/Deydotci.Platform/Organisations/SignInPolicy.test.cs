@@ -38,6 +38,25 @@ public class SignInPolicyTests
     }
 
     [Fact]
+    [Verifies(typeof(StepUp), nameof(StepUp.Find))]
+    public void StepUpTakesTheLatestRecentSignInThatThePolicyAccepts()
+    {
+        SessionAuthentication[] session = [Sign("harbour", 1), Sign("meridian", 5)];
+        Assert.Equal(session[0], SignInPolicy.Open.FindStepUp(session, Now));
+        Assert.Equal(session[1], SignInPolicy.Create(["meridian"], null, Known).FindStepUp(session, Now));
+    }
+
+    [Theory]
+    [Verifies(typeof(StepUp), nameof(StepUp.Find))]
+    [InlineData("harbour", 10, true)]
+    [InlineData("harbour", 11, false)]
+    [InlineData("harbour", null, false)]
+    [InlineData("harbour", -1, false)]
+    [InlineData(SessionAuthentication.Development, 1, false)]
+    public void StepUpNeedsATimeThatAProviderStatedAndThatIsRecent(string provider, int? minutesAgo, bool met) =>
+        Assert.Equal(met, SignInPolicy.Open.FindStepUp([Sign(provider, minutesAgo)], Now) is not null);
+
+    [Fact]
     public void AnUnknownProviderOrAnImpossibleAgeIsRejected()
     {
         Assert.Throws<InvalidCommandException>(() => SignInPolicy.Create(["harbour", "typo"], null, Known));

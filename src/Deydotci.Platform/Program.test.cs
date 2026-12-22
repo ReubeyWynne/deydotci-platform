@@ -78,6 +78,8 @@ public sealed class Browser(HttpClient client, System.Net.CookieContainer cookie
 
     public string Cookie(string name) => cookies.GetCookies(client.BaseAddress!)[name]?.Value ?? "";
 
+    public void SetCookie(string name, string value) => cookies.GetCookies(client.BaseAddress!)[name]!.Value = value;
+
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     public async Task<IHtmlDocument> Page(string path)

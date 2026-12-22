@@ -9,7 +9,7 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 ## Choices made
 
 - **One host for now.** `Deydotci.Platform` is one ASP.NET Core host. It serves Hyper pages, runs Wolverine handlers and stores everything in Marten on PostgreSQL. The plan's separate Hyper BFF and Wolverine.HTTP API come later.
-- **Modules are namespaces with tested boundaries.** `Tenancy` and `Organisations` depend on no other module. `Identity` uses only the control plane's store from `Tenancy`. `Access` reads the chart, and never identities or placements. `Workforce` uses `Access`. `Onboarding` composes `Tenancy`, `Identity` and `Access`. Only `Web` composes everything. `Modules.test.cs` fails when a type crosses these lines.
+- **Modules are namespaces with tested boundaries.** `Tenancy`, `Organisations` and `Protection` depend on no other module. `Identity` uses only the control plane's store from `Tenancy`. `Access` reads the chart, and never identities or placements. `Workforce` uses `Access` and `Protection`. `Onboarding` composes `Tenancy`, `Identity` and `Access`. Only `Web` composes everything. `Modules.test.cs` fails when a type crosses these lines.
 - **Hybrid tenancy through Marten's sharded pool.** Each root organisation is a Marten tenant whose ID is its `RootOrganisationId` and never changes. At provisioning, the founder chooses shared storage, a conjoined tenant in `{prefix}shared`, or dedicated storage, a database of its own. The control plane assigns the tenant explicitly, so no tenant reaches a database by hashing.
 - **A control plane with its own store.** `IControlPlaneStore` is a second Marten store in the `control` schema. It holds identities, identity links, provisioning requests and placements. A handler writes to one store only, so provisioning is a Wolverine saga in the control plane, keyed by the request ID. Its steps travel on durable local queues: prepare storage, commit founding access, link the founder, confirm the membership. Each step is safe to repeat, and a host that stops part of the way through leaves its step stored for the next host. The saga activates a root only after every confirmation for that root and founder, and only a reply about the awaited step moves it. The saga is revisioned, so racing replies can't both move it. A step that runs out of retries is dead-lettered, and the saga hears about it through Wolverine's typed `Fault<T>` replies. The request then shows a stalled status, and the founder's retry resumes it with the same IDs.
 - **Wolverine stores its envelopes in the main database.** Sharded tenancy has no default database, so `IntegrateWithWolverine` names the control plane's connection string as Wolverine's main database.
@@ -33,12 +33,24 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - **Each organisation owns its sign-in policy.** `SignInPolicyChanged` is an event on the chart's stream, so it has a history and the same permission check as other changes. A policy names the accepted providers and a maximum age. `MemberLookup.FindAsync` checks it on every request. An administrator can't save a policy that their own session doesn't meet.
 - **People join through invitations.** An `Invitation` holds a hash of its secret, lasts seven days and works for one identity. The page shows the link to the inviter, because the platform sends no email yet. The inviter is the actor of the join, so the tenant rejects an invitation from a former administrator and the progress page says why.
 - **Revoking a membership ends its grants.** `MembershipRevoked` marks every grant as revoked, so every check denies the member at once. It needs authority over the whole organisation. A durable message then ends the control plane's link. A person can join again with a new membership.
+- **Confidential details have a document of their own.** `ConfidentialDetails` is mutable and keyed by the worker's ID, so no event, list or export holds a value. Pages mask every value and show only which kinds are recorded. Each kind is revealed alone, through a command.
+- **Revealing a detail needs its own permission and a recent sign-in.** `workforce.disclose` belongs to Administrator and to the new Confidential reader role. `workforce.audit` belongs to Administrator. Existing administrators receive both, because a grant names a role and not its permissions.
+- **Step-up means that a provider authenticated the person in the last ten minutes.** The provider's `auth_time` proves it, and only a provider that the organisation accepts counts. The development sign-in never counts. The window is the same for every organisation.
+- **Linking a provider needs step-up too.** A linked account can meet every later step-up, so an old session can't add one.
+- **Every attempt on an existing worker is audited.** `DisclosureRecord` holds the actor, worker, unit, purpose, kind of detail, outcome, grant and sign-in. A refusal is returned rather than thrown, because an exception would roll its record back. Wolverine commits the record before it returns a value. The purpose comes from a closed list, because free text could carry the value.
+- **A confidential value travels as `Sensitive`.** Its text form is a mask and JSON refuses it, so it can't reach a log line, a durable queue or a dead letter.
+- **Every confidential value is encrypted before it reaches PostgreSQL.** Each value has its own AES-256 key, and OpenBao holds one master key for each organisation. A value opens only for its own organisation, worker and kind of detail. The platform decrypts after the access decision allows it. [ADR 011](adr/011-encryption.md) explains the choice.
+- **An OpenBao outage stops confidential details and nothing else.** Recording or revealing one answers HTTP 503, and the platform recovers without a restart. [The runbook](operations/openbao.md) covers restarts, backups and recovery.
 - **Development sign-in is for tests.** It is on only when `Auth:DevelopmentSignIn` is true. Local development uses two Keycloak realms instead. The "Add a member" form, which creates an identity without a sign-in, exists only with it.
 
 ## Deferred
 
 - The broker choice, which [ADR 010](adr/010-broker.md) proposes.
-- Step-up, and assurance levels in a sign-in policy.
+- Assurance levels in a sign-in policy, such as a required second factor, and a step-up window for each organisation.
+- How OpenBao unlocks in production, which depends on the host. Requiring post-quantum key exchange to PostgreSQL and OpenBao also waits for the host.
+- Retention, export and erasure of personal data. Names are still plain text in membership events, which can't be changed.
+- Auditing changes to confidential details. Only attempts to reveal one are audited. A request that the endpoint refuses, because the member can't read any worker or the session doesn't meet the sign-in policy, isn't audited either.
+- Retention rules for the audit, and database rights that stop the application from changing it.
 - Unlinking a provider, and merging two identities that one person created by mistake.
 - Registering a provider without a restart. Removing a provider that an organisation's policy requires locks that organisation until an operator changes the policy.
 - Signing out at the provider. Signing out of the platform leaves the provider's own session open.
@@ -50,7 +62,6 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - Wolverine 7.2 doesn't put the saga ID on a message that a saga's `Start` returns, so its `Fault<T>` can't find the saga. `ProvisioningSaga.Start` sets the ID on its first step through `DeliveryOptions`.
 - Wolverine 7.2 declares an ancillary store's session factory twice when a saga class carries `[MartenStore]` and has both `Handle` and `NotFound` for one message. `ProvisioningSaga` puts the attribute on each handler method instead.
 - Customer-defined roles, exclusions and the explanation endpoint.
-- Sensitive values, masking and redacted audit records.
 - Aspire, OpenAPI with a generated Native AOT client, and browser tests against the published host. `SignInTests` follows real OIDC redirects over HTTP, without a browser.
 - Hiding unit names outside a member's scope. The chart shows every unit's name, but no records or counts outside the scope.
 - Round-tripping the board through `critterstack import-event-model`. Milestone 0 exports the model from the host instead.

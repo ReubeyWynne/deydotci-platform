@@ -43,6 +43,7 @@ A transient failure is retried. When the retries run out, the join shows as stal
 | Nobody has used this provider account before | Sign in | Create nothing. Offer to create an account, and explain how to link an existing one. | `SignInTests` |
 | Ada has accounts with the same email address at two providers | Sign in through each | Never link them automatically. | `SignInTests` |
 | Ada is signed in through the first provider | Sign in at the second and confirm the link | Both sign-ins open the same identity. | `SignInTests` |
+| Ada's session is older than ten minutes | Link a provider, through the link or a direct form post | Refuse it, and offer a sign-in through a provider that she has already linked. | `SignInPolicyTests`, `ProviderBindingTests`, `WorkerDisclosureTests` |
 | A provider account already belongs to another identity | Try to link it | Reject the link and change nothing. | `SignInTests`, `ProviderBindingTests` |
 | Acme accepts only the second provider | Open Acme after signing in through the first | Refuse every page and command of Acme, and offer the second provider. Other organisations stay open. | `SignInTests` |
 | The same session | Sign in through the second provider | Open Acme. The session keeps both sign-ins, so switching back needs no new one. | `SignInTests` |
@@ -64,7 +65,7 @@ A transient failure is retried. When the retries run out, the join shows as stal
 ## Rules that the examples rely on
 
 1. The issuer and the subject identify a provider account. The platform doesn't request, store or compare email addresses.
-2. A link needs both proofs in one browser: a signed-in session, and a completed sign-in at the other provider. The person then confirms it with a form post.
+2. A link needs both proofs in one browser: a signed-in session whose own sign-in is at most ten minutes old, and a completed sign-in at the other provider. The person then confirms it with a form post. An older session signs in again first. Otherwise anyone at an unlocked browser could link their own account and use it to pass [step-up](disclose-details.md).
 3. The session cookie holds the identity ID and, for each provider used, the provider's key and the time of the sign-in. It holds no permissions and no personal data.
 4. The policy is checked on every request to an organisation, from the organisation's own stream. A cookie can't outlive a policy change.
 5. An invitation is a random secret. The control plane stores only its hash. The secret is shown once to the inviter.

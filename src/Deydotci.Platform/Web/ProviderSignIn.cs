@@ -59,7 +59,7 @@ public static partial class ProviderSignIn
         foreach (var (key, provider) in settings)
         {
             // The last four are the platform's own paths under /sign-in.
-            if (!KeyPattern().IsMatch(key) || key is SessionCookie.DevelopmentProvider or "complete" or "failed" or "link" or "register")
+            if (!KeyPattern().IsMatch(key) || key is SessionAuthentication.Development or "complete" or "failed" or "link" or "register")
                 throw new InvalidOperationException($"'{key}' can't be a provider key. Use lower-case letters, digits and hyphens, and avoid the platform's own words.");
             if (provider is { Name: "" } or { Authority: "" } or { ClientId: "" })
                 throw new InvalidOperationException($"The provider '{key}' needs a Name, an Authority and a ClientId.");

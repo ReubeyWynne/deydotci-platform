@@ -109,21 +109,30 @@ eventmodeling
     %% GetOrganisationOverview (Command)
     rf 42 cmd GetOrganisationOverview
 
+    %% DiscloseWorkerDetail (Command)
+    rf 43 cmd DiscloseWorkerDetail
+
     %% ExportWorkers (Command)
-    rf 43 cmd ExportWorkers
+    rf 44 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 44 cmd GetWorker
+    rf 45 cmd GetWorker
+
+    %% ListDisclosures (Command)
+    rf 46 cmd ListDisclosures
 
     %% ListWorkers (Command)
-    rf 45 cmd ListWorkers
+    rf 47 cmd ListWorkers
+
+    %% RecordWorkerDetail (Command)
+    rf 48 cmd RecordWorkerDetail
 
     %% RegisterWorker (Command)
-    rf 46 cmd RegisterWorker
+    rf 49 cmd RegisterWorker
 
     %% OrganisationChart (View)
-    rf 47 rmo OrganisationChart ->> 19 ->> 29 ->> 38
+    rf 50 rmo OrganisationChart ->> 19 ->> 29 ->> 38
 
     %% MemberAccess (View)
-    rf 48 evt MemberAccess.MembershipLinked
-    rf 49 rmo MemberAccess ->> 02 ->> 06 ->> 08 ->> 10 ->> 30 ->> 31 ->> 48
+    rf 51 evt MemberAccess.MembershipLinked
+    rf 52 rmo MemberAccess ->> 02 ->> 06 ->> 08 ->> 10 ->> 30 ->> 31 ->> 51

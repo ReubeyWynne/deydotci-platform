@@ -16,6 +16,7 @@ Start with the [milestone 0 implementation](../decisions.md) and [delegated acce
 | [008](008-web.md) | Proposed | Publish Hyper independently through an OpenAPI client |
 | [009](009-workforce.md) | Proposed | Separate employment history, personal data and attendance |
 | [010](010-broker.md) | Proposed | Federate in the host until a second host needs tokens |
+| [011](011-encryption.md) | Accepted | Encrypt confidential details with keys held in OpenBao |
 
 When a decision changes, link its replacement from the old record. Update the implementation summary as capabilities ship.
 

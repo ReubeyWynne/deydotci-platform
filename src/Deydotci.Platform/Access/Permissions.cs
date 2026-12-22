@@ -12,6 +12,8 @@ public static class Permissions
     public const string AccessDelegate = "access.delegate";
     public const string WorkforceRead = "workforce.read";
     public const string WorkforceWrite = "workforce.write";
+    public const string WorkforceDisclose = "workforce.disclose";
+    public const string WorkforceAudit = "workforce.audit";
 }
 
 /// <summary>
@@ -29,7 +31,14 @@ public readonly record struct PermissionKey
     public static readonly PermissionKey WorkforceRead = new(Permissions.WorkforceRead);
     public static readonly PermissionKey WorkforceWrite = new(Permissions.WorkforceWrite);
 
-    public static readonly PermissionKey[] Known = [OrganisationManage, AccessDelegate, WorkforceRead, WorkforceWrite];
+    /// <summary>Reveal a worker's confidential details, after a recent sign-in. <see cref="WorkforceRead"/> shows only that they exist.</summary>
+    public static readonly PermissionKey WorkforceDisclose = new(Permissions.WorkforceDisclose);
+
+    /// <summary>Read who revealed confidential details, or tried to.</summary>
+    public static readonly PermissionKey WorkforceAudit = new(Permissions.WorkforceAudit);
+
+    public static readonly PermissionKey[] Known =
+        [OrganisationManage, AccessDelegate, WorkforceRead, WorkforceWrite, WorkforceDisclose, WorkforceAudit];
 
     public static bool TryParse(string? value, out PermissionKey key)
     {
@@ -51,7 +60,8 @@ public record Role(RoleId Id, string Name, PermissionKey[] Permissions)
 public static class RoleCatalogue
 {
     public static readonly Role Administrator = new(new("administrator"), "Administrator",
-        [PermissionKey.OrganisationManage, PermissionKey.AccessDelegate, PermissionKey.WorkforceRead, PermissionKey.WorkforceWrite]);
+        [PermissionKey.OrganisationManage, PermissionKey.AccessDelegate, PermissionKey.WorkforceRead, PermissionKey.WorkforceWrite,
+            PermissionKey.WorkforceDisclose, PermissionKey.WorkforceAudit]);
 
     public static readonly Role WorkforceEditor = new(new("workforce-editor"), "Workforce editor",
         [PermissionKey.WorkforceRead, PermissionKey.WorkforceWrite]);
@@ -59,7 +69,10 @@ public static class RoleCatalogue
     public static readonly Role WorkforceReader = new(new("workforce-reader"), "Workforce reader",
         [PermissionKey.WorkforceRead]);
 
-    public static readonly Role[] All = [Administrator, WorkforceEditor, WorkforceReader];
+    public static readonly Role ConfidentialReader = new(new("confidential-reader"), "Confidential reader",
+        [PermissionKey.WorkforceRead, PermissionKey.WorkforceDisclose]);
+
+    public static readonly Role[] All = [Administrator, WorkforceEditor, WorkforceReader, ConfidentialReader];
 
     public static Role? Find(RoleId id) => Array.Find(All, role => role.Id == id);
 

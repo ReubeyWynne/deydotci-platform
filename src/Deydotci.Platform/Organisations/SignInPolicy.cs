@@ -39,4 +39,12 @@ public record SignInPolicy(string[] Providers, int? MaxAgeMinutes)
             ? "This organisation doesn't accept the way you signed in."
             : "This organisation needs a more recent sign-in.");
     }
+
+    /// <summary>The recent sign-in that lets the session take a sensitive action here. Only an accepted provider counts.</summary>
+    public SessionAuthentication? FindStepUp(IEnumerable<SessionAuthentication> session, DateTimeOffset now) =>
+        StepUp.Find(session.Where(sign => Providers.Length == 0 || Providers.Contains(sign.Provider)), now);
+
+    /// <summary>What a session needs before it can take a sensitive action here.</summary>
+    public SignInRequirement StepUpRequirement() =>
+        new(Providers, StepUp.Window, $"This needs a sign-in from the last {StepUp.Window.TotalMinutes:0} minutes.");
 }

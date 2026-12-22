@@ -19,6 +19,19 @@ public class ProviderBindingTests
         Assert.Throws<InvalidCommandException>(() => ProviderBinding.Decide(binding, Account, IdentityId.New(), DateTimeOffset.UnixEpoch));
     }
 
+    [Theory]
+    [InlineData("harbour", 1, true)]
+    [InlineData("harbour", 11, false)]
+    [InlineData("harbour", null, false)]
+    [InlineData(SessionAuthentication.Development, 1, false)]
+    public void ALinkNeedsARecentSignInOfTheIdentityItself(string provider, int? minutesAgo, bool allowed)
+    {
+        var (ada, now) = (IdentityId.New(), DateTimeOffset.UnixEpoch.AddDays(1));
+        SessionAuthentication[] session = [new(provider, minutesAgo is { } minutes ? now.AddMinutes(-minutes) : null)];
+        if (allowed) Assert.Equal(ada, ProviderBinding.DecideLink(null, Account, ada, session, now)!.Identity);
+        else Assert.Throws<AccessDeniedException>(() => ProviderBinding.DecideLink(null, Account, ada, session, now));
+    }
+
     [Fact]
     public void TheIssuerAndTheSubjectMakeTheKey()
     {

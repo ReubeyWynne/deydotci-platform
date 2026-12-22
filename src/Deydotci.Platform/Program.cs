@@ -2,6 +2,7 @@ using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
+using Deydotci.Platform.Protection;
 using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
 using Deydotci.Platform.Web;
@@ -21,6 +22,7 @@ using Wolverine.Marten;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddKeyService(builder.Configuration, builder.Environment);
 builder.Services.AddHyper(options =>
 {
     options.AddStylesheet("/platform.css");
@@ -54,6 +56,8 @@ builder.Services.AddMarten(options =>
     options.Schema.For<MemberAccess>().MultiTenanted();
     options.Schema.For<MembershipDecision>().MultiTenanted();
     options.Schema.For<WorkforceRecord>().MultiTenanted().Index(record => record.UnitId);
+    options.Schema.For<ConfidentialDetails>().MultiTenanted().UseOptimisticConcurrency(true);
+    options.Schema.For<DisclosureRecord>().MultiTenanted().Index(record => record.UnitId);
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();
 
 // The control plane: global identities, placements and provisioning requests, outside every tenant.
@@ -116,6 +120,8 @@ app.MapPlatform();
 // A first argument such as `event-model` or `db-apply` runs a JasperFx command instead of the server.
 if (args.Length > 0 && !args[0].StartsWith('-'))
     return await app.RunJasperFxCommands(args);
+// A host without complete settings for the key service stops here, before it can accept a value that it can't protect.
+_ = app.Services.GetRequiredService<IKeyService>();
 await app.RunAsync();
 return 0;
 
