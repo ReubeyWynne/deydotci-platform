@@ -10,6 +10,7 @@ namespace Deydotci.Platform.Workforce;
 
 /// <summary>The decisions about employments, checked without a database session.</summary>
 [Verifies(typeof(Employments)), Verifies(typeof(WorkerContext)), Verifies(typeof(EmploymentHistory)), Verifies(typeof(Employment)), Verifies(typeof(WorkerRecord))]
+[Verifies(typeof(ContractTerms)), Verifies(typeof(Employee))]
 public class EmploymentTests
 {
     private static readonly DateOnly First = new(2026, 1, 5);
@@ -190,6 +191,79 @@ public class EmploymentTests
         Assert.Equal(hidden.Message, Assert.Throws<AccessDeniedException>(() => Employments.End(command, Context(north, nell))).Message);
     }
 
+    private AgreeContract Terms((WorkerRecord Record, EmploymentHistory History) worker, DateOnly first, DateOnly? last = null, ContractKind? kind = null, decimal hours = 37.5m, MemberAccess? actor = null) =>
+        new(sample.Organisation, (actor ?? admin).Membership, worker.Record.Worker, worker.History.Employments[0].Id, ContractId.New(),
+            kind ?? (last is null ? ContractKind.Permanent : ContractKind.FixedTerm), hours, first, last);
+
+    private (WorkerRecord, EmploymentHistory) Agree((WorkerRecord Record, EmploymentHistory History) worker, AgreeContract command) =>
+        After(worker, ContractTerms.Agree(command, Context(admin, worker)));
+
+    private static DayPeriod[] ContractDays(EmploymentHistory history) => [.. history.Employments[0].DatedContracts().Select(dated => dated.Days)];
+
+    [Fact]
+    public void AContractLastsUntilTheNextItsOwnLastDayOrTheEndOfTheEmployment()
+    {
+        var nell = Register(sample.North);
+        nell = Agree(nell, Terms(nell, First, Today));
+        nell = Agree(nell, Terms(nell, Today.AddDays(5), Today.AddDays(50)));
+        nell = Agree(nell, Terms(nell, Today.AddDays(20)));
+        // The first runs out and leaves a gap. The second is replaced before its last day.
+        Assert.Equal([new(First, Today), new(Today.AddDays(5), Today.AddDays(19)), new(Today.AddDays(20))], ContractDays(nell.Item2));
+
+        nell = End(nell, Today.AddDays(10));
+        Assert.Equal([new(First, Today), new(Today.AddDays(5), Today.AddDays(10))], ContractDays(nell.Item2));
+        // A corrected end gives the second its own last day back. The third never happens.
+        Assert.Equal(new DayPeriod(Today.AddDays(5), Today.AddDays(50)), ContractDays(End(nell, Today.AddDays(90)).Item2)[^1]);
+    }
+
+    [Fact]
+    public void AContractNeedsSensibleTermsAndDaysWithinTheEmployment()
+    {
+        var nell = Register(sample.North);
+        nell = Agree(nell, Terms(nell, First));
+        nell = End(nell, Today.AddDays(10));
+        foreach (var invalid in new[]
+        {
+            Terms(nell, First), Terms(nell, First.AddDays(-1)), Terms(nell, Today.AddDays(11)), Terms(nell, Today, Today.AddDays(-1)),
+            Terms(nell, Today, kind: ContractKind.FixedTerm), Terms(nell, Today, Today, ContractKind.Permanent), Terms(nell, Today, kind: (ContractKind)9),
+            Terms(nell, Today, hours: 0), Terms(nell, Today, hours: -1), Terms(nell, Today, hours: 168.5m), Terms(nell, Today, hours: 37.125m),
+        })
+            Assert.Throws<InvalidCommandException>(() => Agree(nell, invalid));
+
+        var casual = Terms(nell, Today, kind: ContractKind.Casual, hours: 0);
+        nell = Agree(nell, casual);
+        Assert.Empty(ContractTerms.Agree(casual, Context(admin, nell)));
+        Assert.Throws<InvalidCommandException>(() => Agree(nell, casual with { WeeklyHours = 8 }));
+    }
+
+    [Fact]
+    public void ContractsAndNumbersNeedAuthorityOverAnEmploymentWithThatEmployer()
+    {
+        var (north, south) = (Editor(sample.North), Editor(sample.South));
+        var nell = Start(Register(sample.North), sample.OtherEmployer, sample.South, First);
+        Assert.Throws<AccessDeniedException>(() => ContractTerms.Agree(Terms(nell, First, actor: south), Context(south, nell)));
+        Assert.Single(ContractTerms.Agree(Terms(nell, First, actor: north), Context(north, nell)));
+
+        var command = new SetEmployeeNumber(sample.Organisation, north.Membership, nell.Item1.Worker, sample.Employer, " a-12 ");
+        var employee = Employee.Decide(command, Context(north, nell), null, false)!;
+        Assert.Equal((command.Employee, "A-12"), (employee.Id, employee.Number));
+        Assert.Null(Employee.Decide(command, Context(north, nell), employee, false));
+        Assert.Equal("B1", Employee.Decide(command with { Number = "b1" }, Context(north, nell), employee, false)!.Number);
+        Assert.Throws<AccessDeniedException>(() => Employee.Decide(command, Context(south, nell), null, false));
+        Assert.Throws<AccessDeniedException>(() => Employee.Decide(command with { Employer = sample.OtherEmployer }, Context(north, nell), null, false));
+        Assert.Throws<InvalidCommandException>(() => Employee.Decide(command, Context(north, nell), null, taken: true));
+        foreach (var invalid in new[] { " ", "a b", "é1", new string('1', Employee.MaxLength + 1) })
+            Assert.Throws<InvalidCommandException>(() => Employee.Decide(command with { Number = invalid }, Context(north, nell), null, false));
+    }
+
+    [Fact]
+    public void AHistoryStoredBeforeContractsExistedHasNone()
+    {
+        var stored = JsonSerializer.SerializeToNode(Register(sample.North).History)!;
+        Assert.True(stored["Employments"]![0]!.AsObject().Remove("Agreed"));
+        Assert.Empty(stored.Deserialize<EmploymentHistory>()!.Employments[0].Contracts);
+    }
+
     [Fact]
     [Verifies(typeof(WorkforceQueries))]
     public void AReaderSeesOnlyTheAssignmentsInTheirUnits()
@@ -197,7 +271,7 @@ public class EmploymentTests
         var nell = Start(Register(sample.North), sample.OtherEmployer, sample.South, First);
         nell = Move(nell, sample.NorthEast, Today.AddDays(3));
         EmploymentEntry[] Entries(MemberAccess actor) =>
-            [.. WorkforceQueries.Entries(nell.Item2, sample.Chart, actor, WorkforceQueries.ReadableUnits(sample.Chart, actor, now), true, now)];
+            [.. WorkforceQueries.Entries(nell.Item2, [], sample.Chart, actor, WorkforceQueries.ReadableUnits(sample.Chart, actor, now), true, now)];
 
         var entry = Assert.Single(Entries(Editor(sample.North)));
         Assert.Equal(("Acme Ltd", EmploymentStatus.Current, true), (entry.EmployerName, entry.Status, entry.CanChange));

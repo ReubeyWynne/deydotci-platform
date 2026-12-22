@@ -11,6 +11,8 @@ using JasperFx.Events;
 using JasperFx.Events.Projections;
 using JasperFx.MultiTenancy;
 using Marten;
+using Marten.Schema;
+using Marten.Schema.Indexing.Unique;
 using Npgsql;
 using Wolverine;
 using Wolverine.ErrorHandling;
@@ -51,6 +53,8 @@ builder.Services.AddMarten(options =>
     options.Schema.For<MembershipDecision>().MultiTenanted();
     options.Schema.For<EmploymentHistory>().MultiTenanted();
     options.Schema.For<WorkerRecord>().MultiTenanted().UseOptimisticConcurrency(true);
+    options.Schema.For<Employee>().MultiTenanted().UseOptimisticConcurrency(true)
+        .UniqueIndex(UniqueIndexType.Computed, "employee_number", TenancyScope.PerTenant, employee => employee.EmployerId, employee => employee.Number);
     options.Schema.For<ConfidentialDetails>().MultiTenanted().UseOptimisticConcurrency(true);
     options.Schema.For<DisclosureRecord>().MultiTenanted();
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();

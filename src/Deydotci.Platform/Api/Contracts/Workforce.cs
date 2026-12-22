@@ -39,11 +39,27 @@ public sealed record MoveWorker(string Assignment, string Unit, DateOnly FirstDa
 /// <summary>Ends an employment after <see cref="LastDay"/>, or corrects the last day of one that ended.</summary>
 public sealed record EndEmployment(DateOnly LastDay);
 
+/// <summary>The kind of a contract. A casual one can guarantee no hours.</summary>
+[JsonConverter(typeof(NamesOnly<ContractType>))]
+public enum ContractType { Permanent, FixedTerm, Casual }
+
+/// <summary>
+/// Agrees the terms of an employment from <see cref="FirstDay"/>. A fixed term needs <see cref="LastDay"/>, and no other
+/// kind has one. The client chooses the contract's ID once, so a retry can't agree it twice.
+/// </summary>
+public sealed record AgreeContract(string Contract, ContractType Type, decimal WeeklyHours, DateOnly FirstDay, DateOnly? LastDay);
+
+/// <summary>Sets the number by which the employer knows the worker. No other worker of the employer can have it.</summary>
+public sealed record SetEmployeeNumber(string Number);
+
+/// <summary>The terms of an employment on the days that they apply.</summary>
+public sealed record ContractView(ContractType Type, decimal WeeklyHours, DateOnly FirstDay, DateOnly? LastDay, WorkStatus Status);
+
 /// <summary>A stay in one unit. Both days are included, and no last day means that no end is known.</summary>
 public sealed record AssignmentView(string UnitName, DateOnly FirstDay, DateOnly? LastDay);
 
-/// <summary>One employment, with the assignments that the viewer can read. <see cref="CanChange"/> allows a move or an end.</summary>
-public sealed record EmploymentView(string Id, string Employer, DateOnly FirstDay, DateOnly? LastDay, WorkStatus Status, AssignmentView[] Assignments, bool CanChange);
+/// <summary>One employment, with the assignments that the viewer can read. <see cref="CanChange"/> allows a move, an end, a contract and an employee number.</summary>
+public sealed record EmploymentView(string Id, string EmployerId, string Employer, string? EmployeeNumber, DateOnly FirstDay, DateOnly? LastDay, WorkStatus Status, AssignmentView[] Assignments, ContractView[] Contracts, bool CanChange);
 
 /// <summary>
 /// One worker with every confidential value hidden. <see cref="Held"/> names the kinds that are recorded.

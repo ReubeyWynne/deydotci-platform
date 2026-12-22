@@ -36,8 +36,16 @@ public readonly record struct WorkerContext(OrganisationChart Chart, MemberAcces
     /// An employment that the actor may change. Authority over the worker isn't enough, or North could end a job in South.
     /// </summary>
     public Employment Writable(EmploymentId id) =>
-        Writable().Find(id) is { } employment
-        && WorkerRecord.AnyOf(employment.UnitsOn(Now.ToDay()), Actor, Chart, PermissionKey.WorkforceWrite, Now).Allowed ? employment : throw Hidden();
+        Writable().Find(id) is { } employment && CanWrite(employment) ? employment : throw Hidden();
+
+    /// <summary>Requires an employment with the employer that the actor may change.</summary>
+    public void RequireWriteWith(EmployerId employer)
+    {
+        if (!Writable().Employments.Where(employment => employment.Employer == employer).Any(CanWrite)) throw Hidden();
+    }
+
+    private bool CanWrite(Employment employment) =>
+        WorkerRecord.AnyOf(employment.UnitsOn(Now.ToDay()), Actor, Chart, PermissionKey.WorkforceWrite, Now).Allowed;
 
     public void RequireWriteOn(OrganisationUnitId unit) => AccessPolicy.Decide(Actor, Chart, PermissionKey.WorkforceWrite, unit, Now).ThrowIfDenied();
 

@@ -74,6 +74,30 @@ public sealed partial record EndWorkerEmployment(string Org, string Worker, stri
     }
 }
 
+[Route("POST /orgs/{Org}/workers/{Worker}/employments/{Employment}/contracts")]
+public sealed partial record AgreeWorkerContract(string Org, string Worker, string Employment)
+{
+    public static async Task<IResult> Handle(AgreeWorkerContract route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    {
+        await api.AgreeContract(route.Org, route.Worker, route.Employment, new()
+        {
+            Contract = form.Id("contract"), Type = form.Choice<ContractType>("type"), WeeklyHours = form.Decimal("hours"),
+            FirstDay = form.RequiredDate("first-day"), LastDay = form.Date("last-day"),
+        }, cancellation);
+        return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
+    }
+}
+
+[Route("POST /orgs/{Org}/workers/{Worker}/employers/{Employer}/number")]
+public sealed partial record SetWorkerNumber(string Org, string Worker, string Employer)
+{
+    public static async Task<IResult> Handle(SetWorkerNumber route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    {
+        await api.SetEmployeeNumber(route.Org, route.Worker, route.Employer, new() { Number = form.Text("number") }, cancellation);
+        return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
+    }
+}
+
 [Route("POST /orgs/{Org}/workers/{Worker}/details")]
 public sealed partial record RecordWorkerDetail(string Org, string Worker)
 {

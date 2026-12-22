@@ -46,6 +46,8 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - **The founder adds the employers.** Provisioning creates none, because a root organisation may only administer others. The form suggests the organisation's own name for the first one.
 - **A worker belongs to the units where they work now or later.** An earlier unit loses sight of them after their last day there. Someone who has left every employment stays with the unit of their last day.
 - **Moving a worker needs authority over both units.** The same holds for a second job. Otherwise an editor could reach the confidential details of any worker by placing them in their own unit.
+- **A contract never ends an employment.** A fixed term can run out while the worker carries on, so the page shows both and an editor decides. Contracts hold no pay.
+- **An employer gives each employee number once.** A unique index decides when two workers get the same number at the same time.
 - **Employment dates are whole days, and both ends are included.** Access grants still use instants. The platform reads today's date in UTC.
 - **Confidential details have a document of their own.** `ConfidentialDetails` is mutable and keyed by the worker's ID, so no event, list or export holds a value. Pages mask every value and show only which kinds are recorded. Each kind is revealed alone, through a command.
 - **Revealing a detail needs its own permission and a recent sign-in.** `workforce.disclose` belongs to Administrator and to the new Confidential reader role. `workforce.audit` belongs to Administrator. Existing administrators receive both, because a grant names a role and not its permissions.
@@ -63,8 +65,9 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 
 ## Deferred
 
-- The rest of the workforce register: contracts, employee numbers, positions, locations and reporting lines. Attendance comes after it.
+- The rest of the workforce register: pay, positions, locations and reporting lines. Attendance comes after it.
 - Changing a worker's name, renaming or removing an employer, and withdrawing an employment that never began.
+- Correcting or withdrawing a contract. A later contract replaces it from its first day.
 - Placing a worker in two units within one employment. Two employments can already do that.
 - Indexes for the workforce list and the audit by unit. Both queries read every row of the organisation, and neither has been measured with many rows.
 - Alerts for the identity host, and a rehearsal of replacing its certificates. A running API refuses tokens from a new signing certificate at first, because it keeps the issuer's keys that it already read. Restarting the API after the identity host makes it read them again, and sign-ins fail in between.
