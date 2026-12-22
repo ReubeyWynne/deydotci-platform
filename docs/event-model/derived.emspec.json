@@ -3052,6 +3052,20 @@
               "schema": "ProvisioningStage"
             },
             {
+              "name": "Organisation",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Founder",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Reason",
               "type": "String",
               "cardinality": "Single",
@@ -3073,8 +3087,105 @@
       "aggregates": []
     },
     {
-      "id": "StartProvisioning",
+      "id": "ProvisioningStepStalled",
       "index": 16,
+      "title": "ProvisioningStepStalled",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ProvisioningStepStalled/Command/Deydotci.Platform.Onboarding.ProvisioningStepStalled",
+          "title": "ProvisioningStepStalled",
+          "type": "COMMAND",
+          "slice": "ProvisioningStepStalled",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Stage",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "ProvisioningStage"
+            },
+            {
+              "name": "Organisation",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Founder",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Reason",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "ProvisioningStepStalled/Command/Deydotci.Platform.Onboarding.ProvisioningStepStalled",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "ResumeProvisioning",
+      "index": 17,
+      "title": "ResumeProvisioning",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ResumeProvisioning/Command/Deydotci.Platform.Onboarding.ResumeProvisioning",
+          "title": "ResumeProvisioning",
+          "type": "COMMAND",
+          "slice": "ResumeProvisioning",
+          "fields": [
+            {
+              "name": "Request",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "ResumeProvisioning/Command/Deydotci.Platform.Onboarding.ResumeProvisioning",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "StartProvisioning",
+      "index": 18,
       "title": "StartProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3116,7 +3227,7 @@
     },
     {
       "id": "GetOrganisationOverview",
-      "index": 17,
+      "index": 19,
       "title": "GetOrganisationOverview",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3321,7 +3432,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 18,
+      "index": 20,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3519,7 +3630,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 19,
+      "index": 21,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3793,7 +3904,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 20,
+      "index": 22,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4005,7 +4116,7 @@
     },
     {
       "id": "RegisterWorker",
-      "index": 21,
+      "index": 23,
       "title": "RegisterWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",

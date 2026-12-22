@@ -76,8 +76,26 @@ public static class Endpoints
             {
                 ProvisioningStatus.Completed => Results.Redirect($"/orgs/{record.Root.ToTenantId()}"),
                 ProvisioningStatus.Failed => Refused(StatusCodes.Status409Conflict, record.Failure ?? "Provisioning failed."),
+                ProvisioningStatus.Stalled => new MessagePage("Setting up " + record.Name + " has paused",
+                    record.Failure ?? "Provisioning paused.", StatusCodes.Status200OK,
+                    Forms.Form($"/provisioning/{id:N}/retry", [Forms.Submit("Try again")], "Retry provisioning")),
                 _ => Pending(http, record),
             };
+        });
+
+        // The founder's retry of a stalled request. It resumes the same saga with the same IDs.
+        app.MapPost("/provisioning/{request}/retry", async (string request, HttpContext http, MemberLookup members, IControlPlaneStore store,
+            IMessageBus bus) =>
+        {
+            var account = await members.AccountAsync(http.User, http.RequestAborted);
+            if (!Guid.TryParseExact(request, "N", out var id) || Caller(http, account) is not { } caller) return NotFound();
+            await using (var session = store.QuerySession())
+            {
+                var record = await session.LoadAsync<ProvisioningRequest>(id, http.RequestAborted);
+                if (record is null || !record.BelongsTo(caller)) return NotFound();
+            }
+            await bus.InvokeAsync(new ResumeProvisioning(id), http.RequestAborted);
+            return Results.Redirect($"/provisioning/{id:N}");
         });
 
         if (development)
@@ -121,6 +139,8 @@ public static class Endpoints
                 // The form carries both IDs, so that a retry after a lost response finishes the same membership.
                 var command = new AddMember(tenant, member.Access.Membership, ParseId<MembershipId>(form["membership"]),
                     ParseId<IdentityId>(form["identity"]), form["name"].ToString());
+                // 0. Check the input with the same rule as the tenant, so a rejected form reserves nothing.
+                DisplayName.Validate(command.DisplayName);
                 var organisationName = await members.OrganisationNameAsync(tenant, http.RequestAborted);
                 // 1. Claim the identity for this membership, so a conflicting join fails before the tenant changes.
                 try

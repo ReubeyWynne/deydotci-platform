@@ -95,13 +95,11 @@ public static class Delegation
     {
         if (!actor.HoldsAnywhere(PermissionKey.AccessDelegate, now))
             throw new AccessDeniedException($"{actor.DisplayName} can't add members.");
-        var name = command.DisplayName.Trim();
+        var name = DisplayName.Validate(command.DisplayName);
         if (existing is not null)
             return existing.Identity == command.Identity && existing.DisplayName == name
                 ? null
                 : throw new InvalidCommandException("The membership already exists.");
-        if (name.Length is 0 or > 80)
-            throw new InvalidCommandException("A display name must have 1 to 80 characters.");
         return new MembershipStarted(command.Membership, command.Identity, name, actor.Membership, now);
     }
 }

@@ -43,7 +43,9 @@ Each step runs on a durable local queue. A step handler does the I/O and replies
 | `join-organisation` | Command | `JoinOrganisation` | `IdentityAccount`, `IdentityMembership` (confirmed) |
 | `confirm-membership` | Command | `ConfirmMembership` | `MembershipLinked` |
 | `activate-organisation` | Saga | `ProvisioningStepCompleted` (MembershipConfirmed) | `OrganisationPlacement` (active), `ProvisioningRequest` (completed) |
-| `fail-provisioning` | Saga | `ProvisioningStepFailed` | `ProvisioningRequest` (failed) |
+| `fail-provisioning` | Saga | `ProvisioningStepFailed` for the awaited step | `ProvisioningRequest` (failed) |
+| `stall-provisioning` | Saga | `ProvisioningStepStalled` for the awaited step | `ProvisioningRequest` (stalled) |
+| `resume-provisioning` | Saga | `ResumeProvisioning`, from the founder's retry or the reconciler | The awaited step again, `ProvisioningRequest` (accepted) |
 
 ## Recovery path
 
@@ -56,7 +58,16 @@ A host can stop at any point. Every unfinished step is still a stored message, s
 5. The saga sends `ConfirmFounderMembership`, which records `MembershipLinked` once.
 6. On `MembershipConfirmed`, the saga activates the root. The founder's progress page now redirects to it.
 
-A step whose work committed before the stop finds that work done and confirms again. The saga ignores a confirmation that is a duplicate, that arrives before its prerequisite, or that names another root or founder. A transient database failure is retried with a cooldown. A broken rule fails the saga: the request is marked failed, the progress page says so, and the root stays inactive and hidden.
+A step whose work committed before the stop finds that work done and confirms again. The saga ignores a confirmation, a failure or a stall that is a duplicate, that arrives before its prerequisite, or that names another root or founder. Only a reply about the step that the saga waits for moves it.
+
+A broken rule fails the saga. The request is marked failed, the progress page says so, and the root stays inactive and hidden.
+
+A transient database failure is retried three times with a cooldown. If the last attempt fails too, the step replies `ProvisioningStepStalled` instead of leaving the request waiting with no outcome. The saga stays open, the request shows a stalled status, and the progress page offers a "Try again" button. Two things resume a stalled request, and each sends the awaited step again with the same IDs:
+
+1. The founder presses "Try again" on the progress page.
+2. The `ProvisioningReconciler` finds a saga that hasn't changed for two minutes and resumes it. It also catches a step that went to the error queue for any other reason.
+
+The control plane holds the sagas, the request records and the durable inbox. While it is unavailable, the form can't accept a request, and an unfinished step stays in the inbox. The reconciler's query fails and runs again a minute later. Once the control plane is back, the inbox recovers the step and the reconciler resumes any saga that stalled.
 
 ## Examples
 
@@ -68,6 +79,9 @@ A step whose work committed before the stop finds that work done and confirms ag
 | The host stopped after the tenant commit, before the founder link | Start a new host against the same database | Finish without a second submission: one placement, one chart event, one founding grant, one confirmed identity link, an active placement. Before that, the root answers 404 and the home page doesn't list it. Runs for shared and dedicated roots. | `ProvisioningRecoveryTests` |
 | A request was accepted or has completed | Submit the same form again | Return the same progress page, which opens the same root. | `ProgramTests` |
 | The saga waits for one stage | A duplicate, early or foreign confirmation arrives | Change nothing. | `ProvisioningProgressTests` |
+| The saga waits for one stage | A stale, premature or foreign failure arrives | Change nothing. Only the matching failure ends the saga and marks the request failed. | `ProvisioningProgressTests` |
+| Storage preparation fails on every attempt | Retries run out | Mark the request stalled and keep the root hidden. Once the database is back, the founder's retry or the reconciler finishes it once. Runs for shared and dedicated roots. | `ProvisioningRecoveryTests` |
+| A saga is moving or has ended | Resume it several times | Duplicate nothing. | `ProvisioningRecoveryTests` |
 | A placement exists with shared storage | Retry with dedicated storage | Reject the retry, because the first choice may already hold data. | `PlacementTests`, `ProvisioningTests` |
 
 ## Rules that the examples rely on
@@ -79,3 +93,4 @@ A step whose work committed before the stop finds that work done and confirms ag
 5. The control plane resolves the placement before any code opens a session in the tenant.
 6. The storage choice can't change after the first attempt. Moving a root is later work.
 7. The request record stays after completion, so a late repeat returns the same root.
+8. Every outcome is visible: completed, failed, or stalled with a way to resume.

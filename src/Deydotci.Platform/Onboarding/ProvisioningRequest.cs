@@ -8,6 +8,8 @@ namespace Deydotci.Platform.Onboarding;
 public enum ProvisioningStatus
 {
     Accepted,
+    /// <summary>A step ran out of retries on a transient failure. A resume continues with the same IDs.</summary>
+    Stalled,
     Completed,
     Failed,
 }

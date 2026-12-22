@@ -55,6 +55,60 @@ public class ProvisioningProgressTests
         Assert.Equal(ProvisioningStage.MembershipConfirmed, ProvisioningProgress.Advance(current, Request, expected));
     }
 
+    private static ProvisioningStepFailed Failed(ProvisioningStage stage) =>
+        new(Request.Id, stage, Request.Organisation, Request.Founder, "A rule was broken.");
+
+    [Fact]
+    public void OnlyAFailureOfTheAwaitedStepEndsTheSaga()
+    {
+        var current = ProvisioningStage.FoundingAccessCommitted;
+        // A stale failure from a step that has already completed.
+        Assert.False(ProvisioningProgress.Fails(current, Request, Failed(ProvisioningStage.StoragePrepared)));
+        Assert.False(ProvisioningProgress.Fails(current, Request, Failed(ProvisioningStage.FoundingAccessCommitted)));
+        // A premature failure from a step that hasn't started.
+        Assert.False(ProvisioningProgress.Fails(current, Request, Failed(ProvisioningStage.MembershipConfirmed)));
+        // A failure for another root or founder.
+        Assert.False(ProvisioningProgress.Fails(current, Request, Failed(ProvisioningStage.IdentityLinked) with { Organisation = Guid.NewGuid() }));
+        Assert.False(ProvisioningProgress.Fails(current, Request, Failed(ProvisioningStage.IdentityLinked) with { Founder = Guid.NewGuid() }));
+        // The matching failure.
+        Assert.True(ProvisioningProgress.Fails(current, Request, Failed(ProvisioningStage.IdentityLinked)));
+        // Nothing fails a saga that has finished.
+        Assert.False(ProvisioningProgress.Fails(ProvisioningStage.MembershipConfirmed, Request, Failed(ProvisioningStage.MembershipConfirmed)));
+    }
+
+    [Theory]
+    [InlineData(ProvisioningStage.StoragePrepared, false)]
+    [InlineData(ProvisioningStage.MembershipConfirmed, false)]
+    [InlineData(ProvisioningStage.IdentityLinked, true)]
+    public void SagaEndsAndMarksTheRequestFailedOnlyForTheMatchingFailure(ProvisioningStage failed, bool ends)
+    {
+        var saga = new ProvisioningSaga
+        {
+            Id = Request.Id, Request = Request, Stage = ProvisioningStage.FoundingAccessCommitted,
+            Placement = Placement.Decide(null, Request.Root, Request.Name, Request.Storage, DateTimeOffset.UnixEpoch),
+        };
+
+        var op = saga.Handle(Failed(failed));
+
+        Assert.Equal(ends, saga.IsCompleted());
+        Assert.Equal(ProvisioningStage.FoundingAccessCommitted, saga.Stage);
+        if (ends)
+            Assert.Equal(ProvisioningStatus.Failed, Assert.IsType<ProvisioningRequest>(Assert.IsType<Wolverine.Marten.StoreDoc<ProvisioningRequest>>(op).Document).Status);
+        else
+            Assert.IsType<Wolverine.Marten.NoOp>(op);
+    }
+
+    [Fact]
+    public void OnlyAStallOfTheAwaitedStepPausesTheSaga()
+    {
+        ProvisioningStepStalled Stalled(ProvisioningStage stage) =>
+            new(Request.Id, stage, Request.Organisation, Request.Founder, "The database was unavailable.");
+        var current = ProvisioningStage.Accepted;
+        Assert.True(ProvisioningProgress.Stalls(current, Request, Stalled(ProvisioningStage.StoragePrepared)));
+        Assert.False(ProvisioningProgress.Stalls(current, Request, Stalled(ProvisioningStage.FoundingAccessCommitted)));
+        Assert.False(ProvisioningProgress.Stalls(ProvisioningStage.StoragePrepared, Request, Stalled(ProvisioningStage.StoragePrepared)));
+    }
+
     [Theory]
     [InlineData("   ", "Ada")]
     [InlineData("Acme", "")]

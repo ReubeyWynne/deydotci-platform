@@ -48,9 +48,7 @@ public record OrganisationChart(RootOrganisationId Id, string Name, Organisation
     /// <summary>Decides whether a unit can join the chart. The caller has already checked the actor's access.</summary>
     public UnitAdded DecideAddUnit(OrganisationUnitId unit, OrganisationUnitId parent, string name, DateTimeOffset now)
     {
-        name = name.Trim();
-        if (name.Length is 0 or > 80)
-            throw new InvalidCommandException("A unit name must have 1 to 80 characters.");
+        name = DisplayName.Validate(name, "A unit name");
         if (!Contains(parent))
             throw new InvalidCommandException("The parent unit isn't in this organisation.");
         if (Contains(unit))
