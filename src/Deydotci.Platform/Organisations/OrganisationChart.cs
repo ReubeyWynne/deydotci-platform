@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using JasperFx.Events.Aggregation;
 using Deydotci.Platform.Shared;
 
@@ -9,16 +10,22 @@ public record OrganisationUnit(OrganisationUnitId Id, OrganisationUnitId? Parent
 /// The operational units of one root organisation. Marten builds it from the organisation's stream.
 /// Each unit has one parent. Legal ownership, positions and effective-dated restructures come later.
 /// </summary>
-public record OrganisationChart(RootOrganisationId Id, string Name, OrganisationUnit[] Units) : IdentifiedBy<RootOrganisationId>
+public record OrganisationChart(RootOrganisationId Id, string Name, OrganisationUnit[] Units, SignInPolicy? Policy = null) : IdentifiedBy<RootOrganisationId>
 {
     public RootOrganisationId Organisation => Id;
     public OrganisationUnit Root => Units[0];
+
+    /// <summary>The sign-ins that this organisation accepts. An organisation that never set a policy accepts every one.</summary>
+    [JsonIgnore] public SignInPolicy SignIn => Policy ?? SignInPolicy.Open;
 
     public static OrganisationChart Create(OrganisationProvisioned e) =>
         new(e.Organisation, e.Name, [new(e.RootUnit, null, e.Name)]);
 
     public OrganisationChart Apply(UnitAdded e) =>
         this with { Units = [.. Units, new(e.Unit, e.Parent, e.Name)] };
+
+    public OrganisationChart Apply(SignInPolicyChanged e) =>
+        this with { Policy = new(e.Providers, e.MaxAgeMinutes) };
 
     public OrganisationUnit? Find(OrganisationUnitId id) => Array.Find(Units, unit => unit.Id == id);
 
@@ -56,5 +63,16 @@ public record OrganisationChart(RootOrganisationId Id, string Name, Organisation
         if (Units.Any(existing => existing.Parent == parent && string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidCommandException("The parent unit already has a unit with that name.");
         return new UnitAdded(unit, parent, name, now);
+    }
+
+    /// <summary>
+    /// Decides a new sign-in policy. The caller has already checked the actor's access. The actor's own session must
+    /// meet the new policy, so that an administrator can't lock themselves out.
+    /// </summary>
+    public static SignInPolicyChanged DecideSignInPolicy(SignInPolicy policy, IReadOnlyCollection<SessionAuthentication> session, DateTimeOffset now)
+    {
+        if (policy.Check(session, now) is not null)
+            throw new InvalidCommandException("Your own sign-in doesn't meet this policy. Sign in with an accepted provider first, then set it.");
+        return new SignInPolicyChanged(policy.Providers, policy.MaxAgeMinutes, now);
     }
 }

@@ -23,6 +23,12 @@ public record JoinOrganisation(IdentityId Identity, string DisplayName, RootOrga
     public Guid Link => IdentityMembership.KeyOf(Identity, Organisation);
 }
 
+/// <summary>Ends an identity's link after its membership was revoked in the organisation's tenant.</summary>
+public record EndIdentityMembership(IdentityId Identity, RootOrganisationId Organisation, MembershipId Membership)
+{
+    public Guid Link => IdentityMembership.KeyOf(Identity, Organisation);
+}
+
 /// <summary>Runs against the control plane's store, because identities belong to no tenant.</summary>
 [MartenStore(typeof(IControlPlaneStore))]
 public static class ReserveMembershipHandler
@@ -30,7 +36,7 @@ public static class ReserveMembershipHandler
     public static IMartenOp Handle(ReserveMembership command,
         [Entity(nameof(ReserveMembership.Link), Required = false)] IdentityMembership? link) =>
         IdentityMembership.DecideReserve(link, command.Identity, command.Organisation, command.Membership, command.OrganisationName) is { } reserved
-            ? MartenOps.Insert(reserved)
+            ? link is null ? MartenOps.Insert(reserved) : MartenOps.Store(reserved)
             : MartenOps.Nothing();
 }
 
@@ -46,4 +52,13 @@ public static class JoinOrganisationHandler
         if (IdentityMembership.DecideConfirm(link, command.Identity, command.Organisation, command.Membership, command.OrganisationName) is { } confirmed)
             yield return link is null ? MartenOps.Insert(confirmed) : MartenOps.Store(confirmed);
     }
+}
+
+/// <summary>Runs against the control plane's store, because identities belong to no tenant.</summary>
+[MartenStore(typeof(IControlPlaneStore))]
+public static class EndIdentityMembershipHandler
+{
+    public static IMartenOp Handle(EndIdentityMembership command,
+        [Entity(nameof(EndIdentityMembership.Link), Required = false)] IdentityMembership? link) =>
+        IdentityMembership.DecideEnd(link, command.Membership) is { } ended ? MartenOps.Store(ended) : MartenOps.Nothing();
 }

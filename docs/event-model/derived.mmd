@@ -18,64 +18,87 @@ eventmodeling
     rf 06 cmd MemberAccess.RevokeAccess
     tf 07 evt MemberAccess.AccessRevoked
 
+    %% RevokeMembership (Command)
+    rf 08 cmd MemberAccess.RevokeMembership
+    tf 09 evt MemberAccess.MembershipRevoked
+
+    %% ClaimInvitation (Command)
+    rf 10 cmd ClaimInvitation
+
+    %% EndIdentityMembership (Command)
+    rf 11 cmd EndIdentityMembership
+
+    %% IssueInvitation (Command)
+    rf 12 cmd IssueInvitation
+
     %% JoinOrganisation (Command)
-    rf 08 cmd JoinOrganisation
+    rf 13 cmd JoinOrganisation
+
+    %% LinkProvider (Command)
+    rf 14 cmd LinkProvider
+
+    %% RegisterIdentity (Command)
+    rf 15 cmd RegisterIdentity
 
     %% ReserveMembership (Command)
-    rf 09 cmd ReserveMembership
+    rf 16 cmd ReserveMembership
 
     %% AddUnit (Command)
-    rf 10 cmd OrganisationChart.AddUnit
-    tf 11 evt OrganisationChart.UnitAdded
+    rf 17 cmd OrganisationChart.AddUnit
+    tf 18 evt OrganisationChart.UnitAdded
 
     %% CommitFoundingAccess (Command)
-    rf 12 cmd CommitFoundingAccess
+    rf 19 cmd CommitFoundingAccess
 
     %% ConfirmFounderMembership (Command)
-    rf 13 cmd ConfirmFounderMembership
+    rf 20 cmd ConfirmFounderMembership
 
     %% LinkFounder (Command)
-    rf 14 cmd LinkFounder
+    rf 21 cmd LinkFounder
 
     %% PrepareStorage (Command)
-    rf 15 cmd PrepareStorage
+    rf 22 cmd PrepareStorage
 
     %% ProvisionOrganisation (Command)
-    rf 16 cmd ProvisionOrganisation
-    tf 17 evt OrganisationChart.OrganisationProvisioned
-    rf 18 evt MemberAccess.MembershipStarted ->> 16
-    rf 19 evt MemberAccess.AccessGranted ->> 16
+    rf 23 cmd ProvisionOrganisation
+    tf 24 evt OrganisationChart.OrganisationProvisioned
+    rf 25 evt MemberAccess.MembershipStarted ->> 23
+    rf 26 evt MemberAccess.AccessGranted ->> 23
 
     %% ProvisioningStepCompleted (Command)
-    rf 20 cmd ProvisioningStepCompleted
+    rf 27 cmd ProvisioningStepCompleted
 
     %% ProvisioningStepFailed (Command)
-    rf 21 cmd ProvisioningStepFailed
+    rf 28 cmd ProvisioningStepFailed
 
     %% ResumeProvisioning (Command)
-    rf 22 cmd ResumeProvisioning
+    rf 29 cmd ResumeProvisioning
+
+    %% SetSignInPolicy (Command)
+    rf 30 cmd OrganisationChart.SetSignInPolicy
+    tf 31 evt OrganisationChart.SignInPolicyChanged
 
     %% StartProvisioning (Command)
-    rf 23 cmd StartProvisioning
+    rf 32 cmd StartProvisioning
 
     %% GetOrganisationOverview (Command)
-    rf 24 cmd GetOrganisationOverview
+    rf 33 cmd GetOrganisationOverview
 
     %% ExportWorkers (Command)
-    rf 25 cmd ExportWorkers
+    rf 34 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 26 cmd GetWorker
+    rf 35 cmd GetWorker
 
     %% ListWorkers (Command)
-    rf 27 cmd ListWorkers
+    rf 36 cmd ListWorkers
 
     %% RegisterWorker (Command)
-    rf 28 cmd RegisterWorker
+    rf 37 cmd RegisterWorker
 
     %% OrganisationChart (View)
-    rf 29 rmo OrganisationChart ->> 11 ->> 17
+    rf 38 rmo OrganisationChart ->> 18 ->> 24 ->> 31
 
     %% MemberAccess (View)
-    rf 30 evt MemberAccess.MembershipLinked
-    rf 31 rmo MemberAccess ->> 02 ->> 05 ->> 07 ->> 18 ->> 19 ->> 30
+    rf 39 evt MemberAccess.MembershipLinked
+    rf 40 rmo MemberAccess ->> 02 ->> 05 ->> 07 ->> 09 ->> 25 ->> 26 ->> 39

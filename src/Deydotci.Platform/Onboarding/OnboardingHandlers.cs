@@ -1,6 +1,8 @@
 using Deydotci.Platform.Access;
+using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
 using Marten;
+using Wolverine;
 using Wolverine.Marten;
 using Wolverine.Persistence;
 using Wolverine.Persistence.EventSourcing;
@@ -39,5 +41,38 @@ public static class AddUnitHandler
         var now = clock.GetUtcNow();
         new AccessContext(chart, actor).Decide(PermissionKey.OrganisationManage, command.Parent, now).ThrowIfDenied();
         return chart.DecideAddUnit(command.Unit, command.Parent, command.Name, now);
+    }
+}
+
+public static class SetSignInPolicyHandler
+{
+    public static SignInPolicyChanged Handle(SetSignInPolicy command,
+        [WriteModel(nameof(SetSignInPolicy.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(SetSignInPolicy.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
+        IdentityProviders providers, TimeProvider clock)
+    {
+        var now = clock.GetUtcNow();
+        new AccessContext(chart, actor).Decide(PermissionKey.OrganisationManage, chart.Root.Id, now).ThrowIfDenied();
+        var policy = SignInPolicy.Create(command.Providers, command.MaxAgeMinutes, providers.Keys);
+        return OrganisationChart.DecideSignInPolicy(policy, command.Session, now);
+    }
+}
+
+/// <summary>
+/// Ends the membership in the tenant, then ends the identity's link in the control plane. The second step is a durable
+/// message that commits with the event. A repeat sends it again, and ending a link twice changes nothing.
+/// </summary>
+public static class RevokeMembershipHandler
+{
+    [Emits(typeof(MembershipRevoked))]
+    public static (Events, OutgoingMessages) Handle(RevokeMembership command,
+        [ReadModel(nameof(RevokeMembership.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(RevokeMembership.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
+        [WriteModel(nameof(RevokeMembership.Member), OnMissing = OnMissing.ThrowException)] MemberAccess member,
+        TimeProvider clock)
+    {
+        Events facts = [];
+        if (Delegation.RevokeMembership(actor, chart, member, clock.GetUtcNow()) is { } revoked) facts.Add(revoked);
+        return (facts, [new EndIdentityMembership(member.Identity, command.Organisation, member.Membership)]);
     }
 }

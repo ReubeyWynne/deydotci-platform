@@ -25,11 +25,23 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - **Shared reads are Marten query plans.** `ReadWorkerPage` and `ReadMemberDirectory` hold the whole read, so every handler that shows a worker page or a member list returns the same rows.
 - **Optimistic concurrency uses stream versions.** `[WriteModel]` appends at the version that it loaded, so a concurrent change returns HTTP 409.
 - **One access policy.** `[RequirePermission]` is an ASP.NET Core policy attribute that checks that some active grant includes the permission. Each Wolverine handler then checks the resource's own scope through the same `AccessPolicy`, so a message from any entry point meets the same rules.
-- **Development sign-in stands in for OIDC.** It is on only when `Auth:DevelopmentSignIn` is true. The cookie holds only the identity ID: no permissions and no personal data.
+- **People sign in through OpenID Connect providers.** `Auth:Providers:{key}` registers each one with a name, an authority and client credentials. The host uses the authorisation code flow with PKCE and asks for `openid profile`, never for an email address. The answer waits in a ten-minute cookie until the platform decides what it opens.
+- **The issuer and subject identify a provider account.** Each `ProviderBinding` is keyed by a hash of both. An unknown account creates nothing until the person confirms with a form post. They get a new identity, or a link to the identity that they are signed in as. Linking always asks the provider for a fresh sign-in.
+- **The session cookie holds the identity ID and the time of each provider sign-in.** It holds no permissions and no personal data. It ends after 12 idle hours.
+- **Each organisation owns its sign-in policy.** `SignInPolicyChanged` is an event on the chart's stream, so it has a history and the same permission check as other changes. A policy names the accepted providers and a maximum age. `MemberLookup.FindAsync` checks it on every request. An administrator can't save a policy that their own session doesn't meet.
+- **People join through invitations.** An `Invitation` holds a hash of its secret, lasts seven days and works for one identity. The page shows the link to the inviter, because the platform sends no email yet. The inviter is the actor of the join, so an invitation from a former administrator fails.
+- **Revoking a membership ends its grants.** `MembershipRevoked` marks every grant as revoked, so every check denies the member at once. It needs authority over the whole organisation. A durable message then ends the control plane's link. A person can join again with a new membership.
+- **Development sign-in is for tests.** It is on only when `Auth:DevelopmentSignIn` is true. Local development uses two Keycloak realms instead. The "Add a member" form, which creates an identity without a sign-in, exists only with it.
 
 ## Deferred
 
-- OIDC federation, the broker choice between OpenIddict and a managed service, Keycloak realms and step-up.
+- The broker choice, which [ADR 010](adr/010-broker.md) proposes.
+- Step-up, and assurance levels in a sign-in policy.
+- Unlinking a provider, and merging two identities that one person created by mistake.
+- Registering a provider without a restart. Removing a provider that an organisation's policy requires locks that organisation until an operator changes the policy.
+- Signing out at the provider. Signing out of the platform leaves the provider's own session open.
+- Listing and withdrawing open invitations, and sending them by email.
+- Choosing a set of several providers in the sign-in policy form. The command accepts a set, and the form offers any provider or one.
 - Moving a root between shared and dedicated storage, and dedicated database servers.
 - Cleaning up a dedicated database when provisioning fails or is abandoned.
 - A durable join workflow. A join that stops after its reservation finishes only when the same form is submitted again.
@@ -38,6 +50,6 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - Wolverine 7.2 declares an ancillary store's session factory twice when a saga class carries `[MartenStore]` and has both `Handle` and `NotFound` for one message. `ProvisioningSaga` puts the attribute on each handler method instead.
 - Customer-defined roles, exclusions and the explanation endpoint.
 - Sensitive values, masking and redacted audit records.
-- Aspire, OpenAPI with a generated Native AOT client, and browser tests through real OIDC redirects.
+- Aspire, OpenAPI with a generated Native AOT client, and browser tests against the published host. `SignInTests` follows real OIDC redirects over HTTP, without a browser.
 - Hiding unit names outside a member's scope. The chart shows every unit's name, but no records or counts outside the scope.
 - Round-tripping the board through `critterstack import-event-model`. Milestone 0 exports the model from the host instead.

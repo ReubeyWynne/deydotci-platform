@@ -7,7 +7,7 @@ namespace Deydotci.Platform.Identity;
 /// <summary>
 /// The control plane's record of one global identity. It is shared across tenants and carries no permissions,
 /// employee data or memberships, so nothing rewrites it when the identity joins an organisation.
-/// Verified OIDC bindings replace the development sign-in in a later milestone.
+/// Each sign-in that proves it is a <see cref="ProviderBinding"/> of its own.
 /// </summary>
 public record IdentityAccount(Guid Id, string DisplayName)
 {
@@ -22,11 +22,11 @@ public record IdentityAccount(Guid Id, string DisplayName)
 /// The join contract has two steps. <see cref="DecideReserve"/> claims the identity and organisation pair for one
 /// membership before the membership stream starts. <see cref="DecideConfirm"/> confirms it once the stream exists.
 /// Both are idempotent for the same membership and reject another membership. Two concurrent reservations insert
-/// the same key, so the second fails at commit, before it can write anything to the tenant. Only a confirmed link
+/// the same key, or replace the same version of it, so the second fails at commit, before it can write anything to the tenant. Only a confirmed link
 /// lets the identity open the organisation.
 /// </remarks>
 public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey, Guid MembershipKey, string OrganisationName,
-    bool Confirmed = false)
+    bool Confirmed = false, bool Ended = false)
 {
     [JsonIgnore] public IdentityId Identity => new(IdentityKey);
     [JsonIgnore] public RootOrganisationId Organisation => new(OrganisationKey);
@@ -43,13 +43,16 @@ public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey
         return new Guid(hash[..16]);
     }
 
-    /// <summary>Reserves the pair for a membership. It returns the pending link to insert, or nothing for a repeat.</summary>
+    /// <summary>
+    /// Reserves the pair for a membership. It returns the pending link to store, or nothing for a repeat. A new
+    /// membership can replace one that has ended, so a person can join again.
+    /// </summary>
     public static IdentityMembership? DecideReserve(IdentityMembership? existing, IdentityId identity,
         RootOrganisationId organisation, MembershipId membership, string organisationName)
     {
-        if (existing is null)
+        if (existing is null || existing.Ended && existing.Membership != membership)
             return new(KeyOf(identity, organisation), identity.Value, organisation.Value, membership.Value, organisationName);
-        return existing.Membership == membership
+        return existing.Membership == membership && !existing.Ended
             ? null
             : throw new InvalidCommandException("The identity is already a member of this organisation.");
     }
@@ -65,4 +68,8 @@ public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey
         var link = DecideReserve(existing, identity, organisation, membership, organisationName) ?? existing!;
         return link.Confirmed ? null : link with { Confirmed = true };
     }
+
+    /// <summary>Ends the link of a revoked membership. It returns nothing for a repeat or for another membership.</summary>
+    public static IdentityMembership? DecideEnd(IdentityMembership? existing, MembershipId membership) =>
+        existing is null || existing.Ended || existing.Membership != membership ? null : existing with { Ended = true };
 }

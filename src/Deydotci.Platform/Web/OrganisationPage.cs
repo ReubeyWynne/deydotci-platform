@@ -1,4 +1,5 @@
 using Deydotci.Platform.Access;
+using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Hyper;
@@ -6,7 +7,7 @@ using static Hyper.Widgets;
 
 namespace Deydotci.Platform.Web;
 
-public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset Now) : Page
+public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset Now, IdentityProviders Providers, bool DevelopmentSignIn) : Page
 {
     public override string Title => $"{View.Chart.Name} · deydotci";
 
@@ -29,18 +30,29 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
             ], "Add a unit"),
         ]),
         View.CanDelegate ? Members() : null,
+        View.CanSetSignInPolicy && Providers.All.Count > 0 ? SignInPolicySection() : null,
         Workforce(),
     ]);
 
     private Widget Members() => Shell.Section("Members and grants", [
         View.Members.Length == 0 ? Text("No other members within your scope.").Class("muted") : null,
         .. View.Members.Select(member => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
-            Text(member.DisplayName).Class("member-name"),
+            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
+                Expanded(Text(member.DisplayName).Class("member-name")),
+                !View.CanEndMemberships ? null : Forms.InlineForm($"{Base}/members/revoke", [
+                    Forms.Hidden("end" + member.Membership, "member", member.Membership.ToString()),
+                    RawButton(Text("End membership"), submit: true).Class("button quiet"),
+                ], $"End the membership of {member.DisplayName}"),
+            ]),
             .. member.Grants.Length == 0
                 ? [Text("No grants").Class("muted")]
                 : member.Grants.Select(g => GrantRow(g.Grant, g.Revocable ? member : null)),
         ]).Class("member")),
-        Forms.Form($"{Base}/members", [
+        Providers.All.Count == 0 ? null : Forms.Form($"{Base}/invitations", [
+            Forms.Field("invite", "Name of the person to invite", "name"),
+            Forms.Submit("Create invitation"),
+        ], "Invite a member"),
+        !DevelopmentSignIn ? null : Forms.Form($"{Base}/members", [
             Forms.Field("member", "Display name", "name"),
             Forms.Hidden("member", "membership", MembershipId.New().ToString()),
             Forms.Hidden("member", "identity", IdentityId.New().ToString()),
@@ -58,6 +70,30 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
             Forms.Submit("Grant access"),
         ], "Grant access"),
     ], "You see the members and grants within your own scope. Grants add up: a member sees a unit when any active grant covers it.");
+
+    private static readonly (string Value, string Label)[] Ages =
+        [("", "Any age"), ("60", "1 hour"), ("480", "8 hours"), ("1440", "24 hours")];
+
+    /// <summary>The current choice comes first in each list, because a browser selects the first option.</summary>
+    private Widget SignInPolicySection()
+    {
+        var policy = Chart.SignIn;
+        var provider = string.Join(",", policy.Providers);
+        var age = policy.MaxAgeMinutes?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        IEnumerable<(string Value, string Label)> providers =
+            [("", "Any provider that the platform trusts"), .. Providers.All.Select(p => (p.Key, "Only " + p.Name))];
+        if (policy.Providers.Length > 1) providers = providers.Append((provider, string.Join(" or ", policy.Providers.Select(Providers.NameOf))));
+        IEnumerable<(string Value, string Label)> ages = Ages.Any(a => a.Value == age) ? Ages : Ages.Append((age, $"{age} minutes"));
+        ChoiceOption[] CurrentFirst(IEnumerable<(string Value, string Label)> options, string current) =>
+            [.. options.OrderByDescending(o => o.Value == current).Select(o => new ChoiceOption(o.Value, o.Label))];
+        return Shell.Section("Sign-in policy", [
+            Forms.Form($"{Base}/sign-in-policy", [
+                Forms.Choice("policy", "Accepted sign-ins", "providers", CurrentFirst(providers, provider), required: false),
+                Forms.Choice("policy", "Maximum age of a sign-in", "max-age", CurrentFirst(ages, age), required: false),
+                Forms.Submit("Save policy"),
+            ], "Set the sign-in policy"),
+        ], "Every member's session must meet this policy. Your own sign-in must meet it before you can save it.");
+    }
 
     private IEnumerable<Widget> GrantRows(MemberAccess member)
     {

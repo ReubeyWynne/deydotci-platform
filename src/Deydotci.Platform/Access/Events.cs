@@ -8,6 +8,9 @@ public record MembershipStarted(MembershipId Membership, IdentityId Identity, st
 /// <summary>The member's identity link was confirmed, so the member can sign in and appears to delegates.</summary>
 public record MembershipLinked(MembershipId Membership, DateTimeOffset At);
 
+/// <summary>The membership ended, and every grant that it held ended with it.</summary>
+public record MembershipRevoked(MembershipId Membership, MembershipId RevokedBy, DateTimeOffset At);
+
 /// <summary>A member received a role within a scope for a period.</summary>
 public record AccessGranted(MembershipId Membership, GrantId Grant, RoleId Role, AccessScope Scope, EffectivePeriod Period, MembershipId? GrantedBy, DateTimeOffset At);
 

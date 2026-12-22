@@ -34,4 +34,23 @@ public class IdentityMembershipTests
         var identity = IdentityId.New();
         Assert.NotEqual(IdentityMembership.KeyOf(identity, RootOrganisationId.New()), IdentityMembership.KeyOf(identity, RootOrganisationId.New()));
     }
+
+    [Fact]
+    public void AnEndedLinkCanBeReplacedByANewMembershipOnly()
+    {
+        var identity = IdentityId.New();
+        var organisation = RootOrganisationId.New();
+        var first = MembershipId.New();
+        var confirmed = IdentityMembership.DecideConfirm(null, identity, organisation, first, "Acme")!;
+
+        Assert.Null(IdentityMembership.DecideEnd(null, first));
+        Assert.Null(IdentityMembership.DecideEnd(confirmed, MembershipId.New()));
+        var ended = IdentityMembership.DecideEnd(confirmed, first)!;
+        Assert.Null(IdentityMembership.DecideEnd(ended, first));
+        Assert.Throws<InvalidCommandException>(() => IdentityMembership.DecideReserve(ended, identity, organisation, first, "Acme"));
+
+        var second = MembershipId.New();
+        var reserved = IdentityMembership.DecideReserve(ended, identity, organisation, second, "Acme")!;
+        Assert.Equal((ended.Id, second, false, false), (reserved.Id, reserved.Membership, reserved.Confirmed, reserved.Ended));
+    }
 }

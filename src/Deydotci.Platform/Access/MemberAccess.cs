@@ -14,7 +14,7 @@ public record Grant(GrantId Id, RoleId Role, AccessScope Scope, EffectivePeriod 
 /// One member's grants within one root organisation. Marten builds it from the membership's stream,
 /// and authorisation always reads it with <c>FetchLatest</c>, so a revoked grant stops applying at once.
 /// </summary>
-public record MemberAccess(MembershipId Id, IdentityId Identity, string DisplayName, Grant[] Grants, bool Linked = false) : IdentifiedBy<MembershipId>
+public record MemberAccess(MembershipId Id, IdentityId Identity, string DisplayName, Grant[] Grants, bool Linked = false, bool Ended = false) : IdentifiedBy<MembershipId>
 {
     public MembershipId Membership => Id;
 
@@ -32,6 +32,14 @@ public record MemberAccess(MembershipId Id, IdentityId Identity, string DisplayN
             Grants = [.. Grants.Select(grant => grant.Id == e.Grant
                 ? grant with { Revoked = true, Period = grant.Period.EndAt(e.At) }
                 : grant)],
+        };
+
+    /// <summary>Ends every grant too, so that each check that reads grants denies a revoked member without a rule of its own.</summary>
+    public MemberAccess Apply(MembershipRevoked e) =>
+        this with
+        {
+            Ended = true,
+            Grants = [.. Grants.Select(grant => grant.Revoked ? grant : grant with { Revoked = true, Period = grant.Period.EndAt(e.At) })],
         };
 
     /// <summary>The units of every grant, revoked or not. Queries use it to find members within a scope.</summary>
