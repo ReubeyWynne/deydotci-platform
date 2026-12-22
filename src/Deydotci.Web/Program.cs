@@ -1,5 +1,6 @@
 using Deydotci.SessionKeys;
 using Deydotci.Web.Client;
+using Deydotci.Web.Lab;
 using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
 using Hyper.Generated;
@@ -42,6 +43,7 @@ app.MapGet("/health", () => Results.Ok());
 var pages = app.MapGroup("");
 pages.AddEndpointFilter(RefusalPages.ShowAsync);
 pages.MapRoutes();
+if (development) pages.MapRoutes(ShowSessionLab.Group);
 app.Run();
 
 // The tests load three hosts, so this name stays inside its own assembly.

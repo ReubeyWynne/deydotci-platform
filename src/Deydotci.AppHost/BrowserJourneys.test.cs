@@ -81,6 +81,12 @@ public sealed class PlatformFixture : IAsyncLifetime
     public async Task<IPage> NewPersonAsync()
     {
         var context = await browser!.NewContextAsync(new() { BaseURL = Site.ToString() });
+        // DATASTAR_PATH names a copy of Datastar, for a machine that can't reach its CDN.
+        if (Environment.GetEnvironmentVariable("DATASTAR_PATH") is { Length: > 0 } datastar)
+            await context.RouteAsync("**/bundles/datastar.js", route => route.FulfillAsync(new()
+            {
+                Path = datastar, ContentType = "text/javascript", Headers = new Dictionary<string, string> { ["Access-Control-Allow-Origin"] = "*" },
+            }));
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
         return page;
@@ -189,11 +195,19 @@ public sealed class PlatformFixture : IAsyncLifetime
     }
 }
 
+/// <summary>Lets every class of browser tests use one running setup.</summary>
+[CollectionDefinition(Name)]
+public sealed class BrowserTests : ICollectionFixture<PlatformFixture>
+{
+    public const string Name = "Browser tests";
+}
+
 /// <summary>
 /// What only a browser can prove: the redirects, cookies, forms and links that carry a person between the platform and
 /// a real provider. The rules behind each page have their own checks in Deydotci.Platform.
 /// </summary>
-public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<PlatformFixture>, IAsyncLifetime
+[Collection(BrowserTests.Name)]
+public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 {
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
@@ -203,18 +217,18 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         await platform.ClosePeopleAsync();
     }
 
-    private static ILocator Form(IPage page, string name) => page.GetByRole(AriaRole.Form, new() { Name = name, Exact = true });
+    internal static ILocator Form(IPage page, string name) => page.GetByRole(AriaRole.Form, new() { Name = name, Exact = true });
 
-    private static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+    internal static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
 
-    private static async Task Submit(IPage page, string form, string button, params (string Label, string Value)[] fields)
+    internal static async Task Submit(IPage page, string form, string button, params (string Label, string Value)[] fields)
     {
         foreach (var (label, value) in fields) await Form(page, form).GetByLabel(label, new() { Exact = true }).FillAsync(value);
         await Form(page, form).GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync();
     }
 
     /// <summary>Fills in the provider's own login page. A repeated sign-in keeps the username and asks for the password.</summary>
-    private static async Task LogIn(IPage page, string realm, string account)
+    internal static async Task LogIn(IPage page, string realm, string account)
     {
         await Expect(page).ToHaveURLAsync(new Regex($"/realms/{realm}/"));
         var username = page.Locator("input#username");
@@ -225,7 +239,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     }
 
     /// <summary>Signs in with a new account at the provider, and creates an identity for it. Returns the account.</summary>
-    private async Task<string> Register(IPage page, string provider, string name)
+    internal static async Task<string> Register(PlatformFixture platform, IPage page, string provider, string name)
     {
         var account = await platform.NewAccountAsync(provider.ToLowerInvariant(), name);
         await Link(page, $"Sign in with {provider}").ClickAsync();
@@ -245,7 +259,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     public async Task AnInvitedPersonSignsInAtTheProviderAndReturnsToTheInvitation()
     {
         var ada = await platform.NewPersonAsync();
-        await Register(ada, "Harbour", "Ada");
+        await Register(platform, ada, "Harbour", "Ada");
         var acme = await Provision(ada, "Acme");
         await Link(ada, "Members").ClickAsync();
         await Submit(ada, "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
@@ -253,7 +267,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
 
         var ben = await platform.NewPersonAsync();
         await ben.GotoAsync(invitation);
-        await Register(ben, "Harbour", "Ben");
+        await Register(platform, ben, "Harbour", "Ben");
         await Expect(ben.GetByText("You are invited as Ben.")).ToBeVisibleAsync();
         await Submit(ben, "Accept the invitation", "Accept the invitation");
         await Expect(ben).ToHaveURLAsync(new Regex(Regex.Escape(acme) + "$"), new() { Timeout = 30_000 });
@@ -264,7 +278,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     public async Task AnOrganisationThatNeedsAnotherProviderSendsThePersonThereAndBack()
     {
         var ada = await platform.NewPersonAsync();
-        await Register(ada, "Meridian", "Ada");
+        await Register(platform, ada, "Meridian", "Ada");
         var birch = await Provision(ada, "Birch");
         await Link(ada, "deydotci").ClickAsync();
         await Link(ada, "Link Harbour").ClickAsync();
@@ -293,7 +307,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
     public async Task ARestartOfTheHostsSignsNobodyOut()
     {
         var ada = await platform.NewPersonAsync();
-        await Register(ada, "Harbour", "Ada");
+        await Register(platform, ada, "Harbour", "Ada");
         await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
         await platform.RestartAsync("identity");
         await platform.RestartAsync("web");
@@ -314,7 +328,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         var mia = await platform.NewPersonAsync();
         string account;
         await using (await platform.SignInsHappenedAtAsync("meridian", DateTimeOffset.UtcNow.AddMinutes(-11)))
-            account = await Register(mia, "Meridian", "Mia");
+            account = await Register(platform, mia, "Meridian", "Mia");
 
         var cedar = await Provision(mia, "Cedar");
         await Submit(mia, "Add an employer", "Add employer");

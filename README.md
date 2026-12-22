@@ -103,13 +103,15 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Api/ApiDocument.test.cs`, `Api/Views.test.cs` | The committed OpenAPI document matches the API, and the contracts name the same choices as the domain |
 | `Modules.test.cs` | Module boundaries, and that hosts share only the library for session keys |
 | `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, step-up before a detail is revealed, and a restart that signs nobody out |
+| `Deydotci.AppHost/SessionExpiry.test.cs` | A session that ends on an open page: a command, a live stream and unsaved input. It uses `/lab/session`, which only a development host maps |
 
 The integration checks start disposable PostgreSQL, Keycloak and OpenBao containers through Testcontainers, so Docker must be running.
 
-The browser tests start the AppHost with free ports and no stored data, so they can run beside your own copy. Playwright downloads Chromium on the first run, unless `BROWSER_PATH` names an installed one. A failed test saves its pages and every log to `TestResults/browser`. CI sets `Platform__Container=true`, so there the tests drive the built images.
+The browser tests start the AppHost with free ports and no stored data, so they can run beside your own copy. Playwright downloads Chromium on the first run, unless `BROWSER_PATH` names an installed one. The session tests load Datastar from its CDN, unless `DATASTAR_PATH` names a copy of `datastar.js`. A failed test saves its pages and every log to `TestResults/browser`. CI sets `Platform__Container=true`, so there the tests drive the built images.
 
 ```sh
 dotnet inlay test --project Deydotci.AppHost    # the browser tests alone
+dotnet inlay test --project Deydotci.AppHost -- --explicit only   # the cases that Hyper still fails (hyperwidgets issue 227)
 dotnet inlay test --project Deydotci.Platform   # the hosts and their rules
 ```
 
