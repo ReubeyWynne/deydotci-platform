@@ -14,9 +14,10 @@ public static class OrganisationEndpoints
     {
         var now = clock.GetUtcNow();
         var manageable = member.UnitsWith(PermissionKey.OrganisationManage, now);
+        var managesAll = manageable.Any(unit => unit.Id == member.Chart.Root.Id.ToString());
         var policy = member.Chart.SignIn;
         return new(member.ToContext(now), [.. member.Access.Grants.Select(grant => grant.ToView(member.Chart, now))], member.Chart.ToTree(), manageable,
-            manageable.Any(unit => unit.Id == member.Chart.Root.Id.ToString()) && providers.All.Count > 0
+            member.Chart.ToEmployers(), managesAll, managesAll && providers.All.Count > 0
                 ? new(policy.Providers, policy.MaxAgeMinutes, [.. providers.All.Select(p => p.ToView())])
                 : null);
     }
@@ -25,6 +26,10 @@ public static class OrganisationEndpoints
     public static Task AddUnit(AddUnit body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new Onboarding.AddUnit(member.Organisation, member.Id, OrganisationUnitId.New(),
             ParseId.Of<OrganisationUnitId>(body.Parent), body.Name), cancellation);
+
+    [WolverinePost("/api/orgs/{org}/employers", OperationId = "AddEmployer"), RequirePermission(Permissions.OrganisationManage)]
+    public static Task AddEmployer(AddEmployer body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new Onboarding.AddEmployer(member.Organisation, member.Id, EmployerId.New(), body.Name), cancellation);
 
     [WolverinePut("/api/orgs/{org}/sign-in-policy", OperationId = "SetSignInPolicy"), RequirePermission(Permissions.OrganisationManage)]
     public static Task SetSignInPolicy(SetSignInPolicy body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>

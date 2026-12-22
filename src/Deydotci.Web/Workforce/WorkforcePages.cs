@@ -19,14 +19,18 @@ public sealed record WorkersPage(WorkersView View) : Page
             ]),
             View.Rows.Count == 0 ? null : DataList(View.Rows, [
                 new("Name", worker => Shell.Go(new ShowWorker(Org, worker.Id), worker.Name)) { Width = ColumnWidth.Flex() },
-                new("Unit", worker => Text(worker.UnitName)) { Width = ColumnWidth.Flex() },
+                new("Units", worker => Text(string.Join(", ", worker.Units))) { Width = ColumnWidth.Flex() },
+                new("Employers", worker => Text(string.Join(", ", worker.Employers))) { Width = ColumnWidth.Flex() },
+                new("Status", worker => Shell.Dot(worker.Status)),
             ], worker => worker.Id),
             Shell.Pages(View.Paging, page => new ListWorkers(Org, page)),
-        ], "Placeholder records. They prove that lists, totals and exports apply your scope."),
+        ], "People who work in your units, will start there, or left from there."),
         View.WritableUnits.Count == 0 ? null : Shell.Section("Register a worker", [
-            Forms.Post(new RegisterWorker(Org), "Register a worker", [
-                Forms.Units("worker", "Unit", "unit", View.WritableUnits),
+            View.Employers.Count == 0 ? Text("This organisation has no employer yet. An administrator of the whole organisation adds one on the overview page.") : Forms.Post(new RegisterWorker(Org), "Register a worker", [
                 Forms.Input("worker", "Name", "name"),
+                Forms.Employers("worker", View.Employers),
+                Forms.Units("worker", "Unit", "unit", View.WritableUnits),
+                Forms.Input("worker", "First day", "first-day", type: InputType.Date),
                 Forms.Hidden("worker", "worker", Forms.NewId()),
                 Forms.Submit("Register worker"),
             ]),
@@ -49,9 +53,19 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
 
     protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Workforce, [
         Shell.Section(View.Worker.Name, [
-            Text($"Unit: {View.Worker.UnitName}"),
+            Text($"{(View.Worker.Units.Count == 1 ? "Unit" : "Units")}: {string.Join(", ", View.Worker.Units)}"),
             Text($"Access: {View.Access}", TextStyle.Muted),
         ]),
+        .. View.Employments.Select(Employment),
+        View.WritableUnits.Count == 0 || View.Employers.Count == 0 ? null : Shell.Section("Start another employment", [
+            Forms.Post(new StartWorkerEmployment(Org, View.Worker.Id), "Start another employment", [
+                Forms.Employers("employment", View.Employers),
+                Forms.Units("employment", "Unit", "unit", View.WritableUnits),
+                Forms.Input("employment", "First day", "first-day", type: InputType.Date),
+                Forms.Hidden("employment", "employment", Forms.NewId()),
+                Forms.Submit("Start employment"),
+            ]),
+        ], "For a second job, or a return to an earlier employer. The other employments stay as they are."),
         Shell.Section("Confidential details", [
             DataList(Enum.GetValues<DetailKind>(), [
                 new("Detail", kind => Text(Labels.Of(kind))) { Width = ColumnWidth.Flex() },
@@ -59,13 +73,43 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
                     { Width = ColumnWidth.Flex() },
             ], kind => kind.ToString()),
             Reveal(),
-            !View.CanRecord ? null : Forms.Post(new RecordWorkerDetail(Org, View.Worker.Id), "Record a confidential detail", [
+            !View.CanWrite ? null : Forms.Post(new RecordWorkerDetail(Org, View.Worker.Id), "Record a confidential detail", [
                 Forms.Choice("record", "Detail", "category", Enum.GetValues<DetailKind>()),
                 Forms.Input("record", "New value", "value"),
                 Forms.Submit("Save detail"),
             ]),
         ], "Values stay hidden until you reveal one. Every attempt is recorded with your name, the purpose and the kind of detail."),
     ]);
+
+    private Widget Employment(EmploymentView employment) =>
+        Shell.Section($"Employment with {employment.Employer}", [
+            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
+                Expanded(Text(Days(employment.FirstDay, employment.LastDay))),
+                Shell.Dot(employment.Status),
+            ]),
+            DataList(employment.Assignments, [
+                new("Unit", assignment => Text(assignment.UnitName)) { Width = ColumnWidth.Flex() },
+                new("Days", assignment => Text(Days(assignment.FirstDay, assignment.LastDay))) { Width = ColumnWidth.Flex() },
+            ]),
+            !employment.CanChange || employment.Status == WorkStatus.Ended || View.WritableUnits.Count < 2 ? null : Forms.Post(new MoveWorkerToUnit(Org, View.Worker.Id, employment.Id), $"Move within the {Name(employment)}", [
+                Forms.Units("move" + employment.Id, "New unit", "unit", View.WritableUnits),
+                Forms.Input("move" + employment.Id, "First day there", "first-day", type: InputType.Date),
+                Forms.Hidden("move" + employment.Id, "assignment", Forms.NewId()),
+                Forms.Submit("Move worker"),
+            ]),
+            !employment.CanChange ? null : Forms.Post(new EndWorkerEmployment(Org, View.Worker.Id, employment.Id), $"End the {Name(employment)}", [
+                Forms.Input("end" + employment.Id, "Last day", "last-day", employment.LastDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), type: InputType.Date,
+                    hint: "Moves that are planned for after this day are dropped."),
+                Forms.Submit(employment.LastDay is null ? "End employment" : "Correct the last day"),
+            ]),
+        ]).Class("employment");
+
+    /// <summary>The first day tells two employments with one employer apart.</summary>
+    private static string Name(EmploymentView employment) => $"employment with {employment.Employer} from {Day(employment.FirstDay)}";
+
+    private static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+    private static string Days(DateOnly first, DateOnly? last) => last is { } end ? $"{Day(first)} to {Day(end)}" : $"From {Day(first)}";
 
     private Widget? Reveal()
     {

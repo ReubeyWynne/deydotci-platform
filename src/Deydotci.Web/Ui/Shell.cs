@@ -74,6 +74,13 @@ internal static class Shell
             paging.Page < paging.PageCount ? Go(page(paging.Page + 1), "Next") : null,
         ]);
 
+    public static Widget Dot(WorkStatus status) => StatusDot(status switch
+    {
+        WorkStatus.Current => Status.Success,
+        WorkStatus.Upcoming => Status.Neutral,
+        _ => Status.Warning,
+    }, Labels.Of(status));
+
     public static Widget Grant(GrantView grant, Widget? action = null) =>
         Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
             Expanded(Text($"{grant.Role} on {grant.Scope}{(grant.Until is { } until ? $", until {until:d MMM yyyy}" : "")}")),

@@ -1,6 +1,6 @@
 # 009 — Separate employment history, personal data and attendance
 
-**Proposed**
+**Accepted in part**
 
 ## Context
 
@@ -14,7 +14,15 @@ Use effective dates for business changes and record when each change became know
 
 Keep sensitive details in protected mutable storage. Minimise identifiers in events and apply retention rules to linked records. Mask by default. Require scoped permission and recent verified assurance for disclosure. Audit actor, purpose, data category and outcome. Keep disclosed values out of logs, traces and dead letters.
 
-The platform already masks, discloses and audits this way on its placeholder records. See the [disclosure board](../event-model/disclose-details.md). The rest of this record is still a proposal.
+## What is built
+
+The platform holds people, employers, employments and assignments to units. See the [register's board](../event-model/employ-workers.md). It masks, discloses and audits confidential details. See the [disclosure board](../event-model/disclose-details.md).
+
+- **Each worker has one event stream with all their employments.** A decision then sees concurrent employments without a second query, and two changes at the same time can't both commit. Employments and assignments keep IDs of their own, which attendance can refer to.
+- **Employers live on the organisation's stream, beside the units.** Every decision already loads that stream, so it can check an employer without another read.
+- **`WorkerRecord` copies the places of the history.** One database query can then filter by unit, sort by name and page. Each handler stores the events and the copy in one transaction, and a test compares the copy with a replay.
+
+Contracts, positions, locations, reporting lines, employee numbers and attendance are still a proposal.
 
 ## Adoption test
 

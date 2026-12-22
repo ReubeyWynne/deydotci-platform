@@ -43,6 +43,9 @@ internal static class Forms
     public static Widget Units(string key, string label, string name, IEnumerable<UnitView> units) =>
         Choice(key, label, name, [.. units.Select(unit => new ChoiceOption(unit.Id, new string('·', unit.Depth * 2) + (unit.Depth > 0 ? " " : "") + unit.Name))]);
 
+    public static Widget Employers(string key, IEnumerable<EmployerView> employers) =>
+        Choice(key, "Employer", "employer", [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))]);
+
     public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]);
 
     /// <summary>

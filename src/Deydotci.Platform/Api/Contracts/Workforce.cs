@@ -12,20 +12,46 @@ public enum DisclosureReason { Payroll, IdentityCheck, EmergencyContact, WorkerR
 [JsonConverter(typeof(NamesOnly<DisclosureResult>))]
 public enum DisclosureResult { Disclosed, AccessDenied, StepUpRequired, NothingRecorded, WorkerNotFound }
 
-public sealed record WorkerView(string Id, string Name, string UnitName);
+[JsonConverter(typeof(NamesOnly<WorkStatus>))]
+public enum WorkStatus { Upcoming, Current, Ended }
+
+/// <summary>
+/// One worker as the viewer's scope shows them. The units and employers are the current ones, or else the planned ones, or
+/// else the last.
+/// </summary>
+public sealed record WorkerView(string Id, string Name, string[] Units, string[] Employers, WorkStatus Status);
 
 /// <summary>One page of the workers that the viewer can read. <see cref="WritableUnits"/> are where they can register one.</summary>
-public sealed record WorkersView(OrganisationContext Context, WorkerView[] Rows, Paging Paging, UnitView[] WritableUnits);
+public sealed record WorkersView(OrganisationContext Context, WorkerView[] Rows, Paging Paging, UnitView[] WritableUnits, EmployerView[] Employers);
 
-/// <summary>The client chooses the worker's ID once, so a retry can't register the worker twice.</summary>
-public sealed record RegisterWorker(string Worker, string Unit, string Name);
+/// <summary>
+/// Registers a person with their first employment, from <see cref="FirstDay"/>. The client chooses the worker's ID once,
+/// so a retry can't register the worker twice.
+/// </summary>
+public sealed record RegisterWorker(string Worker, string Name, string Employer, string Unit, DateOnly FirstDay);
+
+/// <summary>Starts another employment. The client chooses its ID once, so a retry can't start it twice.</summary>
+public sealed record StartEmployment(string Employment, string Employer, string Unit, DateOnly FirstDay);
+
+/// <summary>Assigns the worker to another unit from <see cref="FirstDay"/>. The client chooses the assignment's ID once.</summary>
+public sealed record MoveWorker(string Assignment, string Unit, DateOnly FirstDay);
+
+/// <summary>Ends an employment after <see cref="LastDay"/>, or corrects the last day of one that ended.</summary>
+public sealed record EndEmployment(DateOnly LastDay);
+
+/// <summary>A stay in one unit. Both days are included, and no last day means that no end is known.</summary>
+public sealed record AssignmentView(string UnitName, DateOnly FirstDay, DateOnly? LastDay);
+
+/// <summary>One employment, with the assignments that the viewer can read. <see cref="CanChange"/> allows a move or an end.</summary>
+public sealed record EmploymentView(string Id, string Employer, DateOnly FirstDay, DateOnly? LastDay, WorkStatus Status, AssignmentView[] Assignments, bool CanChange);
 
 /// <summary>
 /// One worker with every confidential value hidden. <see cref="Held"/> names the kinds that are recorded.
-/// <see cref="StepUp"/> is what the session needs before it can reveal one.
+/// <see cref="StepUp"/> is what the session needs before it can reveal one. <see cref="WritableUnits"/> are where the
+/// viewer can place a worker, and <see cref="Employers"/> are the choices for another employment.
 /// </summary>
-public sealed record WorkerDetailView(OrganisationContext Context, WorkerView Worker, string Access, DetailKind[] Held, bool CanRecord,
-    bool CanDisclose, SignInNeeded? StepUp);
+public sealed record WorkerDetailView(OrganisationContext Context, WorkerView Worker, string Access, EmploymentView[] Employments, UnitView[] WritableUnits,
+    EmployerView[] Employers, DetailKind[] Held, bool CanWrite, bool CanDisclose, SignInNeeded? StepUp);
 
 public sealed record RecordDetail(string Value)
 {

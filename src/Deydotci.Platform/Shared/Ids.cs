@@ -75,11 +75,36 @@ public readonly record struct GrantId(Guid Value) : IGuidId<GrantId>
     public override string ToString() => Value.ToString("N");
 }
 
+/// <summary>A person on the workforce register. It stays the same across employments, and it isn't an account.</summary>
 [JsonConverter(typeof(GuidIdJsonConverter<WorkerId>))]
 public readonly record struct WorkerId(Guid Value) : IGuidId<WorkerId>
 {
     public static WorkerId From(Guid value) => new(value);
     public static WorkerId New() => new(NewId.Next());
+    public override string ToString() => Value.ToString("N");
+}
+
+[JsonConverter(typeof(GuidIdJsonConverter<EmployerId>))]
+public readonly record struct EmployerId(Guid Value) : IGuidId<EmployerId>
+{
+    public static EmployerId From(Guid value) => new(value);
+    public static EmployerId New() => new(NewId.Next());
+    public override string ToString() => Value.ToString("N");
+}
+
+[JsonConverter(typeof(GuidIdJsonConverter<EmploymentId>))]
+public readonly record struct EmploymentId(Guid Value) : IGuidId<EmploymentId>
+{
+    public static EmploymentId From(Guid value) => new(value);
+    public static EmploymentId New() => new(NewId.Next());
+    public override string ToString() => Value.ToString("N");
+}
+
+[JsonConverter(typeof(GuidIdJsonConverter<AssignmentId>))]
+public readonly record struct AssignmentId(Guid Value) : IGuidId<AssignmentId>
+{
+    public static AssignmentId From(Guid value) => new(value);
+    public static AssignmentId New() => new(NewId.Next());
     public override string ToString() => Value.ToString("N");
 }
 

@@ -9,13 +9,18 @@ public sealed record OrganisationContext(string Id, string Name, string SignedIn
 /// <summary>A unit in tree order, with its depth below the root.</summary>
 public sealed record UnitView(string Id, string Name, int Depth);
 
+/// <summary>A legal entity of the organisation that employs people.</summary>
+public sealed record EmployerView(string Id, string Name);
+
 /// <summary><see cref="ManageableUnits"/> are the units that the member can add a unit under.</summary>
 public sealed record OrganisationView(OrganisationContext Context, GrantView[] YourGrants, UnitView[] Units, UnitView[] ManageableUnits,
-    SignInPolicyView? SignInPolicy);
+    EmployerView[] Employers, bool CanAddEmployers, SignInPolicyView? SignInPolicy);
 
 /// <summary>The policy and the providers to choose from, for a member who can change it.</summary>
 public sealed record SignInPolicyView(string[] Providers, int? MaxAgeMinutes, ProviderView[] Available);
 
 public sealed record AddUnit(string Parent, string Name);
+
+public sealed record AddEmployer(string Name);
 
 public sealed record SetSignInPolicy(string[] Providers, int? MaxAgeMinutes);

@@ -21,6 +21,16 @@ public sealed partial record CreateUnit(string Org)
     }
 }
 
+[Route("POST /orgs/{Org}/employers")]
+public sealed partial record CreateEmployer(string Org)
+{
+    public static async Task<IResult> Handle(CreateEmployer route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    {
+        await api.AddEmployer(route.Org, new() { Name = form.Text("name") }, cancellation);
+        return Results.Redirect(new ShowOrganisation(route.Org).Url);
+    }
+}
+
 [Route("POST /orgs/{Org}/sign-in-policy")]
 public sealed partial record ChangeSignInPolicy(string Org)
 {
@@ -53,6 +63,14 @@ public sealed record OrganisationPage(OrganisationView View) : Page
                 Forms.Submit("Add unit"),
             ]),
         ]),
+        Shell.Section("Employers", [
+            View.Employers.Count == 0 ? Text("No employers yet", TextStyle.Muted)
+                : Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [.. View.Employers.Select(employer => Text(employer.Name).Class("employer"))]),
+            !View.CanAddEmployers ? null : Forms.Post(new CreateEmployer(View.Context.Id), "Add an employer", [
+                Forms.Input("employer", "Employer name", "name", View.Employers.Count == 0 ? View.Context.Name : null),
+                Forms.Submit("Add employer"),
+            ]),
+        ], "The legal entities that employ people. One employer can staff several units."),
         View.SignInPolicy is null ? null : SignInPolicy(View.SignInPolicy),
     ]);
 

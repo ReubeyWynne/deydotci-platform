@@ -27,12 +27,12 @@ public record ConfidentialDetails(Guid Id, Dictionary<DetailCategory, SealedValu
 
     /// <summary>
     /// Decides whether the actor may record a detail, and returns the value to encrypt. The actor needs
-    /// <see cref="PermissionKey.WorkforceWrite"/> on the worker's unit. A missing worker gets the same refusal as one
+    /// <see cref="PermissionKey.WorkforceWrite"/> on one of the worker's units. A missing worker gets the same refusal as one
     /// outside the actor's scope, so the answer can't confirm that a worker exists.
     /// </summary>
-    public static Sensitive Decide(RecordWorkerDetail command, OrganisationChart chart, MemberAccess actor, WorkforceRecord? worker, DateTimeOffset now)
+    public static Sensitive Decide(RecordWorkerDetail command, OrganisationChart chart, MemberAccess actor, WorkerRecord? worker, DateTimeOffset now)
     {
-        if (worker is null || !AccessPolicy.Decide(actor, chart, PermissionKey.WorkforceWrite, worker.Unit, now).Allowed)
+        if (worker is null || !worker.Decide(actor, chart, PermissionKey.WorkforceWrite, now).Allowed)
             throw new AccessDeniedException("You can't change this worker's details.");
         if (!Enum.IsDefined(command.Category))
             throw new InvalidCommandException("Choose a kind of detail from the list.");
@@ -56,7 +56,7 @@ public static class RecordWorkerDetailHandler
     public static async Task<IMartenOp> Handle(RecordWorkerDetail command,
         [ReadModel(nameof(RecordWorkerDetail.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(RecordWorkerDetail.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
-        [Entity(nameof(RecordWorkerDetail.Worker), Required = false)] WorkforceRecord? worker,
+        [Entity(nameof(RecordWorkerDetail.Worker), Required = false)] WorkerRecord? worker,
         [Entity(nameof(RecordWorkerDetail.Worker), Required = false)] ConfidentialDetails? existing,
         ValueProtector protector, TimeProvider clock, CancellationToken cancellation)
     {

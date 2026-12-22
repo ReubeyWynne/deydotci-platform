@@ -25,3 +25,6 @@ public record SetSignInPolicy(RootOrganisationId Organisation, MembershipId Acto
     SessionAuthentication[] Session);
 
 public record AddUnit(RootOrganisationId Organisation, MembershipId Actor, OrganisationUnitId Unit, OrganisationUnitId Parent, string Name);
+
+/// <summary>Adds a legal entity that can employ people. It needs authority over the whole organisation.</summary>
+public record AddEmployer(RootOrganisationId Organisation, MembershipId Actor, EmployerId Employer, string Name);

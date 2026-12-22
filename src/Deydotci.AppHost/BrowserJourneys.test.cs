@@ -317,8 +317,9 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
             account = await Register(mia, "Meridian", "Mia");
 
         var cedar = await Provision(mia, "Cedar");
+        await Submit(mia, "Add an employer", "Add employer");
         await Link(mia, "Workforce").ClickAsync();
-        await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"));
+        await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
         await Link(mia, "Nell").ClickAsync();
         await Form(mia, "Record a confidential detail").GetByLabel("Detail").SelectOptionAsync("Bank account");
         await Submit(mia, "Record a confidential detail", "Save detail", ("New value", "GB00 TEST 1234"));

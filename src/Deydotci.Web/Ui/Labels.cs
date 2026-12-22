@@ -25,6 +25,10 @@ internal static class Labels
         GrantStatus.Expired => "expired",
         GrantStatus.Revoked => "revoked",
 
+        WorkStatus.Upcoming => "not started",
+        WorkStatus.Current => "current",
+        WorkStatus.Ended => "ended",
+
         StorageKind.Shared => "shared database",
         StorageKind.Dedicated => "dedicated database",
         _ => value.ToString(),

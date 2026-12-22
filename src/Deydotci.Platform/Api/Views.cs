@@ -25,6 +25,9 @@ public static class Views
     public static UnitView[] ToTree(this OrganisationChart chart) =>
         [.. chart.InTreeOrder().Select(unit => new UnitView(unit.Id.ToString(), unit.Name, chart.Depth(unit.Id)))];
 
+    public static EmployerView[] ToEmployers(this OrganisationChart chart) =>
+        [.. chart.Employers.OrderBy(employer => employer.Name).Select(employer => new EmployerView(employer.Id.ToString(), employer.Name))];
+
     /// <summary>The units in which the member holds a permission now, in tree order.</summary>
     public static UnitView[] UnitsWith(this SignedInMember member, PermissionKey permission, DateTimeOffset now)
     {

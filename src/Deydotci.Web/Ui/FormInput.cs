@@ -20,6 +20,8 @@ public sealed class FormInput(IFormCollection form)
         : DateOnly.TryParseExact(Text(name), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date
         : throw new RefusedException("The form has an invalid date.");
 
+    public DateOnly RequiredDate(string name) => Date(name) ?? throw new RefusedException("Choose a date.");
+
     public int? Number(string name) => string.IsNullOrWhiteSpace(Text(name)) ? null
         : int.TryParse(Text(name), CultureInfo.InvariantCulture, out var number) ? number
         : throw new RefusedException("The form has an invalid number.");

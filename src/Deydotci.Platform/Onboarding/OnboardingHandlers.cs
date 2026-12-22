@@ -44,6 +44,19 @@ public static class AddUnitHandler
     }
 }
 
+public static class AddEmployerHandler
+{
+    public static EmployerAdded Handle(AddEmployer command,
+        [WriteModel(nameof(AddEmployer.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+        [ReadModel(nameof(AddEmployer.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
+        TimeProvider clock)
+    {
+        var now = clock.GetUtcNow();
+        new AccessContext(chart, actor).Decide(PermissionKey.OrganisationManage, chart.Root.Id, now).ThrowIfDenied();
+        return chart.DecideAddEmployer(command.Employer, command.Name, now);
+    }
+}
+
 public static class SetSignInPolicyHandler
 {
     public static SignInPolicyChanged Handle(SetSignInPolicy command,
