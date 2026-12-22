@@ -164,7 +164,9 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
         // Every retry fails, so Wolverine dead-letters the step and the saga hears about it. The request leaves
         // Accepted with a safe reason, and the root stays hidden.
         var record = await WaitFor(control, id, ProvisioningStatus.Stalled);
-        Assert.Equal(ProvisioningRetries.Cooldowns.Length + 1, probe.Attempts);
+        // Every retry ran. The durable inbox may also hand the same step to a second delivery while the first retries,
+        // so the count is a lower bound. Each step is safe to repeat.
+        Assert.True(probe.Attempts >= ProvisioningRetries.Cooldowns.Length + 1, $"The step ran {probe.Attempts} times.");
         Assert.Equal(ProvisioningSaga.PausedReason, record.Failure);
         var orgPath = "/orgs/" + record.Root.ToTenantId();
         Assert.Equal(HttpStatusCode.NotFound, (await founder.Get(orgPath)).StatusCode);
