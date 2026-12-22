@@ -92,7 +92,7 @@ string Required(string key) => configuration[key] is { Length: > 0 } value ? val
 // certificate goes into the list before the old one leaves it.
 void AddCertificates(OpenIddictServerBuilder options)
 {
-    if (builder.Environment.IsDevelopment())
+    if (builder.Environment.IsDevelopment() && !configuration.GetSection("Certificates").Exists())
     {
         options.AddDevelopmentSigningCertificate().AddDevelopmentEncryptionCertificate();
         return;

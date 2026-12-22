@@ -60,7 +60,7 @@ The pages are native HTML forms, so they work while Datastar's CDN is unreachabl
 | Identity | `ConnectionStrings__Identity` | Its own PostgreSQL database, which no other host may open |
 | Identity | `Issuer` | Its public HTTPS address |
 | Identity | `Web__Address`, `Web__Secret` | The public address of the pages, and the secret that they share |
-| Identity | `Certificates__Signing__0`, `Certificates__Encryption__0`, `Certificates__Password` | PKCS #12 files. To replace one, add the new file, restart, and remove the old one after the longest token lifetime of 12 hours |
+| Identity | `Certificates__Signing__0`, `Certificates__Encryption__0`, `Certificates__Password` | PKCS #12 files. To replace one, add the new file, restart the identity host and then the platform, and remove the old one after the longest token lifetime of 12 hours |
 | Identity, Web | `SessionKeys__Files__0` | [A key file](docs/operations/session-keys.md) for each host, which keeps people signed in across restarts |
 | Web | `SessionKeys__Folder` | Where the pages store their encrypted session keys. The image uses `/session-keys`, so mount lasting storage there |
 | Platform | `ConnectionStrings__Platform` | The control plane's database |

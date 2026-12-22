@@ -57,7 +57,7 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 
 ## Deferred
 
-- Alerts for the identity host, and a rehearsal of replacing its certificates.
+- Alerts for the identity host, and a rehearsal of replacing its certificates. A running API refuses tokens from a new signing certificate at first, because it keeps the issuer's keys that it already read. Restarting the API after the identity host makes it read them again, and sign-ins fail in between.
 - Assurance levels in a sign-in policy, such as a required second factor, and a step-up window for each organisation.
 - How OpenBao unlocks in production, which depends on the host. Requiring post-quantum key exchange to PostgreSQL and OpenBao also waits for the host.
 - Retention, export and erasure of personal data. Names are still plain text in membership events, which can't be changed.
