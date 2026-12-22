@@ -106,6 +106,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
                 new Dictionary<string, string> { ["name"] = name, ["storage"] = storage.ToString().ToLowerInvariant() });
             Assert.Equal(HttpStatusCode.Found, accepted.StatusCode);
             progress = accepted.Headers.Location!.OriginalString;
+            if (storage == Tenancy.StorageChoice.Dedicated) await first.Approve(progress);
             await stop.Reached.WaitAsync(TimeSpan.FromSeconds(30), cancel);
 
             var request = Guid.ParseExact(progress["/provisioning/".Length..], "N");
@@ -160,6 +161,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
         using var accepted = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
             new Dictionary<string, string> { ["name"] = name, ["storage"] = storage.ToString().ToLowerInvariant() });
         var progress = accepted.Headers.Location!.OriginalString;
+        if (storage == Tenancy.StorageChoice.Dedicated) await host.Approve(progress);
         var id = Guid.ParseExact(progress["/provisioning/".Length..], "N");
         var control = host.Services.GetRequiredService<Tenancy.IControlPlaneStore>();
 
@@ -225,6 +227,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
         using var accepted = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
             new Dictionary<string, string> { ["name"] = "Outage Ltd", ["storage"] = "dedicated" });
         var progress = accepted.Headers.Location!.OriginalString;
+        await host.Approve(progress);
         var id = Guid.ParseExact(progress["/provisioning/".Length..], "N");
 
         // While the control plane is down, the step's retries run out and Wolverine can't store the dead letter either.
@@ -301,6 +304,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
         using var accepted = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
             new Dictionary<string, string> { ["name"] = "Resume Ltd", ["storage"] = "dedicated" });
         var progress = accepted.Headers.Location!.OriginalString;
+        await host.Approve(progress);
         var id = Guid.ParseExact(progress["/provisioning/".Length..], "N");
 
         // Extra resumes while the saga runs and after it ends send steps again, which find their work done.

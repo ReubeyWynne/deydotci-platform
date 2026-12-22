@@ -1,6 +1,7 @@
 using Deydotci.Platform.Shared;
 using Marten;
 using Npgsql;
+using Weasel.Postgresql.Connections;
 
 namespace Deydotci.Platform.Tenancy;
 
@@ -53,3 +54,14 @@ public sealed class TenantDatabases(IDocumentStore tenants, TenantDatabaseOption
 /// <c>{Prefix}shared</c>, and a dedicated one is <c>{Prefix}org_{organisation}</c>.
 /// </summary>
 public sealed record TenantDatabaseOptions(string ServerConnectionString, string Prefix);
+
+/// <summary>Opens at most a few connections to each database, for a command that runs beside the server.</summary>
+public sealed class LimitedDataSources : INpgsqlDataSourceFactory
+{
+    public static string Limit(string connectionString) => new NpgsqlConnectionStringBuilder(connectionString) { MaxPoolSize = 5 }.ConnectionString;
+
+    public NpgsqlDataSource Create(string connectionString) => NpgsqlDataSource.Create(Limit(connectionString));
+
+    public NpgsqlDataSource Create(string masterConnectionString, string databaseName) =>
+        Create(new NpgsqlConnectionStringBuilder(masterConnectionString) { Database = databaseName }.ConnectionString);
+}

@@ -26,6 +26,15 @@ public sealed partial record ShowProvisioning(string Request)
     public static async Task<IResult> Handle(ShowProvisioning route, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
         var view = await api.GetProvisioning(route.Request, cancellation);
+        if (view.Progress == Client.Progress.AwaitingApproval)
+        {
+            // Approval can take days, so the page checks less often than it does while the work runs.
+            http.Response.Headers["Refresh"] = "60";
+            return new MessagePage($"{view.Name} is waiting for approval",
+                "Our staff approve each dedicated database before it's created. Keep this page's address to see their answer. Once they approve, the organisation also appears on your home page.");
+        }
+        if (view.Progress == Client.Progress.Refused)
+            return new MessagePage($"{view.Name} can't be set up", view.Reason ?? "This can't be finished.", StatusCodes.Status409Conflict);
         return ProgressPage.For(http, view.Progress, view.Reason, view.Organisation,
             ($"Setting up {view.Name}", $"Setting up {view.Name} has paused", view.Storage == StorageKind.Dedicated
                 ? "Creating its own database and the founding administrator's access. This page opens it when it's ready."

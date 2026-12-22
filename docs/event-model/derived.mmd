@@ -113,105 +113,108 @@ eventmodeling
     %% ConfirmMember (Command)
     rf 48 cmd ConfirmMember
 
+    %% DecideStorage (Command)
+    rf 49 cmd DecideStorage
+
     %% JoinStepCompleted (Command)
-    rf 49 cmd JoinStepCompleted
+    rf 50 cmd JoinStepCompleted
 
     %% JoinStepRejected (Command)
-    rf 50 cmd JoinStepRejected
+    rf 51 cmd JoinStepRejected
 
     %% LinkFounder (Command)
-    rf 51 cmd LinkFounder
+    rf 52 cmd LinkFounder
 
     %% LinkMember (Command)
-    rf 52 cmd LinkMember
+    rf 53 cmd LinkMember
 
     %% PrepareStorage (Command)
-    rf 53 cmd PrepareStorage
+    rf 54 cmd PrepareStorage
 
     %% ProvisionOrganisation (Command)
-    rf 54 cmd ProvisionOrganisation
-    tf 55 evt OrganisationChart.OrganisationProvisioned
-    rf 56 evt MemberAccess.MembershipStarted ->> 54
-    rf 57 evt MemberAccess.AccessGranted ->> 54
+    rf 55 cmd ProvisionOrganisation
+    tf 56 evt OrganisationChart.OrganisationProvisioned
+    rf 57 evt MemberAccess.MembershipStarted ->> 55
+    rf 58 evt MemberAccess.AccessGranted ->> 55
 
     %% ProvisioningStepCompleted (Command)
-    rf 58 cmd ProvisioningStepCompleted
+    rf 59 cmd ProvisioningStepCompleted
 
     %% ProvisioningStepFailed (Command)
-    rf 59 cmd ProvisioningStepFailed
+    rf 60 cmd ProvisioningStepFailed
 
     %% ReserveIdentity (Command)
-    rf 60 cmd ReserveIdentity
+    rf 61 cmd ReserveIdentity
 
     %% ResumeJoin (Command)
-    rf 61 cmd ResumeJoin
+    rf 62 cmd ResumeJoin
 
     %% ResumeProvisioning (Command)
-    rf 62 cmd ResumeProvisioning
+    rf 63 cmd ResumeProvisioning
 
     %% StartJoin (Command)
-    rf 63 cmd StartJoin
+    rf 64 cmd StartJoin
 
     %% StartMembership (Command)
-    rf 64 cmd StartMembership
+    rf 65 cmd StartMembership
 
     %% StartProvisioning (Command)
-    rf 65 cmd StartProvisioning
+    rf 66 cmd StartProvisioning
 
     %% DiscloseWorkerDetail (Command)
-    rf 66 cmd DiscloseWorkerDetail
+    rf 67 cmd DiscloseWorkerDetail
 
     %% ExportWorkers (Command)
-    rf 67 cmd ExportWorkers
+    rf 68 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 68 cmd GetWorker
+    rf 69 cmd GetWorker
 
     %% ListDisclosures (Command)
-    rf 69 cmd ListDisclosures
+    rf 70 cmd ListDisclosures
 
     %% ListWorkers (Command)
-    rf 70 cmd ListWorkers
+    rf 71 cmd ListWorkers
 
     %% RecordWorkerDetail (Command)
-    rf 71 cmd RecordWorkerDetail
+    rf 72 cmd RecordWorkerDetail
 
     %% OrganisationChart (View)
-    rf 72 rmo OrganisationChart ->> 04 ->> 10 ->> 12 ->> 55
+    rf 73 rmo OrganisationChart ->> 04 ->> 10 ->> 12 ->> 56
 
     %% MemberAccess (View) in DelegateAccess
-    rf 73 evt MemberAccess.MembershipLinked
-    rf 74 rmo MemberAccess ->> 29 ->> 34 ->> 38 ->> 40 ->> 56 ->> 57 ->> 73
+    rf 74 evt MemberAccess.MembershipLinked
+    rf 75 rmo MemberAccess ->> 29 ->> 34 ->> 38 ->> 40 ->> 57 ->> 58 ->> 74
 
     %% EmploymentHistory (View)
-    rf 75 rmo EmploymentHistory ->> 14 ->> 15 ->> 16 ->> 20 ->> 21 ->> 23 ->> 25
+    rf 76 rmo EmploymentHistory ->> 14 ->> 15 ->> 16 ->> 20 ->> 21 ->> 23 ->> 25
 
     %% GET /api/joins/{join} (Query)
-    rf 76 rmo JoinView
+    rf 77 rmo JoinView
 
     %% GET /api/orgs/{org} (Query)
-    rf 77 rmo OrganisationView
+    rf 78 rmo OrganisationView
 
     %% GET /api/orgs/{org}/disclosures (Query)
-    rf 78 rmo DisclosuresView
+    rf 79 rmo DisclosuresView
 
     %% GET /api/orgs/{org}/members (Query)
-    rf 79 rmo MembersView
+    rf 80 rmo MembersView
 
     %% GET /api/orgs/{org}/workers (Query)
-    rf 80 rmo WorkersView
+    rf 81 rmo WorkersView
 
     %% GET /api/orgs/{org}/workers.csv (Query)
-    rf 81 rmo IResult
+    rf 82 rmo IResult
 
     %% GET /api/orgs/{org}/workers/{worker} (Query)
-    rf 82 rmo WorkerDetailView
+    rf 83 rmo WorkerDetailView
 
     %% GET /api/provisioning/{request} (Query)
-    rf 83 rmo ProvisioningView
+    rf 84 rmo ProvisioningView
 
     %% GET /api/session (Query)
-    rf 84 rmo SessionView
+    rf 85 rmo SessionView
 
     entity AccessGranted
     entity AccessRevoked

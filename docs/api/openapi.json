@@ -2125,7 +2125,8 @@
           "Working",
           "Paused",
           "Done",
-          "Refused"
+          "Refused",
+          "AwaitingApproval"
         ]
       },
       "ProviderView": {

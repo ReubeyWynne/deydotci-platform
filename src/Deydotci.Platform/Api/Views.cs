@@ -57,6 +57,7 @@ public static class Views
             ProvisioningStatus.Completed => Progress.Done,
             ProvisioningStatus.Stalled => Progress.Paused,
             ProvisioningStatus.Failed => Progress.Refused,
+            ProvisioningStatus.AwaitingApproval => Progress.AwaitingApproval,
             _ => Progress.Working,
         }, request.Failure, request.Status == ProvisioningStatus.Completed ? request.Root.ToTenantId() : null);
 
