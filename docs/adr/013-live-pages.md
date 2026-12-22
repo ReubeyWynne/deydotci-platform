@@ -21,7 +21,7 @@ A list on an open page went out of date until someone reloaded it. The pages and
 - A stream patches lists and totals, and never a form. A line above the form says when its choices are out of date.
 - A viewer has one mark and no queue. It reads at most once a second, and one copy of the pages runs at most 4 of these reads at a time, so that they don't delay the pages that people open.
 - When the session is over, the page shows a link to sign in and keeps what the person was typing. A viewer who lost access loses the content too.
-- The last patch of a stream carries the ID `over`. Datastar asks once more with that ID and gets an answer without content, which is the only thing that always stops it.
+- The last patch of a stream carries the ID `over`. Datastar can ask once more with that ID, when it reads the end of the stream before it has dropped the replaced element. It then gets an answer without content, which is the only thing that always stops it.
 - A stream request doesn't count as activity. The cookie keeps the time of the last other request, so a page that stays open doesn't extend the 12-hour limit. Deyci hasn't decided this yet, and `Session.NoteActivity` is the only place to change.
 - The page works without the stream, and without script.
 
