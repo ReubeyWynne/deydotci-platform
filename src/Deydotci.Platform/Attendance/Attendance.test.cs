@@ -56,19 +56,19 @@ public class AttendanceTests(PlatformFixture app) : IClassFixture<PlatformFixtur
         async Task<(string Approved, string Waiting, int Rows)> Totals()
         {
             page = await founder.Page(week);
-            return (page.QuerySelector(".approved")!.TextContent, page.QuerySelector(".waiting")!.TextContent, page.QuerySelectorAll("tbody tr").Length);
+            return (page.QuerySelector(".approved .figure")!.TextContent, page.QuerySelector(".waiting .figure")!.TextContent, page.QuerySelectorAll(".entry").Length);
         }
-        Assert.Equal(("Approved: 0 h 00 min", "Waiting for approval: 11 h 30 min", 2), await Totals());
+        Assert.Equal(("0 h", "11 h 30 min", 2), await Totals());
         Assert.Contains("Nobody has recorded time", (await founder.Page(org + "/time?day=2026-01-19")).Body!.TextContent);
 
         // An approval on the list counts once, however often it arrives, and returns to the same week.
         foreach (var _ in new[] { 1, 2 })
             using (var response = await founder.Submit(page, "Approve Nell, Wed 14 Jan 2026, 09:00 to 17:00"))
                 Assert.Contains("2026-01-12", response.Headers.Location!.ToString());
-        Assert.Equal(("Approved: 7 h 30 min", "Waiting for approval: 4 h 00 min", 2), await Totals());
+        Assert.Equal(("7 h 30 min", "4 h", 2), await Totals());
 
         // The same correction arrives twice. It takes the approval away, and the time still counts once.
-        var entry = page.QuerySelector("tbody a")!.GetAttribute("href")!;
+        var entry = page.QuerySelector(".entry a")!.GetAttribute("href")!;
         page = await founder.Page(entry);
         Assert.Equal("Europe/London", page.QuerySelector("form[aria-label='Correct this time'] input[name='zone']")!.GetAttribute("value"));
         foreach (var _ in new[] { 1, 2 })
@@ -76,15 +76,14 @@ public class AttendanceTests(PlatformFixture app) : IClassFixture<PlatformFixtur
                 Assert.Equal(HttpStatusCode.Found, response.StatusCode);
         // This page is out of date now, so its other forms change nothing.
         using (var response = await founder.Submit(page, "Void this time")) Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(("Approved: 0 h 00 min", "Waiting for approval: 10 h 30 min", 2), await Totals());
+        Assert.Equal(("0 h", "10 h 30 min", 2), await Totals());
         Assert.Equal(HttpStatusCode.Found, await Submit(entry, "Approve this time"));
         Assert.Equal(HttpStatusCode.Found, await Submit(entry, "Void this time", new() { ["reason"] = "RecordedTwice" }));
-        Assert.Equal(("Approved: 0 h 00 min", "Waiting for approval: 4 h 00 min", 2), await Totals());
+        Assert.Equal(("0 h", "4 h", 2), await Totals());
 
         page = await founder.Page(entry);
-        Assert.Equal(["Recorded", "Approved", "Corrected: The worker asked for it", "Approved", "Voided: Recorded twice"],
-            page.QuerySelectorAll(".changes tbody tr").Select(change => change.Children[2].TextContent.Trim()));
-        Assert.All(page.QuerySelectorAll(".changes tbody tr"), change => Assert.Equal("Wyn", change.Children[1].TextContent.Trim()));
+        Assert.Equal(["Voided by Wyn: recorded twice", "Approved by Wyn", "Corrected by Wyn: the worker asked for it", "Approved by Wyn", "Recorded by Wyn"],
+            page.QuerySelectorAll(".change-what").Select(change => change.TextContent.Trim()));
         Assert.DoesNotContain(page.QuerySelectorAll("form"), form => form.GetAttribute("aria-label")!.EndsWith("this time"));
         using var missing = await founder.Get(entry[..^4] + "0000");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);

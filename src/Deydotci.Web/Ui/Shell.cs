@@ -10,18 +10,17 @@ namespace Deydotci.Web.Ui;
 /// <summary>The rules that the kit has no widget for. Everything else comes from the kit's Drafting theme.</summary>
 internal static class Look
 {
-    public const string Css = """
-        .platform { box-sizing: border-box; width: 100%; max-width: 60rem; margin-inline: auto; padding: 1.5rem 1.25rem 3rem; height: auto; min-height: 100%; }
-        .platform a:not(.ui-tab, .brand) { color: var(--ui-accent); text-decoration: underline; text-underline-offset: 0.2em; }
-        .brand { font-weight: 700; color: var(--hw-ink); text-decoration: none; }
-        .invitation-link { font-family: var(--ui-font-mono); overflow-wrap: anywhere; user-select: all; }
-        .notice:empty { display: none; }
-        .fold { display: block; }
-        .fold > summary { display: list-item; list-style: disclosure-closed inside; width: fit-content; cursor: pointer; color: var(--ui-accent); padding-block: 0.25rem; }
-        .fold > summary > * { display: inline; }
-        .fold[open] > summary { list-style-type: disclosure-open; margin-bottom: 0.75rem; }
-        .masked { letter-spacing: 0.1em; }
-        """;
+    public static readonly string Css = Read();
+
+    /// <summary>The kit's theme without boxes: rules and space separate the sections.</summary>
+    public static readonly ThemeData Theme = Drafting.Theme.With(Tokens.PanelStyle, "ruled");
+
+    private static string Read()
+    {
+        using var stream = typeof(Look).Assembly.GetManifestResourceStream("look.css") ?? throw new InvalidOperationException("The build left out look.css.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 }
 
 /// <summary>The areas of an organisation, in the order of its navigation.</summary>
@@ -33,19 +32,21 @@ internal enum Area { Overview, Members, Workforce, Attendance, Audit }
 /// </summary>
 internal static class Shell
 {
-    public static Widget Frame(string? signedInAs, IReadOnlyList<Widget?> content) =>
+    public static Widget Frame(string? signedInAs, IReadOnlyList<Widget?> content, Widget? where = null) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 16, children: [
-                Expanded(Row(children: [Go(new ShowHome(), "deydotci").Class("brand")])),
-                signedInAs is null ? null : Text($"Signed in as {signedInAs}", TextStyle.Muted),
+                Expanded(Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [Go(new ShowHome(), "deydotci").Class("brand plain"), where is null ? null : Text("/").Class("slash").Attr("aria-hidden", "true"), where])),
+                signedInAs is null ? null : Text($"Signed in as {signedInAs}", TextStyle.Muted).Class("who"),
                 signedInAs is null ? null : Forms.PostInline(new SignOut(), "Sign out", [SubmitButton("Sign out", ButtonVariant.Ghost)]),
-            ]),
-            Rule(),
+            ]).Class("top"),
             .. content,
         ]).Class("platform");
 
-    /// <summary>A page of one organisation, with links to the areas that the member can open.</summary>
-    public static Widget Organisation(OrganisationContext context, Area area, IReadOnlyList<Widget?> content)
+    /// <summary>
+    /// A page of one organisation, with links to the areas that the member can open. A page without a
+    /// <paramref name="heading"/> brings one of its own.
+    /// </summary>
+    public static Widget Organisation(OrganisationContext context, Area area, IReadOnlyList<Widget?> content, string? heading)
     {
         (Area Area, string Label, IRoute Route)[] areas =
         [
@@ -53,16 +54,16 @@ internal static class Shell
             .. context.CanDelegate ? [(Area.Members, "Members", new ListMembers(context.Id))] : Array.Empty<(Area, string, IRoute)>(),
             (Area.Workforce, "Workforce", new ListWorkers(context.Id)),
             .. context.CanReadTime ? [(Area.Attendance, "Attendance", new ListTime(context.Id))] : Array.Empty<(Area, string, IRoute)>(),
-            .. context.CanAudit ? [(Area.Audit, "Disclosure audit", new ListDisclosures(context.Id))] : Array.Empty<(Area, string, IRoute)>(),
+            .. context.CanAudit ? [(Area.Audit, "Audit", new ListDisclosures(context.Id))] : Array.Empty<(Area, string, IRoute)>(),
         ];
         return Frame(context.SignedInAs, [
-            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [Label("ROOT ORGANISATION"), Headline(context.Name)]),
             // The look of the kit's RouteTabs, whose links are always Datastar requests.
             Container(tag: SemanticTag.Nav, child: Row(children:
                 [.. areas.Select(a => a.Area == area ? Go(a.Route, a.Label).Class("ui-tab").Attr("aria-current", "page") : Go(a.Route, a.Label).Class("ui-tab"))])
                 .Class("ui-tablist")).Class("ui-tabs-nav").Attr("aria-label", context.Name),
+            heading is null ? null : Headline(heading),
             .. content,
-        ]);
+        ], Text(context.Name).Class("where"));
     }
 
     public static Widget Section(string title, IReadOnlyList<Widget?> children, string? note = null) =>
