@@ -23,6 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Deydotci.SessionKeys/Deydotci.SessionKeys.csproj" />
+    <InternalsVisibleTo Include="Deydotci.Web.Tests" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Deydotci.Web.Client" />

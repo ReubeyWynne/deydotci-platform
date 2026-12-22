@@ -11,6 +11,12 @@ public sealed record WebClient(Uri Address, string Secret)
     /// <summary>The scope that a client asks for, and the audience of the token that it then gets.</summary>
     public const string ApiScope = "platform", ApiAudience = "deydotci-platform";
 
+    /// <summary>
+    /// The scope of the token that the client gets for itself, without a person. It opens only the stream that says which
+    /// areas of which organisations changed.
+    /// </summary>
+    public const string SignalsScope = "signals";
+
     /// <summary>Writes the client's current settings, so that a changed address or secret needs only a restart.</summary>
     public async Task RegisterAsync(IOpenIddictApplicationManager applications, CancellationToken cancellation)
     {
@@ -23,8 +29,8 @@ public sealed record WebClient(Uri Address, string Secret)
             {
                 Permissions.Endpoints.Authorization, Permissions.Endpoints.PushedAuthorization, Permissions.Endpoints.Token,
                 Permissions.Endpoints.EndSession, Permissions.Endpoints.Revocation,
-                Permissions.GrantTypes.AuthorizationCode, Permissions.GrantTypes.RefreshToken, Permissions.ResponseTypes.Code,
-                Permissions.Prefixes.Scope + ApiScope,
+                Permissions.GrantTypes.AuthorizationCode, Permissions.GrantTypes.RefreshToken, Permissions.GrantTypes.ClientCredentials,
+                Permissions.ResponseTypes.Code, Permissions.Prefixes.Scope + ApiScope, Permissions.Prefixes.Scope + SignalsScope,
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange },
         };

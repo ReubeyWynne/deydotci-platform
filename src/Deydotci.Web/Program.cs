@@ -1,5 +1,6 @@
 using Deydotci.SessionKeys;
 using Deydotci.Web.Client;
+using Deydotci.Web.Live;
 using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
 using Hyper.Generated;
@@ -28,8 +29,12 @@ var api = new Uri(builder.Configuration["Api:Address"] ?? throw new InvalidOpera
 builder.Services.AddRefitGeneratedClient<IPlatformApi>(PlatformApiSerializerContext.Default, _ => new() { ExceptionFactory = RefusedException.FromAsync }, "platform-api")
     .ConfigureHttpClient(client => client.BaseAddress = api)
     .AddHttpMessageHandler<AccessTokens>()
-    // The API sets no cookie. A shared cookie store would mix people's requests if it ever did.
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, UseProxy = false });
+    .ConfigurePrimaryHttpMessageHandler(ToApi);
+// One stream for the whole host carries the change signals.
+builder.Services.AddHttpClient(Changes.Client, client => (client.BaseAddress, client.Timeout) = (api, Timeout.InfiniteTimeSpan)).ConfigurePrimaryHttpMessageHandler(ToApi);
+builder.Services.AddSingleton<Changes>();
+builder.Services.AddHostedService(host => host.GetRequiredService<Changes>());
+builder.Services.AddSingleton<LiveStream>();
 
 var app = builder.Build();
 app.Services.CheckSessionKeys();
@@ -43,6 +48,9 @@ var pages = app.MapGroup("");
 pages.AddEndpointFilter(RefusalPages.ShowAsync);
 pages.MapRoutes();
 app.Run();
+
+// The API sets no cookie. A shared cookie store would mix people's requests if it ever did.
+static HttpMessageHandler ToApi() => new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, UseProxy = false };
 
 // The tests load three hosts, so this name stays inside its own assembly.
 internal partial class Program;

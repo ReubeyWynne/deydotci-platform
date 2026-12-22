@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Deydotci.Platform.Api.Contracts;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
+using Deydotci.Platform.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -44,7 +45,9 @@ public static class ApiSetup
         services.AddScoped<ProvisioningRequests>();
         services.AddSingleton<IAuthorizationHandler, MemberAuthorization>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, RefusedAccess>();
-        services.AddAuthorization();
+        // A host can have a token of its own for the change signals. Every other operation needs a token that names a person.
+        services.AddAuthorization(options => options.DefaultPolicy = new AuthorizationPolicyBuilder(options.DefaultPolicy)
+            .RequireAssertion(context => Caller.Of(context.User) is not null).Build());
         services.AddSingleton(new IdentityProviders(configuration.GetSection("Providers").GetChildren().Select(provider => new IdentityProvider(provider.Key, provider.Value ?? provider.Key))));
         // Only an access token from the identity host opens this API. It reads no cookie, so another site can't use a
         // person's browser against it. The host fetches the issuer's public keys once and then checks tokens by itself.
@@ -85,6 +88,7 @@ public static class ApiSetup
             options.AddParameterHandlingStrategy<SignedInMemberParameter>();
             options.ConfigureEndpoints(chain => chain.Metadata.WithMetadata(RefusalMetadata));
         });
+        app.MapSignals();
         if (app.Environment.IsDevelopment()) app.MapOpenApi(DocumentPath);
     }
 }

@@ -43,8 +43,8 @@ builder.Services.AddOpenIddict()
         // A client sends its request to this host directly, and the browser carries only a reference to it. The request
         // itself would make addresses and the providers' cookies longer than browsers accept, and a person could change it.
         options.SetPushedAuthorizationEndpointUris("connect/request").RequirePushedAuthorizationRequests();
-        options.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().RequireProofKeyForCodeExchange();
-        options.RegisterScopes(WebClient.ApiScope);
+        options.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().AllowClientCredentialsFlow().RequireProofKeyForCodeExchange();
+        options.RegisterScopes(WebClient.ApiScope, WebClient.SignalsScope);
         // The API needs no call to this host for each request, so a token works until it expires. A sign-out or a removed
         // account therefore takes at most this long to reach the API.
         options.SetAccessTokenLifetime(TimeSpan.FromMinutes(5));

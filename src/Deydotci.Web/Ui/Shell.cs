@@ -14,6 +14,7 @@ internal static class Look
         .platform a:not(.ui-tab, .brand) { color: var(--ui-accent); text-decoration: underline; text-underline-offset: 0.2em; }
         .brand { font-weight: 700; color: var(--hw-ink); text-decoration: none; }
         .invitation-link { font-family: var(--ui-font-mono); overflow-wrap: anywhere; user-select: all; }
+        .notice:empty { display: none; }
         .masked { letter-spacing: 0.1em; }
         """;
 }
