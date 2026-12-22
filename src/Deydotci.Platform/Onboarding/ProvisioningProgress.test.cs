@@ -8,8 +8,10 @@ namespace Deydotci.Platform.Onboarding;
 
 public class ProvisioningProgressTests
 {
-    private static readonly ProvisioningRequest Request =
+    private static readonly ProvisioningRequest Waiting =
         ProvisioningRequest.Create(Guid.NewGuid(), IdentityId.New(), "Acme", "Ada", StorageChoice.Dedicated);
+
+    private static readonly ProvisioningRequest Request = Waiting.Decide(true, "Stef", DateTimeOffset.UnixEpoch)!;
 
     private static ProvisioningStepCompleted Done(ProvisioningStage stage) =>
         new(Request.Id, stage, Request.Organisation, Request.Founder);
@@ -103,9 +105,9 @@ public class ProvisioningProgressTests
         new(step, new Wolverine.ExceptionInfo("Npgsql.NpgsqlException", "connection refused", null, []), 4, DateTimeOffset.UnixEpoch,
             null, Guid.Empty, null, null, new Dictionary<string, string?>());
 
-    private static ProvisioningSaga Saga(ProvisioningStage stage) => new()
+    private static ProvisioningSaga Saga(ProvisioningStage stage, ProvisioningRequest? request = null) => new()
     {
-        Id = Request.Id, Request = Request, Stage = stage,
+        Id = Request.Id, Request = request ?? Request, Stage = stage,
         Placement = Placement.Decide(null, Request.Root, Request.Name, Request.Storage, DateTimeOffset.UnixEpoch),
     };
 
@@ -136,6 +138,53 @@ public class ProvisioningProgressTests
         // A fault of a step for another founder changes nothing.
         var other = Saga(ProvisioningStage.FoundingAccessCommitted);
         Assert.IsType<Wolverine.Marten.NoOp>(other.Handle(Fault(link with { Join = link.Join with { Identity = IdentityId.New() } })));
+    }
+
+    [Fact]
+    public void DedicatedRootHasNoStepUntilStaffApprove()
+    {
+        var (started, _, _, first) = ProvisioningSaga.Start(new(Waiting), TimeProvider.System);
+        Assert.Null(first);
+        Assert.Equal(ProvisioningStatus.AwaitingApproval, started.Request.Status);
+
+        // The founder's retry can't start it, and neither can a reply that nothing asked for.
+        Assert.Empty(started.Handle(new ResumeProvisioning(Waiting.Id)).Item2);
+        Assert.Null(ProvisioningProgress.Advance(ProvisioningStage.Accepted, Waiting, Done(ProvisioningStage.StoragePrepared)));
+
+        // Approval sends the first step once. A second approval sends nothing.
+        var prepare = Assert.IsType<PrepareStorage>(Assert.Single(started.Handle(new DecideStorage(Waiting.Id, true, "Stef"), TimeProvider.System).Item2));
+        Assert.Equal(Waiting.Organisation, prepare.Organisation);
+        Assert.Empty(started.Handle(new DecideStorage(Waiting.Id, true, "Sam"), TimeProvider.System).Item2);
+        Assert.Equal("Stef", started.Request.Decision?.By);
+
+        // A shared root starts at once.
+        var shared = ProvisioningRequest.Create(Guid.NewGuid(), IdentityId.New(), "Acme", "Ada", StorageChoice.Shared);
+        Assert.NotNull(ProvisioningSaga.Start(new(shared), TimeProvider.System).Item4);
+    }
+
+    [Fact]
+    public void DeclinedRequestNeverGetsAStep()
+    {
+        var saga = Saga(ProvisioningStage.Accepted, Waiting);
+
+        var (_, next) = saga.Handle(new DecideStorage(Waiting.Id, false, "Stef"), TimeProvider.System);
+
+        Assert.Empty(next);
+        // The saga stays, so that a racing approval meets its revision. Nothing moves it any more.
+        Assert.False(saga.IsCompleted());
+        Assert.Empty(saga.Handle(new DecideStorage(Waiting.Id, true, "Sam"), TimeProvider.System).Item2);
+        Assert.Empty(saga.Handle(new ResumeProvisioning(Waiting.Id)).Item2);
+        Assert.Equal((ProvisioningStatus.Failed, ProvisioningRequest.DeclinedReason), (saga.Request.Status, saga.Request.Failure));
+    }
+
+    [Fact]
+    public void DecisionNeedsANameAndCountsOnce()
+    {
+        Assert.Throws<InvalidCommandException>(() => Waiting.Decide(true, "  ", DateTimeOffset.UnixEpoch));
+        Assert.Equal(new StorageDecision(true, "Stef", DateTimeOffset.UnixEpoch), Request.Decision);
+        Assert.Null(Request.Decide(false, "Sam", DateTimeOffset.UnixEpoch));
+        // An approved request is still the one that the founder's form made.
+        Assert.True(Request.IsRetryOf(Waiting));
     }
 
     [Theory]

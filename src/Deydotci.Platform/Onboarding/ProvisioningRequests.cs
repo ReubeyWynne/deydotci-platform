@@ -45,5 +45,30 @@ public sealed class ProvisioningRequests(IControlPlaneStore store, IMessageBus b
         return await session.LoadAsync<ProvisioningRequest>(request, cancellation) is { } record && record.BelongsTo(identity) ? record : null;
     }
 
+    /// <summary>The requests that wait for staff, oldest first, with the time when each was made.</summary>
+    public async Task<IReadOnlyList<(ProvisioningRequest Request, DateTimeOffset At)>> AwaitingApprovalAsync(CancellationToken cancellation)
+    {
+        await using var session = store.QuerySession();
+        var waiting = await session.Query<ProvisioningSaga>().Where(saga => saga.Request.Status == ProvisioningStatus.AwaitingApproval).ToListAsync(cancellation);
+        return [.. waiting.Select(saga => (saga.Request, saga.Placement.RequestedAt)).OrderBy(request => request.RequestedAt)];
+    }
+
+    /// <summary>
+    /// Gives staff's answer, and returns the request with the decision that counts, which may be an earlier one. It
+    /// returns nothing when no such request exists. The caller must already have established that this is staff.
+    /// </summary>
+    public async Task<ProvisioningRequest?> DecideAsync(Guid request, bool approved, string by, CancellationToken cancellation)
+    {
+        await bus.InvokeAsync(new DecideStorage(request, approved, by), cancellation);
+        return await GetAsync(request, cancellation);
+    }
+
+    /// <summary>The request, whoever made it. Only staff's own tools may use this.</summary>
+    public async Task<ProvisioningRequest?> GetAsync(Guid request, CancellationToken cancellation)
+    {
+        await using var session = store.QuerySession();
+        return await session.LoadAsync<ProvisioningRequest>(request, cancellation);
+    }
+
     public Task ResumeAsync(Guid request, CancellationToken cancellation) => bus.InvokeAsync(new ResumeProvisioning(request), cancellation);
 }

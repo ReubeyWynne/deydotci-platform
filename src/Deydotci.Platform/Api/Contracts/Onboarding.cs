@@ -16,6 +16,8 @@ public enum Progress
     Done,
     /// <summary>It ended without a result. A retry can't change that.</summary>
     Refused,
+    /// <summary>It waits for the platform's staff to approve it. The caller can only wait.</summary>
+    AwaitingApproval,
 }
 
 /// <summary>

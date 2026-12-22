@@ -40,7 +40,7 @@ public sealed record HomePage(SessionView Session) : Page
             Forms.Input("provision", "Organisation name", "name"),
             Forms.Choice("provision", "Storage", "storage", [
                 new("shared", "Shared database, as one tenant among many"),
-                new("dedicated", "Dedicated database, for this organisation alone"),
+                new("dedicated", "Dedicated database, for this organisation alone. Our staff approve it first"),
             ]),
             // A random ID, not one in time order, so that nobody can guess another visitor's pending request.
             Forms.Hidden("provision", "request", Guid.NewGuid().ToString("N")),

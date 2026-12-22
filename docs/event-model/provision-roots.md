@@ -5,6 +5,7 @@ This board is the editable source for the second slice. It covers the first acce
 ## Actors
 
 - A **founder** submits the provisioning form, signed in or not.
+- **Staff** approve or decline each request for dedicated storage, with a command on the platform's host.
 - The **control plane** records where each root lives, links identities to memberships and activates roots.
 - The **tenant** holds the root's chart, memberships and workforce records, wherever its placement puts it.
 
@@ -21,7 +22,7 @@ The control plane's own store holds identities, identity links, provisioning req
 
 ## Flow
 
-The form is validated and bound to its caller before anything is stored. The endpoint then starts a `ProvisioningSaga` in the control plane, keyed by the request ID. One control-plane transaction stores the saga, the request record, the placement and the first step message. The founder sees a progress page that reloads until the root is active.
+The form is validated and bound to its caller before anything is stored. The endpoint then starts a `ProvisioningSaga` in the control plane, keyed by the request ID. One control-plane transaction stores the saga, the request record, the placement and, for a shared root, the first step message. A dedicated root has no first step yet. Its request waits until staff approve it, and the approval then commits together with the first step. The founder sees a progress page that reloads until the root is active.
 
 Each step runs on a durable local queue. A step handler does the I/O and replies with a confirmation, and the saga's pure decision, `ProvisioningProgress.Advance`, moves it on by one stage.
 
@@ -37,7 +38,9 @@ Each step runs on a durable local queue. A step handler does the I/O and replies
 
 | Slice | Kind | Step or message | Facts or records |
 |---|---|---|---|
-| `accept-provisioning` | Control plane | `StartProvisioning` | `ProvisioningSaga`, `ProvisioningRequest` (accepted), `OrganisationPlacement` (provisioning), `PrepareStorage` |
+| `accept-provisioning` | Control plane | `StartProvisioning` | `ProvisioningSaga`, `ProvisioningRequest` (accepted, or awaiting approval for a dedicated root), `OrganisationPlacement` (provisioning), and `PrepareStorage` for a shared root |
+| `approve-storage` | Saga | `DecideStorage`, from staff's approval | `ProvisioningRequest` (accepted, with the decision), `PrepareStorage` |
+| `decline-storage` | Saga | `DecideStorage`, from staff's refusal | `ProvisioningRequest` (failed, with the decision) |
 | `prepare-storage` | Step | `PrepareStorage` | Database, pool entry, tenant assignment |
 | `provision-organisation` | Command | `ProvisionOrganisation` | `OrganisationProvisioned`, `MembershipStarted`, `AccessGranted` |
 | `join-organisation` | Command | `JoinOrganisation` | `IdentityMembership` (confirmed) |
@@ -75,7 +78,10 @@ The control plane holds the sagas, the request records and the durable inbox. Wh
 | Given | When | Then | Checked by |
 |---|---|---|---|
 | A founder chooses shared storage | Submit the form | Record a shared placement, provision the tenant in the shared database and activate it. | `ProgramTests` |
-| A founder chooses dedicated storage | Submit the form | Create a database for the root alone, provision the tenant there and activate it. Its records never reach the shared database. | `ProgramTests` |
+| A founder chooses dedicated storage | Submit the form, then press retry | Create no database and send no step. The progress page says that the request waits for staff. | `DedicatedCommandTests`, `ProvisioningProgressTests` |
+| A dedicated request waits | Staff decline it, and then somebody approves or retries it | Create nothing. The progress page says that staff declined. | `DedicatedCommandTests`, `ProvisioningProgressTests` |
+| A dedicated request waits | One person approves while another declines | Keep one answer. Create a database only if it was the approval. | `DedicatedCommandTests` |
+| A dedicated request waits | Staff approve it | Create a database for the root alone, provision the tenant there and activate it. Its records never reach the shared database. | `ProgramTests` |
 | A form with a blank name, a blank founder or an unknown storage choice | Submit the form | Answer 400. Store no request, placement or saga, and create no database. | `ProgramTests` |
 | The host stopped after the tenant commit, before the founder link | Start a new host against the same database | Finish without a second submission: one placement, one chart event, one founding grant, one confirmed identity link, an active placement. Before that, the root answers 404 and the home page doesn't list it. Runs for shared and dedicated roots. | `ProvisioningRecoveryTests` |
 | A request was accepted or has completed | Submit the same form again | Return the same progress page, which opens the same root. | `ProgramTests` |
@@ -95,6 +101,7 @@ The control plane holds the sagas, the request records and the durable inbox. Wh
 3. Each step is safe to repeat, and a retry reuses every ID from the request record.
 4. The root activates only after every confirmation for this root and founder. Until then, nobody can open it, and the home page doesn't list it.
 5. The control plane resolves the placement before any code opens a session in the tenant.
-6. The storage choice can't change after the first attempt. Moving a root is later work.
-7. The request record stays after completion, so a late repeat returns the same root.
-8. Every outcome is visible: completed, failed, or stalled with a way to resume.
+6. A dedicated database is created only after staff approve it. The first answer stands.
+7. The storage choice can't change after the first attempt. Moving a root is later work.
+8. The request record stays after completion, so a late repeat returns the same root.
+9. Every outcome is visible: awaiting approval, completed, failed, or stalled with a way to resume.

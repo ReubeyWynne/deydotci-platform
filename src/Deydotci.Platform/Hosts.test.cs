@@ -79,6 +79,15 @@ public abstract class PlatformHost : WebApplicationFactory<Program>
         : address.IsDefaultPort && address.Host == IdentityAddress.Host ? IdentityAnswers ? identity.Value.Server.CreateHandler() : throw new HttpRequestException("The identity host is down.")
         : throw new InvalidOperationException($"No host answers at {address}.");
 
+    /// <summary>Approves the dedicated database of a request as staff, given the address of its progress page.</summary>
+    public async Task Approve(string progress)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var decided = await scope.ServiceProvider.GetRequiredService<Onboarding.ProvisioningRequests>().DecideAsync(
+            Guid.ParseExact(progress["/provisioning/".Length..], "N"), true, "Stef", TestContext.Current.CancellationToken);
+        Assert.True(decided?.Decision?.Approved);
+    }
+
     public Browser NewBrowser() => new(this);
 
     public override async ValueTask DisposeAsync()
@@ -214,13 +223,15 @@ public sealed class Browser(PlatformHost hosts) : IDisposable
         Assert.Equal((HttpStatusCode.Found, "/"), (back.StatusCode, back.Headers.Location?.OriginalString));
     }
 
-    /// <summary>Submits the provisioning form and follows the progress page until the root opens. Returns the root's path.</summary>
+    /// <summary>Submits the provisioning form and follows the progress page until the root opens. Staff approve a
+    /// dedicated root at once. Returns the root's path.</summary>
     public async Task<string> Provision(IDictionary<string, string> values)
     {
         using var accepted = await Submit(await Page("/"), "Provision a root organisation", values);
         var progress = accepted.Headers.Location?.OriginalString ?? "";
         Assert.True(accepted.StatusCode == HttpStatusCode.Found && progress.StartsWith("/provisioning/"),
             $"Expected the progress page but got {(int)accepted.StatusCode}: {await accepted.Content.ReadAsStringAsync(Cancel)}");
+        if (values.TryGetValue("storage", out var storage) && storage == "dedicated") await hosts.Approve(progress);
         return await Opened(progress);
     }
 
