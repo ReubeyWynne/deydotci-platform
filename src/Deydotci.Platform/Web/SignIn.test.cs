@@ -212,6 +212,14 @@ public sealed class Person(Browser site) : IDisposable
 
     public async Task<HttpResponseMessage> Accept(string invitation) => await site.Post(invitation + "/accept", new Dictionary<string, string>());
 
+    /// <summary>Accepts an invitation and follows the progress page until the organisation opens. Returns its path.</summary>
+    public async Task<string> Join(string invitation)
+    {
+        using var accepted = await Accept(invitation);
+        Assert.True(accepted.StatusCode == HttpStatusCode.Found, $"The invitation answered {(int)accepted.StatusCode}.");
+        return await site.Opened(accepted.Headers.Location!.OriginalString);
+    }
+
     public async Task<HttpStatusCode> Status(string path)
     {
         using var response = await site.Get(path);
@@ -386,8 +394,8 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using var ben = app.NewPerson();
         await ben.Register("meridian", await app.NewAccount("meridian", "Ben"), "Ben", invitation);
         Assert.Contains("You are invited as Ben.", (await ben.Site.Page(invitation)).Body!.TextContent);
-        using (var joined = await ben.Accept(invitation)) Assert.Equal(acme, joined.Headers.Location?.OriginalString);
-        using (var repeated = await ben.Accept(invitation)) Assert.Equal(acme, repeated.Headers.Location?.OriginalString);
+        Assert.Equal(acme, await ben.Join(invitation));
+        Assert.Equal(acme, await ben.Join(invitation));
         Assert.Equal(2, (await Members(acme)).Length);
 
         using var mallory = app.NewPerson();
@@ -396,29 +404,43 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         Assert.Equal(HttpStatusCode.NotFound, await mallory.Status(invitation));
         Assert.Equal(HttpStatusCode.NotFound, await mallory.Status(acme));
 
-        using (var second = await ben.Accept(await ada.Invite(birch, "Ben"))) Assert.Equal(HttpStatusCode.Found, second.StatusCode);
+        Assert.Equal(birch, await ben.Join(await ada.Invite(birch, "Ben")));
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await ben.Status(acme), await ben.Status(birch)));
 
         Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "End the membership of Ben"));
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (await ben.Status(acme), await ben.Status(birch)));
         Assert.DoesNotContain("Ben", (await ada.Site.Page(acme)).Body!.TextContent);
 
-        // The control plane follows through a durable message.
+        await NoLongerListed(ben, acme);
+        Assert.NotNull((await ben.Site.Page("/")).QuerySelector($"a[href='{birch}']"));
+
+        // He joins again through a new invitation, and is revoked again.
+        var second = await ada.Invite(acme, "Ben");
+        Assert.Equal(acme, await ben.Join(second));
+        Assert.Equal(HttpStatusCode.OK, await ben.Status(acme));
+        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "End the membership of Ben"));
+        await NoLongerListed(ben, acme);
+
+        // Neither used invitation works again, and trying them doesn't block a third.
+        foreach (var used in new[] { invitation, second })
+            using (var replayed = await ben.Accept(used)) Assert.Equal(HttpStatusCode.BadRequest, replayed.StatusCode);
+        Assert.Equal(acme, await ben.Join(await ada.Invite(acme, "Ben")));
+        Assert.Equal(HttpStatusCode.OK, await ben.Status(acme));
+    }
+
+    /// <summary>Waits until the control plane has followed a revocation, through its durable message.</summary>
+    private static async Task NoLongerListed(Person person, string organisation)
+    {
         var deadline = DateTime.UtcNow.AddSeconds(20);
-        while ((await ben.Site.Page("/")).QuerySelector($"a[href='{acme}']") is not null)
+        while ((await person.Site.Page("/")).QuerySelector($"a[href='{organisation}']") is not null)
         {
             Assert.True(DateTime.UtcNow < deadline, "The home page still lists the organisation.");
             await Task.Delay(100, Cancel);
         }
-        Assert.NotNull((await ben.Site.Page("/")).QuerySelector($"a[href='{birch}']"));
-
-        using (var old = await ben.Accept(invitation)) Assert.Equal(HttpStatusCode.BadRequest, old.StatusCode);
-        using (var rejoined = await ben.Accept(await ada.Invite(acme, "Ben"))) Assert.Equal(acme, rejoined.Headers.Location?.OriginalString);
-        Assert.Equal(HttpStatusCode.OK, await ben.Status(acme));
     }
 
     [Fact]
-    [Verifies(typeof(MemberLookup), nameof(MemberLookup.MayInviteAsync)), Verifies(typeof(Onboarding.SetSignInPolicyHandler), nameof(Onboarding.SetSignInPolicyHandler.Handle)), Verifies(typeof(Onboarding.RevokeMembershipHandler), nameof(Onboarding.RevokeMembershipHandler.Handle))]
+    [Verifies(typeof(MemberLookup), nameof(MemberLookup.HoldsAsync)), Verifies(typeof(Onboarding.SetSignInPolicyHandler), nameof(Onboarding.SetSignInPolicyHandler.Handle)), Verifies(typeof(Onboarding.RevokeMembershipHandler), nameof(Onboarding.RevokeMembershipHandler.Handle))]
     public async Task AnAdministratorOfOneUnitCannotChangeTheOrganisationAndTheirInvitationsEndWithThem()
     {
         using var ada = app.NewPerson();
@@ -427,7 +449,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Add a unit", new() { ["name"] = "North" }));
         using var nadia = app.NewPerson();
         await nadia.Register("harbour", await app.NewAccount("harbour", "Nadia"), "Nadia");
-        using (var joined = await nadia.Accept(await ada.Invite(acme, "Nadia"))) Assert.Equal(HttpStatusCode.Found, joined.StatusCode);
+        await nadia.Join(await ada.Invite(acme, "Nadia"));
         var north = (await ada.Site.Page(acme)).QuerySelectorAll("select[name='unit'] option").First(o => o.TextContent.Contains("North")).GetAttribute("value")!;
         Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Grant access", new() { ["role"] = "administrator", ["unit"] = north, ["scope"] = "subtree" }));
 
@@ -453,8 +475,18 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "End the membership of Nadia"));
         using var olga = app.NewPerson();
         await olga.Register("meridian", await app.NewAccount("meridian", "Olga"), "Olga");
-        using (var refused = await olga.Accept(invitation)) Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        string progress;
+        using (var accepted = await olga.Accept(invitation)) progress = accepted.Headers.Location!.OriginalString;
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (await olga.Status(progress) == HttpStatusCode.OK && DateTime.UtcNow < deadline) await Task.Delay(100, Cancel);
+        using (var rejected = await olga.Site.Get(progress))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+            Assert.Contains("can't add members any more", (await Person.Read(rejected)).Body!.TextContent);
+        }
+        // Only the person who is joining sees the progress page.
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Status(progress));
         Assert.Equal(2, (await Members(acme)).Length);
-        using (var joined = await olga.Accept(await ada.Invite(acme, "Olga"))) Assert.Equal(HttpStatusCode.Found, joined.StatusCode);
+        Assert.Equal(acme, await olga.Join(await ada.Invite(acme, "Olga")));
     }
 }

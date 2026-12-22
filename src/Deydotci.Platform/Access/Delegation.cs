@@ -114,13 +114,14 @@ public static class Delegation
     /// </summary>
     public static MembershipStarted? AddMember(AddMember command, MemberAccess actor, MemberAccess? existing, DateTimeOffset now)
     {
-        if (!actor.HoldsAnywhere(PermissionKey.AccessDelegate, now))
-            throw new AccessDeniedException($"{actor.DisplayName} can't add members.");
         var name = DisplayName.Validate(command.DisplayName);
+        // A retry of a committed membership succeeds even when the actor has lost their authority since.
         if (existing is not null)
             return !existing.Ended && existing.Identity == command.Identity && existing.DisplayName == name
                 ? null
                 : throw new InvalidCommandException("The membership already exists.");
+        if (!actor.HoldsAnywhere(PermissionKey.AccessDelegate, now))
+            throw new AccessDeniedException($"{actor.DisplayName} can't add members.");
         return new MembershipStarted(command.Membership, command.Identity, name, actor.Membership, now);
     }
 }

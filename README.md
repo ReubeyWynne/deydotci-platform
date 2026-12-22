@@ -56,6 +56,7 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, racing replies, and a control plane that goes away |
 | `Program.test.cs` | The board examples through the pages and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
 | `Organisations/SignInPolicy.test.cs`, `Identity/ProviderBinding.test.cs`, `Identity/Invitation.test.cs`, `Access/MembershipRevocation.test.cs` | Pure decisions: sign-in policies, provider links, invitations and revoked memberships |
+| `Onboarding/JoiningProgress.test.cs`, `Onboarding/JoiningRecovery.test.cs` | How a join advances, a host that stops part of the way through, lost replies, lost authority and late messages |
 | `Web/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations and revocation |
 | `Modules.test.cs` | Module boundaries |
 

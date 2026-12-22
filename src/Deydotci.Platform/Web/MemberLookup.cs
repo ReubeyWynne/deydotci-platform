@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
+using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
@@ -78,15 +79,12 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
             .Select(binding => binding.Provider).Distinct().Order(StringComparer.Ordinal)];
     }
 
-    /// <summary>
-    /// Whether the member could add another member now. An invitation is checked before it is claimed, so that one
-    /// from a former administrator reserves nothing. The tenant checks again when the membership starts.
-    /// </summary>
-    public async Task<bool> MayInviteAsync(RootOrganisationId organisation, MembershipId inviter, CancellationToken cancellation)
+    /// <summary>Whether the identity's place in the organisation belongs to this membership, and hasn't ended.</summary>
+    public async Task<bool> HoldsAsync(MembershipJoin join, CancellationToken cancellation)
     {
-        await using var tenant = tenants.LightweightSession(organisation.ToTenantId());
-        var access = await tenant.Events.FetchLatest<MemberAccess>(inviter.Value, cancellation);
-        return access?.HoldsAnywhere(PermissionKey.AccessDelegate, clock.GetUtcNow()) == true;
+        await using var session = control.QuerySession();
+        var link = await session.LoadAsync<IdentityMembership>(IdentityMembership.KeyOf(new(join.Identity), join.Root), cancellation);
+        return link is { Ended: false } && link.Membership == join.Membership;
     }
 
     public async Task<MemberResult> FindAsync(ClaimsPrincipal user, RootOrganisationId organisation, CancellationToken cancellation)

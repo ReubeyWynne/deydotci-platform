@@ -53,52 +53,76 @@ eventmodeling
     %% ConfirmFounderMembership (Command)
     rf 20 cmd ConfirmFounderMembership
 
+    %% ConfirmMember (Command)
+    rf 21 cmd ConfirmMember
+
+    %% JoinStepCompleted (Command)
+    rf 22 cmd JoinStepCompleted
+
+    %% JoinStepRejected (Command)
+    rf 23 cmd JoinStepRejected
+
     %% LinkFounder (Command)
-    rf 21 cmd LinkFounder
+    rf 24 cmd LinkFounder
+
+    %% LinkMember (Command)
+    rf 25 cmd LinkMember
 
     %% PrepareStorage (Command)
-    rf 22 cmd PrepareStorage
+    rf 26 cmd PrepareStorage
 
     %% ProvisionOrganisation (Command)
-    rf 23 cmd ProvisionOrganisation
-    tf 24 evt OrganisationChart.OrganisationProvisioned
-    rf 25 evt MemberAccess.MembershipStarted ->> 23
-    rf 26 evt MemberAccess.AccessGranted ->> 23
+    rf 27 cmd ProvisionOrganisation
+    tf 28 evt OrganisationChart.OrganisationProvisioned
+    rf 29 evt MemberAccess.MembershipStarted ->> 27
+    rf 30 evt MemberAccess.AccessGranted ->> 27
 
     %% ProvisioningStepCompleted (Command)
-    rf 27 cmd ProvisioningStepCompleted
+    rf 31 cmd ProvisioningStepCompleted
 
     %% ProvisioningStepFailed (Command)
-    rf 28 cmd ProvisioningStepFailed
+    rf 32 cmd ProvisioningStepFailed
+
+    %% ReserveIdentity (Command)
+    rf 33 cmd ReserveIdentity
+
+    %% ResumeJoin (Command)
+    rf 34 cmd ResumeJoin
 
     %% ResumeProvisioning (Command)
-    rf 29 cmd ResumeProvisioning
+    rf 35 cmd ResumeProvisioning
 
     %% SetSignInPolicy (Command)
-    rf 30 cmd OrganisationChart.SetSignInPolicy
-    tf 31 evt OrganisationChart.SignInPolicyChanged
+    rf 36 cmd OrganisationChart.SetSignInPolicy
+    tf 37 evt OrganisationChart.SignInPolicyChanged
+
+    %% StartJoin (Command)
+    rf 38 cmd StartJoin
+
+    %% StartMembership (Command)
+    rf 39 cmd StartMembership
 
     %% StartProvisioning (Command)
-    rf 32 cmd StartProvisioning
+    rf 40 cmd StartProvisioning
 
     %% GetOrganisationOverview (Command)
-    rf 33 cmd GetOrganisationOverview
+    rf 41 cmd GetOrganisationOverview
 
     %% ExportWorkers (Command)
-    rf 34 cmd ExportWorkers
+    rf 42 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 35 cmd GetWorker
+    rf 43 cmd GetWorker
 
     %% ListWorkers (Command)
-    rf 36 cmd ListWorkers
+    rf 44 cmd ListWorkers
 
     %% RegisterWorker (Command)
-    rf 37 cmd RegisterWorker
+    rf 45 cmd RegisterWorker
 
     %% OrganisationChart (View)
-    rf 38 rmo OrganisationChart ->> 18 ->> 24 ->> 31
+    rf 46 rmo OrganisationChart ->> 18 ->> 28 ->> 37
 
     %% MemberAccess (View)
-    rf 39 evt MemberAccess.MembershipLinked
-    rf 40 rmo MemberAccess ->> 02 ->> 05 ->> 07 ->> 09 ->> 25 ->> 26 ->> 39
+    rf 47 evt MemberAccess.MembershipLinked
+    rf 48 rmo MemberAccess ->> 02 ->> 05 ->> 07 ->> 09 ->> 29 ->> 30 ->> 47

@@ -68,9 +68,12 @@ builder.Services.AddMartenStore<IControlPlaneStore>(options =>
     options.Schema.For<ProvisioningRequest>();
     options.Schema.For<ProvisioningSaga>();
     options.Schema.For<OrganisationPlacement>();
+    options.Schema.For<MembershipJoin>();
+    options.Schema.For<JoiningSaga>();
 }).IntegrateWithWolverine();
 builder.Services.AddSingleton<TenantDatabases>();
 builder.Services.AddSingleton<ProvisioningProbe>();
+builder.Services.AddSingleton<JoinProbe>();
 
 builder.Host.UseWolverine(options =>
 {

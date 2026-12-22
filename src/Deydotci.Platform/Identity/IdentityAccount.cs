@@ -22,11 +22,13 @@ public record IdentityAccount(Guid Id, string DisplayName)
 /// The join contract has two steps. <see cref="DecideReserve"/> claims the identity and organisation pair for one
 /// membership before the membership stream starts. <see cref="DecideConfirm"/> confirms it once the stream exists.
 /// Both are idempotent for the same membership and reject another membership. Two concurrent reservations insert
-/// the same key, or replace the same version of it, so the second fails at commit, before it can write anything to the tenant. Only a confirmed link
-/// lets the identity open the organisation.
+/// the same key, or replace the same version of it, so the second fails at commit, before it can write anything to the tenant.
+/// Only a confirmed link lets the identity open the organisation. A membership that ended, or whose join was rejected, is closed: its ID stays
+/// in <see cref="Closed"/> and can never reserve the pair again, so an old invitation or a delayed message can't block
+/// a newer join.
 /// </remarks>
 public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey, Guid MembershipKey, string OrganisationName,
-    bool Confirmed = false, bool Ended = false)
+    bool Confirmed = false, bool Ended = false, Guid[]? Closed = null)
 {
     [JsonIgnore] public IdentityId Identity => new(IdentityKey);
     [JsonIgnore] public RootOrganisationId Organisation => new(OrganisationKey);
@@ -50,9 +52,11 @@ public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey
     public static IdentityMembership? DecideReserve(IdentityMembership? existing, IdentityId identity,
         RootOrganisationId organisation, MembershipId membership, string organisationName)
     {
-        if (existing is null || existing.Ended && existing.Membership != membership)
-            return new(KeyOf(identity, organisation), identity.Value, organisation.Value, membership.Value, organisationName);
-        return existing.Membership == membership && !existing.Ended
+        if (existing?.IsClosed(membership) == true)
+            throw new InvalidCommandException("This membership has ended. Ask for a new invitation.");
+        if (existing is null or { Ended: true })
+            return new(KeyOf(identity, organisation), identity.Value, organisation.Value, membership.Value, organisationName, Closed: existing?.Closed);
+        return existing.Membership == membership
             ? null
             : throw new InvalidCommandException("The identity is already a member of this organisation.");
     }
@@ -60,16 +64,37 @@ public record IdentityMembership(Guid Id, Guid IdentityKey, Guid OrganisationKey
     /// <summary>
     /// Confirms the link for a membership whose stream exists. It returns the link to store, or nothing when it is
     /// already confirmed. A founder has no reservation, because their organisation is new, so a missing link is
-    /// created confirmed.
+    /// created confirmed. Any other membership must hold the reservation.
     /// </summary>
     public static IdentityMembership? DecideConfirm(IdentityMembership? existing, IdentityId identity,
         RootOrganisationId organisation, MembershipId membership, string organisationName)
     {
-        var link = DecideReserve(existing, identity, organisation, membership, organisationName) ?? existing!;
-        return link.Confirmed ? null : link with { Confirmed = true };
+        if (existing is null)
+            return DecideReserve(null, identity, organisation, membership, organisationName)! with { Confirmed = true };
+        if (existing.Ended || existing.Membership != membership)
+            throw new InvalidCommandException("The membership doesn't hold this identity's place in the organisation.");
+        return existing.Confirmed ? null : existing with { Confirmed = true };
     }
 
     /// <summary>Ends the link of a revoked membership. It returns nothing for a repeat or for another membership.</summary>
     public static IdentityMembership? DecideEnd(IdentityMembership? existing, MembershipId membership) =>
-        existing is null || existing.Ended || existing.Membership != membership ? null : existing with { Ended = true };
+        existing is null || existing.Ended || existing.Membership != membership ? null : existing.Close(membership) with { Ended = true };
+
+    /// <summary>
+    /// Closes a membership whose join was rejected before it existed. It ends the link only when this membership holds
+    /// it as a pending reservation. Another membership's link keeps its state. It returns nothing when there is nothing
+    /// to change, or when the link is already confirmed.
+    /// </summary>
+    public static IdentityMembership? DecideRelease(IdentityMembership? existing, MembershipId membership)
+    {
+        if (existing is null || existing.IsClosed(membership)) return null;
+        if (existing.Membership != membership) return existing.Close(membership);
+        return existing.Confirmed ? null : existing.Close(membership) with { Ended = true };
+    }
+
+    // An ended link closes its own membership, whether or not the list names it.
+    private bool IsClosed(MembershipId membership) =>
+        Ended && Membership == membership || Closed?.Contains(membership.Value) == true;
+
+    private IdentityMembership Close(MembershipId membership) => this with { Closed = [.. Closed ?? [], membership.Value] };
 }
