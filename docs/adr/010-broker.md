@@ -17,7 +17,7 @@
 
 ## Proposal
 
-Keep federation in the host now. Add a dedicated OpenIddict host when the first separate API or BFF from [ADR 008](008-web.md) needs a token.
+Keep federation in the host now. Add a dedicated OpenIddict host when the first separate API or BFF from [ADR 008](008-web.md) needs a token. That is the second stage of ADR 008, and the first stage changes nothing here.
 
 The move is contained. A binding is keyed by the customer's issuer and subject, so the new host can take over the provider registrations and the bindings without anyone linking again. The platform then trusts one provider, which is the OpenIddict host, and keeps the sign-in policy check.
 

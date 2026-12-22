@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Deydotci.Platform.Access;
+using Deydotci.Platform.Api;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -27,7 +28,8 @@ public sealed class PlatformFixture : WebApplicationFactory<Program>, IAsyncLife
             .UseSetting("ConnectionStrings:Platform", postgres.GetConnectionString())
             .UseSetting("Auth:DevelopmentSignIn", "true")
             .UseSetting("Wolverine:Solo", "true")
-            .UseSetting("Logging:LogLevel:Default", "Critical");
+            .UseSetting("Logging:LogLevel:Default", "Critical")
+            .WithPagesOnTestServer();
 
     public Browser NewBrowser() => Browser.For(this);
 
@@ -109,16 +111,13 @@ public sealed class Browser(HttpClient client, System.Net.CookieContainer cookie
     public void Dispose() => client.Dispose();
 }
 
-/// <summary>The board examples for delegating access to one subtree, end to end through the pages and PostgreSQL.</summary>
 /// <summary>
-/// The board examples through HTTP and PostgreSQL. Requests hide the handlers, so each test names what it exercises.
+/// The board examples through the pages, the API and PostgreSQL. Requests hide the handlers, so each test names what it exercises.
 /// Every test provisions its root through the saga, so the class names the provisioning path.
 /// </summary>
-[Verifies(typeof(Web.Endpoints), nameof(Web.Endpoints.MapPlatform))]
-[Verifies(typeof(Web.MemberLookup), nameof(Web.MemberLookup.FindAsync)), Verifies(typeof(Web.MemberLookup), nameof(Web.MemberLookup.AccountAsync)), Verifies(typeof(Web.MemberLookup), nameof(Web.MemberLookup.MembershipsAsync))]
-[Verifies(typeof(Web.RequirePermissionAuthorization), "HandleRequirementAsync")]
-[Verifies(typeof(Web.HomePage), "Scaffold")]
-[Verifies(typeof(Web.OrganisationPage), "Scaffold")]
+[Verifies(typeof(SessionEndpoints)), Verifies(typeof(ProvisioningEndpoints)), Verifies(typeof(OrganisationEndpoints)), Verifies(typeof(AccessEndpoints)), Verifies(typeof(WorkforceEndpoints)), Verifies(typeof(DevelopmentEndpoints))]
+[Verifies(typeof(MemberLookup), nameof(MemberLookup.FindAsync)), Verifies(typeof(MemberLookup), nameof(MemberLookup.AccountAsync)), Verifies(typeof(MemberLookup), nameof(MemberLookup.MembershipsAsync))]
+[Verifies(typeof(MemberAuthorization), nameof(MemberAuthorization.HandleAsync))]
 [Verifies(typeof(Onboarding.ProvisioningSaga), nameof(Onboarding.ProvisioningSaga.Start)), Verifies(typeof(Onboarding.ProvisioningSaga), nameof(Onboarding.ProvisioningSaga.Handle))]
 [Verifies(typeof(Onboarding.ProvisioningStepHandler), nameof(Onboarding.ProvisioningStepHandler.Handle))]
 [Verifies(typeof(Onboarding.ProvisionOrganisationHandler), nameof(Onboarding.ProvisionOrganisationHandler.Handle))]
@@ -146,7 +145,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(expected, response.StatusCode);
     }
 
-    [Fact, Verifies(typeof(Onboarding.AddUnitHandler), nameof(Onboarding.AddUnitHandler.Handle)), Verifies(typeof(Workforce.RegisterWorkerHandler), nameof(Workforce.RegisterWorkerHandler.Handle)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(RevokeAccessHandler), nameof(RevokeAccessHandler.Handle)), Verifies(typeof(Workforce.ExportWorkersHandler), nameof(Workforce.ExportWorkersHandler.Handle)), Verifies(typeof(Workforce.GetWorkerHandler), nameof(Workforce.GetWorkerHandler.Handle)), Verifies(typeof(Web.GetOrganisationOverviewHandler), nameof(Web.GetOrganisationOverviewHandler.Handle)), Verifies(typeof(Web.WorkerPageView), "Scaffold")]
+    [Fact, Verifies(typeof(Onboarding.AddUnitHandler), nameof(Onboarding.AddUnitHandler.Handle)), Verifies(typeof(Workforce.RegisterWorkerHandler), nameof(Workforce.RegisterWorkerHandler.Handle)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(RevokeAccessHandler), nameof(RevokeAccessHandler.Handle)), Verifies(typeof(Workforce.ExportWorkersHandler), nameof(Workforce.ExportWorkersHandler.Handle)), Verifies(typeof(Workforce.GetWorkerHandler), nameof(Workforce.GetWorkerHandler.Handle)), Verifies(typeof(Workforce.ListWorkersHandler), nameof(Workforce.ListWorkersHandler.Handle))]
     public async Task FoundingAdministratorDelegatesNorthAndRevokesIt()
     {
         using var founder = app.NewBrowser();
@@ -166,7 +165,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         }));
 
         // Register a record in each unit.
-        page = await founder.Page(orgPath);
+        page = await founder.Page(orgPath + "/workers");
         foreach (var (name, unit) in new[] { ("Nell", "North"), ("Ned", "North East"), ("Sam", "South") })
             await Ok(founder.Submit(page, "Register a worker", new Dictionary<string, string>
             {
@@ -175,9 +174,10 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
             }));
 
         // Invite a second administrator and a reader.
+        page = await founder.Page(orgPath + "/members");
         await Ok(AddMember(founder, page, "Nadia"));
         await Ok(AddMember(founder, page, "Rob"));
-        page = await founder.Page(orgPath);
+        page = await founder.Page(orgPath + "/members");
         var north = OptionValue(page, "Grant access", "unit", "North");
         var south = OptionValue(page, "Grant access", "unit", "South");
         var nadia = OptionValue(page, "Grant access", "member", "Nadia");
@@ -190,7 +190,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         // Example 1: an administrator within North grants workforce read access for North.
         using var delegate_ = app.NewBrowser();
         await SignInAs(delegate_, "Nadia");
-        page = await delegate_.Page(orgPath);
+        page = await delegate_.Page(orgPath + "/members");
         await Ok(delegate_.Submit(page, "Grant access", new Dictionary<string, string>
         {
             ["member"] = rob, ["role"] = "workforce-reader", ["unit"] = north, ["scope"] = "subtree",
@@ -209,7 +209,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         // Example 3: the reader sees North and North East, and nothing from South in lists, totals, exports or URLs.
         using var reader = app.NewBrowser();
         await SignInAs(reader, "Rob");
-        page = await reader.Page(orgPath);
+        page = await reader.Page(orgPath + "/workers");
         Assert.Equal("Records you can read: 2", page.QuerySelector(".total")!.TextContent.Trim());
         var names = page.QuerySelectorAll("table tbody tr td:first-child").Select(cell => cell.TextContent.Trim()).ToArray();
         Assert.Equal(["Ned", "Nell"], names);
@@ -220,7 +220,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
             Assert.Contains("\"Ned\"", csv);
             Assert.DoesNotContain("Sam", csv);
         }
-        var founderPage = await founder.Page(orgPath);
+        var founderPage = await founder.Page(orgPath + "/workers");
         var samLink = founderPage.QuerySelectorAll("table a").Single(a => a.TextContent.Trim() == "Sam").GetAttribute("href")!;
         var nellLink = founderPage.QuerySelectorAll("table a").Single(a => a.TextContent.Trim() == "Nell").GetAttribute("href")!;
         await Refused(HttpStatusCode.NotFound, reader.Get(samLink));
@@ -232,13 +232,13 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         }));
 
         // Example 4: revoking the grant denies the next operation, although the reader's cookie is still valid.
-        page = await delegate_.Page(orgPath);
+        page = await delegate_.Page(orgPath + "/members");
         var revoke = page.QuerySelectorAll("form").Single(f => f.GetAttribute("aria-label") == "Revoke Workforce reader from Rob");
         await Ok(delegate_.Post(revoke.GetAttribute("action")!, revoke.QuerySelectorAll("input[name]")
             .ToDictionary(i => i.GetAttribute("name")!, i => i.GetAttribute("value")!)));
         await Refused(HttpStatusCode.Forbidden, reader.Get($"{orgPath}/workers.csv"));
         await Refused(HttpStatusCode.Forbidden, reader.Get(nellLink));
-        page = await reader.Page(orgPath);
+        page = await reader.Page(orgPath + "/workers");
         Assert.Equal("Records you can read: 0", page.QuerySelector(".total")!.TextContent.Trim());
     }
 
@@ -253,15 +253,15 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         foreach (var (path, name) in new[] { (sharedPath, "Sasha"), (dedicatedPath, "Dara") })
         {
-            var page = await founder.Page(path);
+            var page = await founder.Page(path + "/workers");
             await Ok(founder.Submit(page, "Register a worker", new Dictionary<string, string>
             {
                 ["name"] = name, ["worker"] = Guid.NewGuid().ToString("N"),
             }));
         }
 
-        Assert.Equal(["Sasha"], (await founder.Page(sharedPath)).QuerySelectorAll("table tbody tr td:first-child").Select(c => c.TextContent.Trim()));
-        Assert.Equal(["Dara"], (await founder.Page(dedicatedPath)).QuerySelectorAll("table tbody tr td:first-child").Select(c => c.TextContent.Trim()));
+        Assert.Equal(["Sasha"], (await founder.Page(sharedPath + "/workers")).QuerySelectorAll("table tbody tr td:first-child").Select(c => c.TextContent.Trim()));
+        Assert.Equal(["Dara"], (await founder.Page(dedicatedPath + "/workers")).QuerySelectorAll("table tbody tr td:first-child").Select(c => c.TextContent.Trim()));
         var home = await founder.Page("/");
         Assert.Contains("dedicated database", home.Body!.TextContent);
 
@@ -275,7 +275,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
             $"select count(*) from public.mt_doc_workforcerecord where tenant_id = '{dedicatedId:N}'"));
     }
 
-    [Fact, Verifies(typeof(ReadMemberDirectory), nameof(ReadMemberDirectory.Fetch)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(Web.GetOrganisationOverviewHandler), nameof(Web.GetOrganisationOverviewHandler.Handle))]
+    [Fact, Verifies(typeof(ReadMemberDirectory), nameof(ReadMemberDirectory.Fetch)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(ListMembersHandler), nameof(ListMembersHandler.Handle))]
     public async Task NorthAdministratorSeesOnlyMembersAndGrantsWithinNorth()
     {
         using var founder = app.NewBrowser();
@@ -288,10 +288,11 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         {
             ["name"] = "North East", ["parent"] = OptionValue(page, "Add a unit", "parent", "North"),
         }));
+        page = await founder.Page(orgPath + "/members");
         foreach (var name in new[] { "Nina", "Sol", "Mae", "Uma" })
             await Ok(AddMember(founder, page, name));
 
-        page = await founder.Page(orgPath);
+        page = await founder.Page(orgPath + "/members");
         string Unit(string name) => OptionValue(page, "Grant access", "unit", name);
         string Who(string name) => OptionValue(page, "Grant access", "member", name);
         async Task Grant(string member, string role, string unit, string scope) =>
@@ -307,7 +308,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         using var nina = app.NewBrowser();
         await SignInAs(nina, "Nina");
-        page = await nina.Page(orgPath);
+        page = await nina.Page(orgPath + "/members");
 
         Assert.Equal(["Mae", "Uma"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
         var picker = page.QuerySelectorAll("form").Single(f => f.GetAttribute("aria-label") == "Grant access");
@@ -399,7 +400,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var cancel = TestContext.Current.CancellationToken;
         using var founder = app.NewBrowser();
         var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Joins Ltd", ["founder"] = "Jem" });
-        var page = await founder.Page(orgPath);
+        var page = await founder.Page(orgPath + "/members");
         var identity = Guid.NewGuid().ToString("N");
         Dictionary<string, string> Join(string name) => new()
         {
@@ -421,7 +422,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(3, await MemberCount(orgPath));
 
         // Both joined members are linked, so the founder sees each of them once.
-        page = await founder.Page(orgPath);
+        page = await founder.Page(orgPath + "/members");
         Assert.Equal(["Kit", "Lee"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()).Order());
     }
 
@@ -431,7 +432,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var cancel = TestContext.Current.CancellationToken;
         using var founder = app.NewBrowser();
         var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Names Ltd", ["founder"] = "Nat" });
-        var page = await founder.Page(orgPath);
+        var page = await founder.Page(orgPath + "/members");
         var identity = Guid.NewGuid();
         Dictionary<string, string> Join(string name) => new()
         {
@@ -452,11 +453,11 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         await Ok(founder.Submit(page, "Add a member", Join("Noor")));
         Assert.True(Assert.Single(await Links()).Confirmed);
         Assert.Equal(2, await MemberCount(orgPath));
-        Assert.Equal(["Noor"], (await founder.Page(orgPath)).QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
+        Assert.Equal(["Noor"], (await founder.Page(orgPath + "/members")).QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
     }
 
-    [Fact, Verifies(typeof(Workforce.ListWorkersHandler), nameof(Workforce.ListWorkersHandler.Handle)), Verifies(typeof(Workforce.ReadWorkerPage), nameof(Workforce.ReadWorkerPage.Fetch)), Verifies(typeof(Web.GetOrganisationOverviewHandler), nameof(Web.GetOrganisationOverviewHandler.Handle))]
-    public async Task WorkerListAndOverviewShareTheSamePage()
+    [Fact, Verifies(typeof(Workforce.ListWorkersHandler), nameof(Workforce.ListWorkersHandler.Handle)), Verifies(typeof(Workforce.ReadWorkerPage), nameof(Workforce.ReadWorkerPage.Fetch)), Verifies(typeof(ListMembersHandler), nameof(ListMembersHandler.Handle))]
+    public async Task ListsOfWorkersAndMembersArePagedWithinTheViewersScope()
     {
         using var scope = app.Services.CreateScope();
         var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
@@ -481,25 +482,34 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         await bus.InvokeForTenantAsync(tenant, new GrantAccess(org, admin, reader, Shared.GrantId.New(), RoleCatalogue.WorkforceReader.Id,
             AccessScope.Subtree(north)), cancel);
 
-        async Task<(Workforce.WorkerPage List, Workforce.WorkerPage Overview)> Both(Shared.MembershipId actor, int page) => (
-            await bus.InvokeForTenantAsync<Workforce.WorkerPage>(tenant, new Workforce.ListWorkers(org, actor, page), cancel),
-            (await bus.InvokeForTenantAsync<Web.OrganisationOverview>(tenant, new Web.GetOrganisationOverview(org, actor, page), cancel)).Workers);
+        Task<Workforce.WorkerPage> Workers(Shared.MembershipId actor, int page) =>
+            bus.InvokeForTenantAsync<Workforce.WorkerPage>(tenant, new Workforce.ListWorkers(org, actor, page), cancel);
 
-        // Empty scope: nothing, in both.
-        var (emptyList, emptyOverview) = await Both(idle, 1);
-        Assert.Equal(0, emptyList.Total);
-        Assert.Equal(emptyList.Rows, emptyOverview.Rows);
-        Assert.Equal(emptyList.Total, emptyOverview.Total);
+        // An empty scope shows nothing, and no total that gives the others away.
+        var none = await Workers(idle, 1);
+        Assert.Equal((0, 0), (none.Total, none.Rows.Count()));
 
-        // Partial scope, with one name on two pages: the same rows and totals, and no row on both pages.
-        var (list1, overview1) = await Both(reader, 1);
-        var (list2, overview2) = await Both(reader, 2);
-        Assert.Equal(30, list1.Total);
-        Assert.Equal(list1.Total, overview1.Total);
-        Assert.Equal(list1.Rows, overview1.Rows);
-        Assert.Equal(list2.Rows, overview2.Rows);
-        Assert.Equal(30, list1.Rows.Concat(list2.Rows).Select(r => r.Worker).Distinct().Count());
-        Assert.All(list1.Rows.Concat(list2.Rows), row => Assert.Equal(north, row.Unit));
+        // Within part of the organisation, one name fills two pages. No row is on both.
+        var workers = new[] { await Workers(reader, 1), await Workers(reader, 2) };
+        Assert.All(workers, page => Assert.Equal((30, 2), (page.Total, page.PageCount)));
+        Assert.Equal(30, workers.SelectMany(page => page.Rows).Select(row => row.Worker).Distinct().Count());
+        Assert.All(workers.SelectMany(page => page.Rows), row => Assert.Equal(north, row.Unit));
+
+        // Members are paged in the same way. A page past the end is the last one.
+        for (var i = 0; i < 30; i++)
+            await bus.InvokeForTenantAsync(tenant, new AddMember(org, admin, Shared.MembershipId.New(), Shared.IdentityId.New(), "Same Name"), cancel);
+        await using (var session = app.Services.GetRequiredService<IDocumentStore>().LightweightSession(tenant))
+        {
+            // The join workflow links each member. This test sends the tenant's own command alone.
+            foreach (var member in (await session.Query<MemberAccess>().ToListAsync(cancel)).Where(member => !member.Linked))
+                session.Events.Append(member.Id.Value, new MembershipLinked(member.Id, DateTimeOffset.UtcNow));
+            await session.SaveChangesAsync(cancel);
+        }
+        Task<MemberPage> Members(int page) => bus.InvokeForTenantAsync<MemberPage>(tenant, new ListMembers(org, admin, page), cancel);
+        var members = new[] { await Members(1), await Members(2) };
+        Assert.All(members, page => Assert.Equal((32, 2), (page.Total, page.PageCount)));
+        Assert.Equal(32, members.SelectMany(page => page.Rows).Select(row => row.Membership).Distinct().Count());
+        Assert.Equal(2, (await Members(99)).Page);
     }
 
     [Fact, Verifies(typeof(Workforce.RegisterWorkerHandler), nameof(Workforce.RegisterWorkerHandler.Handle)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle))]
@@ -507,7 +517,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     {
         using var founder = app.NewBrowser();
         var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Internal Ltd", ["founder"] = "Ivy" });
-        var page = await founder.Page(orgPath);
+        var page = await founder.Page(orgPath + "/members");
         await Ok(AddMember(founder, page, "Mo"));
 
         var tenant = orgPath["/orgs/".Length..];
@@ -536,9 +546,10 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var page = await founder.Page(orgPath);
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "North" }));
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "South" }));
+        page = await founder.Page(orgPath + "/members");
         await Ok(AddMember(founder, page, "Fay"));
         await Ok(AddMember(founder, page, "Ray"));
-        page = await founder.Page(orgPath);
+        page = await founder.Page(orgPath + "/members");
         var north = OptionValue(page, "Grant access", "unit", "North");
         var south = OptionValue(page, "Grant access", "unit", "South");
         var fay = OptionValue(page, "Grant access", "member", "Fay");

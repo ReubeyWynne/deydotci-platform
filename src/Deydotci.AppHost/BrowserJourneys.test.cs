@@ -227,6 +227,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         var ada = await platform.NewPersonAsync();
         await Register(ada, "Harbour", "Ada");
         var acme = await Provision(ada, "Acme");
+        await Link(ada, "Members").ClickAsync();
         await Submit(ada, "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
         var invitation = await ada.Locator(".invitation-link").InnerTextAsync();
 
@@ -277,6 +278,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
             account = await Register(mia, "Meridian", "Mia");
 
         var cedar = await Provision(mia, "Cedar");
+        await Link(mia, "Workforce").ClickAsync();
         await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"));
         await Link(mia, "Nell").ClickAsync();
         await Form(mia, "Record a confidential detail").GetByLabel("Detail").SelectOptionAsync("Bank account");
@@ -296,7 +298,8 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);
         await Expect(mia.GetByText("GB00 TEST 1234")).ToHaveCountAsync(0);
 
-        await mia.GotoAsync(cedar + "/disclosures");
+        await Link(mia, "Disclosure audit").ClickAsync();
+        await Expect(mia).ToHaveURLAsync(new Regex(Regex.Escape(cedar) + "/disclosures$"));
         await Expect(mia.Locator("tbody tr")).ToHaveCountAsync(1);
         await Expect(mia.Locator("tbody tr")).ToContainTextAsync("Revealed");
     }

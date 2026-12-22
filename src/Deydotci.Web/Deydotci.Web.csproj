@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Lets the host map the typed routes of this library. -->
+    <HyperExposeRoutes>true</HyperExposeRoutes>
+    <!-- Refitter sends usage telemetry after a build unless this is set. -->
+    <RefitterNoLogging>true</RefitterNoLogging>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The pages know the platform only through the client that is generated from its OpenAPI document. Don't reference
+         Deydotci.Platform, Marten or Wolverine here. -->
+    <PackageReference Include="Refit.HttpClientFactory" Version="18.2.1" PrivateAssets="compile" />
+    <PackageReference Include="Refitter.SourceGenerator" Version="2.4.5" PrivateAssets="all" />
+    <!-- PrivateAssets keeps Hyper out of reach of the host's own code. -->
+    <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" PrivateAssets="compile" />
+    <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.3" PrivateAssets="compile" />
+    <PackageReference Include="HyperWidgets.Generators" Version="0.1.0-preview.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Refitter reads this file from disk. Without this item, a build doesn't notice that the document has changed. -->
+    <AdditionalFiles Include="../../docs/api/openapi.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Deydotci.Web.Client" />
+    <Using Include="Hyper" />
+    <Using Include="Hyper.UI" />
+    <Using Include="Hyper.Widgets" Static="true" />
+    <Using Include="Hyper.UI.Kit" Static="true" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+  </ItemGroup>
+</Project>

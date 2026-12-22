@@ -14,4 +14,4 @@ Publish stable integration contracts separately from internal events. For durabl
 
 ## Consequences and check
 
-Milestone 0 enforces namespace dependencies in `Modules.test.cs`. Access currently reads the chart directly. Before extracting either module, name that dependency in a contract and test its failure behaviour. An unavailable authority must never expand access. Prove a candidate module can boot without another module's implementation assembly or database credentials.
+Milestone 0 enforces namespace dependencies in `Modules.test.cs`. The `Api` namespace composes the modules, and the pages in `Deydotci.Web` see only the published API. Access currently reads the chart directly. Before extracting either module, name that dependency in a contract and test its failure behaviour. An unavailable authority must never expand access. Prove a candidate module can boot without another module's implementation assembly or database credentials.
