@@ -17,6 +17,7 @@ Start with the [milestone 0 implementation](../decisions.md) and [delegated acce
 | [009](009-workforce.md) | Proposed | Separate employment history, personal data and attendance |
 | [010](010-broker.md) | Accepted | Issue tokens from an OpenIddict host of our own |
 | [011](011-encryption.md) | Accepted | Encrypt confidential details with keys held in OpenBao |
+| [012](012-session-keys.md) | Accepted | Encrypt each host's session keys with a key file |
 
 When a decision changes, link its replacement from the old record. Update the implementation summary as capabilities ship.
 

@@ -4,8 +4,10 @@ using Deydotci.Identity.Accounts;
 using Deydotci.Identity.SignIn;
 using Deydotci.Identity.Tokens;
 using Deydotci.Identity.Ui;
+using Deydotci.SessionKeys;
 using Hyper.Generated;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 
@@ -19,6 +21,7 @@ builder.Services.AddSingleton(web);
 
 builder.Services.AddDbContext<IdentityDatabase>(options => options.UseNpgsql(Required("ConnectionStrings:Identity")).UseOpenIddict());
 builder.Services.AddScoped<AccountStore>();
+builder.Services.AddSessionKeys(configuration, "deydotci-identity", required: !builder.Environment.IsDevelopment(), keys => keys.PersistKeysToDbContext<IdentityDatabase>());
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -69,6 +72,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<IdentityDatabase>().Database.MigrateAsync();
     await web.RegisterAsync(scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>(), default);
 }
+app.Services.CheckSessionKeys();
 
 app.UseScriptNonces();
 app.UseHyperCsrf();
@@ -88,7 +92,7 @@ string Required(string key) => configuration[key] is { Length: > 0 } value ? val
 // certificate goes into the list before the old one leaves it.
 void AddCertificates(OpenIddictServerBuilder options)
 {
-    if (builder.Environment.IsDevelopment())
+    if (builder.Environment.IsDevelopment() && !configuration.GetSection("Certificates").Exists())
     {
         options.AddDevelopmentSigningCertificate().AddDevelopmentEncryptionCertificate();
         return;

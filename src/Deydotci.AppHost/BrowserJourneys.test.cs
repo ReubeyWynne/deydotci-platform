@@ -32,6 +32,7 @@ public sealed class PlatformFixture : IAsyncLifetime
     private DistributedApplication? app;
     private IPlaywright? playwright;
     private IBrowser? browser;
+    private DirectoryInfo? webKeys;
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -48,7 +49,15 @@ public sealed class PlatformFixture : IAsyncLifetime
         builder.Services.AddLogging(logging => logging.ClearProviders());
         foreach (var resource in builder.Resources)
             foreach (var volume in resource.Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Type == ContainerMountType.Volume).ToArray())
+            {
                 resource.Annotations.Remove(volume);
+                // The pages must keep their keys when a test restarts them, so they get a folder of this run instead.
+                if (resource.Name != "web") continue;
+                webKeys = Directory.CreateTempSubdirectory("deydotci-web-keys-");
+                // The user of the container isn't the user of this process.
+                if (!OperatingSystem.IsWindows()) webKeys.UnixFileMode = (UnixFileMode)0b111_111_111;
+                resource.Annotations.Add(new ContainerMountAnnotation(webKeys.FullName, volume.Target, ContainerMountType.BindMount, isReadOnly: false));
+            }
         app = await builder.BuildAsync(limit.Token);
         try
         {
@@ -75,6 +84,16 @@ public sealed class PlatformFixture : IAsyncLifetime
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
         return page;
+    }
+
+    /// <summary>Restarts a host. A container is replaced by a new one, so it keeps only what it stored outside itself.</summary>
+    public async Task RestartAsync(string host)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        limit.CancelAfter(TimeSpan.FromMinutes(1));
+        var result = await app!.ResourceCommands.ExecuteCommandAsync(host, KnownResourceCommands.RestartCommand, limit.Token);
+        Assert.True(result.Success, $"{host} didn't restart: {result.Message}");
+        await app.ResourceNotifications.WaitForResourceHealthyAsync(host, limit.Token);
     }
 
     /// <summary>Adds an account with its own username to a realm. The password is the username.</summary>
@@ -161,6 +180,7 @@ public sealed class PlatformFixture : IAsyncLifetime
         playwright?.Dispose();
         admin.Dispose();
         if (app is not null) await app.DisposeAsync();
+        webKeys?.Delete(recursive: true);
     }
 
     private sealed class Restore(Func<Task> undo) : IAsyncDisposable
@@ -267,6 +287,25 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         await Link(ada, "Sign in with Harbour").ClickAsync();
         await Expect(ada).ToHaveURLAsync(new Regex(Regex.Escape(birch) + "$"));
         await Expect(ada.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ARestartOfTheHostsSignsNobodyOut()
+    {
+        var ada = await platform.NewPersonAsync();
+        await Register(ada, "Harbour", "Ada");
+        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+        await platform.RestartAsync("identity");
+        await platform.RestartAsync("web");
+
+        await ada.ReloadAsync();
+        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+        // Without the pages' own cookie, only the session at the identity host can bring Ada back without a login page.
+        await ada.Context.ClearCookiesAsync(new() { NameRegex = new Regex("^deydotci(C[0-9]+)?$") });
+        await ada.ReloadAsync();
+        await Expect(ada.GetByText("Signed in as")).ToHaveCountAsync(0);
+        await ada.GotoAsync("/sign-in");
+        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
     }
 
     [Fact]
