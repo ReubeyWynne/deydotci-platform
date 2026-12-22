@@ -39,17 +39,17 @@ The platform answers HTTP 503 when someone records or reveals a detail while Ope
 
 ## Development unlocks itself
 
-`compose.yaml` runs one node with a static unlock key from `dev/openbao/seal.key`. That key is public, so this setup is for development only.
+`src/Deydotci.AppHost/Program.cs` runs one node with a static unlock key from `dev/openbao/seal.key`. That key is public, so this setup is for development only.
 
 ```sh
-docker compose restart openbao
+dotnet aspire resource openbao restart
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8200/v1/sys/health   # 200 after about two seconds
 ```
 
 - A **wrong key** leaves OpenBao running and locked. Its log says `failed to unseal core` and `message authentication failed`. Restoring the right key and restarting brings the data back.
 - A **missing key file** stops OpenBao from starting. Its log says `Error configuring seal "static"`.
 
-`docker compose down -v` deletes the database and the master keys together. Deleting only the `openbao-data` volume leaves details that nobody can read.
+The master keys are in the Docker volume `deydotci-openbao`, and the database is in `deydotci-postgres`. Delete both or neither. Deleting only `deydotci-openbao` leaves details that nobody can read.
 
 ## The production setup that these procedures assume
 

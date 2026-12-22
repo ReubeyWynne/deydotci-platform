@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The build takes Aspire's orchestrator and dashboard from the version in .config/dotnet-tools.json. -->
+    <AspireCliInvocationMode>Dnx</AspireCliInvocationMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <!-- Aspire brings a version with a known vulnerability (GHSA-r5w3-c3gf-w53h). -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.7" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <TestPackageReference Include="Aspire.Hosting.Testing" Version="17.0.2" />
+    <TestPackageReference Include="Microsoft.Playwright" Version="1.66.1" />
+  </ItemGroup>
+</Project>

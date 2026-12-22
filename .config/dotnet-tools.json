@@ -4,7 +4,16 @@
   "tools": {
     "inlay.cli": {
       "version": "0.3.0-preview.7",
-      "commands": ["inlay"],
+      "commands": [
+        "inlay"
+      ],
+      "rollForward": false
+    },
+    "aspire.cli": {
+      "version": "17.0.2",
+      "commands": [
+        "aspire"
+      ],
       "rollForward": false
     }
   }

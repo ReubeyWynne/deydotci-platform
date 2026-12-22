@@ -2,3 +2,5 @@
 **/obj/
 .git/
 docs/
+TestResults/
+src/Deydotci.AppHost/
