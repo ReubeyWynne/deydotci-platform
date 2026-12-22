@@ -1,9 +1,10 @@
 # deydotci platform
 
-A workforce platform built on Hyper, Wolverine and Marten, with tests beside the code through Inlay. Milestone 0 proves the first product slice: a founding administrator delegates access to one branch of an organisation, and every read applies that scope. The second slice lets each root organisation choose shared or dedicated storage.
+A workforce platform built on Hyper, Wolverine and Marten, with tests beside the code through Inlay. Milestone 0 proves the first product slice: a founding administrator delegates access to one branch of an organisation, and every read applies that scope. The second slice lets each root organisation choose shared or dedicated storage. The third signs people in through their own OpenID Connect providers.
 
 - [The board for the first slice](docs/event-model/delegate-access.md)
 - [The board for shared and dedicated roots](docs/event-model/provision-roots.md)
+- [The board for sign-in, linking and switching](docs/event-model/sign-in.md)
 - [Decisions for milestone 0](docs/decisions.md)
 - [Architecture decision records](docs/adr/README.md)
 
@@ -12,12 +13,30 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 You need the .NET SDK from `global.json` and Docker.
 
 ```sh
-docker compose up -d db
+docker compose up -d db keycloak
 dotnet tool restore
 dotnet run --project src/Deydotci.Platform --launch-profile Development
 ```
 
-Open http://localhost:5100. Provision an organisation with shared or dedicated storage, then add units, members and grants. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. Development sign-in lets you switch between members. To run the app in a container instead, use `docker compose --profile app up --build`.
+Open http://localhost:5100. Provision an organisation with shared or dedicated storage, then add units, members and grants. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the app in a container instead, use `docker compose --profile app up --build`.
+
+Two Keycloak realms on http://localhost:5180 stand in for two customers' providers. Keycloak takes about 15 seconds to start. Each password is the same as the username.
+
+| Provider | Accounts |
+|---|---|
+| Harbour | `ada`, `ben` |
+| Meridian | `ada`, `mia` |
+
+The two `ada` accounts share an email address, and the platform still treats them as strangers until you link them. To try the whole flow, sign in as `ada` at Harbour, provision an organisation, invite a member and open the invitation link in a private window as `ben`.
+
+Register a real provider with these settings, and give it the callback address `https://{host}/signin-oidc/{key}`:
+
+```sh
+Auth__Providers__acme__Name="Acme"
+Auth__Providers__acme__Authority="https://login.acme.example"
+Auth__Providers__acme__ClientId="deydotci"
+Auth__Providers__acme__ClientSecret="..."
+```
 
 The pages are native HTML forms, so they work while Datastar's CDN is unreachable.
 
@@ -36,9 +55,12 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Tenancy/Placement.test.cs`, `Onboarding/Provisioning.test.cs`, `Onboarding/ProvisioningProgress.test.cs` | Pure placement and provisioning decisions, and how the saga advances |
 | `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, racing replies, and a control plane that goes away |
 | `Program.test.cs` | The board examples through the pages and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
+| `Organisations/SignInPolicy.test.cs`, `Identity/ProviderBinding.test.cs`, `Identity/Invitation.test.cs`, `Access/MembershipRevocation.test.cs` | Pure decisions: sign-in policies, provider links, invitations and revoked memberships |
+| `Onboarding/JoiningProgress.test.cs`, `Onboarding/JoiningRecovery.test.cs` | How a join advances, a host that stops part of the way through, lost replies, lost authority and late messages |
+| `Web/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations and revocation |
 | `Modules.test.cs` | Module boundaries |
 
-The PostgreSQL checks start a disposable database through Testcontainers, so Docker must be running.
+The integration checks start disposable PostgreSQL and Keycloak containers through Testcontainers, so Docker must be running.
 
 ## Event Model
 

@@ -7,3 +7,6 @@ public record OrganisationProvisioned(RootOrganisationId Organisation, string Na
 
 /// <summary>A unit joined the chart beneath an existing unit.</summary>
 public record UnitAdded(OrganisationUnitId Unit, OrganisationUnitId Parent, string Name, DateTimeOffset At);
+
+/// <summary>The organisation changed which sign-ins it accepts. An empty provider list accepts every provider.</summary>
+public record SignInPolicyChanged(string[] Providers, int? MaxAgeMinutes, DateTimeOffset At);

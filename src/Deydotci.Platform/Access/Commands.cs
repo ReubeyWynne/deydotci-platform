@@ -11,5 +11,8 @@ public record GrantAccess(RootOrganisationId Organisation, MembershipId Actor, M
 
 public record RevokeAccess(RootOrganisationId Organisation, MembershipId Actor, MembershipId Member, GrantId Grant);
 
+/// <summary>Ends one membership of this organisation. The identity and its other memberships stay as they are.</summary>
+public record RevokeMembership(RootOrganisationId Organisation, MembershipId Actor, MembershipId Member);
+
 /// <summary>Marks a membership as linked once the Identity module has confirmed its identity link.</summary>
 public record ConfirmMembership(RootOrganisationId Organisation, MembershipId Membership);

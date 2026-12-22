@@ -14,6 +14,6 @@ On organisation switch, validate the destination membership, permitted provider,
 
 ## Consequences and check
 
-The development cookie in milestone 0 is only a local substitute. Compare OpenIddict federation and issuance with an operated broker before selecting production infrastructure. Account for signing key rotation, revocation, provider migration and recovery.
+The host federates with each provider itself for now, and issues only its own session cookie. [ADR 010](010-broker.md) compares that with OpenIddict and an operated broker. Account for signing key rotation, revocation, provider migration and recovery.
 
-Use two Keycloak realms in Aspire. Verify equal emails never auto-link, a linked identity can switch after satisfying destination policy, and suspending one membership leaves the other usable.
+`SignInTests` uses two Keycloak realms. It verifies that equal emails never auto-link, that a linked identity can switch after satisfying destination policy, and that revoking one membership leaves the other usable.

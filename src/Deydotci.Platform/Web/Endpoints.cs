@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
+using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
@@ -27,7 +28,9 @@ public static class Endpoints
     {
         var development = app.Configuration.GetValue<bool>("Auth:DevelopmentSignIn");
 
-        app.MapGet("/", async (HttpContext http, MemberLookup members, IControlPlaneStore store) =>
+        app.MapSignIn();
+
+        app.MapGet("/", async (HttpContext http, MemberLookup members, IControlPlaneStore store, IdentityProviders providers) =>
         {
             var account = await members.AccountAsync(http.User, http.RequestAborted);
             var memberships = account is null ? [] : await members.MembershipsAsync(account.Identity, http.RequestAborted);
@@ -39,7 +42,8 @@ public static class Endpoints
                 if (account is null) EnsureBootstrapCookie(http);
             }
             // A random ID, not a sequential one, so that nobody can guess another visitor's pending request.
-            return new HomePage(account, memberships, identities, development, Guid.NewGuid());
+            var linked = account is null ? [] : await members.LinkedProvidersAsync(account.Identity, http.RequestAborted);
+            return new HomePage(account, memberships, identities, development, Guid.NewGuid(), providers, linked);
         });
 
         app.MapPost("/organisations", async (HttpContext http, MemberLookup members, IControlPlaneStore store, IMessageBus bus) =>
@@ -59,7 +63,7 @@ public static class Endpoints
                 var request = ProvisioningRequest.Create(requestId, caller, account?.Identity ?? IdentityId.New(),
                     form["name"].ToString(), account?.DisplayName ?? form["founder"].ToString(), storage);
                 var accepted = await AcceptAsync(store, bus, request, http.RequestAborted);
-                if (account is null) await SignInAsync(http, new IdentityId(accepted.Founder));
+                if (account is null) await DevelopmentSignInAsync(http, new IdentityId(accepted.Founder));
                 return Results.Redirect($"/provisioning/{accepted.Id:N}");
             });
         });
@@ -106,7 +110,7 @@ public static class Endpoints
                 if (!Guid.TryParseExact(form["identity"], "N", out var id)) return Results.BadRequest();
                 await using var session = store.QuerySession();
                 if (await session.LoadAsync<IdentityAccount>(id, http.RequestAborted) is null) return Results.NotFound();
-                await SignInAsync(http, new IdentityId(id));
+                await DevelopmentSignInAsync(http, new IdentityId(id));
                 return Results.Redirect("/");
             });
         }
@@ -114,24 +118,28 @@ public static class Endpoints
         app.MapPost("/sign-out", async (HttpContext http) =>
         {
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await ProviderSignIn.ForgetPendingAsync(http);
             return Results.Redirect("/");
         });
 
+        MapInvitations(app);
+
         var org = app.MapGroup("/orgs/{org}").RequireAuthorization();
 
-        org.MapGet("", async (string org, int? page, HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
+        org.MapGet("", async (string org, int? page, HttpContext http, MemberLookup members, IMessageBus bus, IdentityProviders providers, TimeProvider clock) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
                 var view = await bus.InvokeForTenantAsync<OrganisationOverview>(tenant.ToTenantId(),
                     new GetOrganisationOverview(tenant, member.Access.Membership, page ?? 1), http.RequestAborted);
-                return new OrganisationPage(view, clock.GetUtcNow());
+                return new OrganisationPage(view, clock.GetUtcNow(), providers, development);
             }));
 
         org.MapPost("/units", [RequirePermission(Permissions.OrganisationManage)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
             await Submit(http, members, org, bus, (tenant, member, form) =>
                 new AddUnit(tenant, member, OrganisationUnitId.New(), ParseId<OrganisationUnitId>(form["parent"]), form["name"].ToString())));
 
-        org.MapPost("/members", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
+        // Creates an identity that only the development sign-in can open. Real members join through an invitation.
+        if (development) org.MapPost("/members", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IControlPlaneStore store, IMessageBus bus) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
                 if (!http.Request.HasFormContentType) return Results.BadRequest();
@@ -139,27 +147,37 @@ public static class Endpoints
                 // The form carries both IDs, so that a retry after a lost response finishes the same membership.
                 var command = new AddMember(tenant, member.Access.Membership, ParseId<MembershipId>(form["membership"]),
                     ParseId<IdentityId>(form["identity"]), form["name"].ToString());
-                // 0. Check the input with the same rule as the tenant, so a rejected form reserves nothing.
-                DisplayName.Validate(command.DisplayName);
-                var organisationName = await members.OrganisationNameAsync(tenant, http.RequestAborted);
-                // 1. Claim the identity for this membership, so a conflicting join fails before the tenant changes.
-                try
-                {
-                    await bus.InvokeAsync(new ReserveMembership(command.Identity, tenant, command.Membership, organisationName), http.RequestAborted);
-                }
-                catch (Exception ex) when (IsCollision(ex))
-                {
-                    // A concurrent join reserved it first. Deciding again accepts the same membership or rejects another.
-                    await bus.InvokeAsync(new ReserveMembership(command.Identity, tenant, command.Membership, organisationName), http.RequestAborted);
-                }
-                // 2. Start the membership. 3. Confirm the identity link. 4. Mark the membership as linked.
-                // Each step is idempotent, so submitting the same form again finishes an interrupted join.
-                await bus.InvokeForTenantAsync(tenant.ToTenantId(), command, http.RequestAborted);
-                await bus.InvokeAsync(new JoinOrganisation(command.Identity, command.DisplayName, tenant, command.Membership, organisationName),
-                    http.RequestAborted);
-                await bus.InvokeForTenantAsync(tenant.ToTenantId(), new ConfirmMembership(tenant, command.Membership), http.RequestAborted);
-                return Results.Redirect($"/orgs/{tenant.ToTenantId()}");
+                var join = MembershipJoin.Create(tenant, await members.OrganisationNameAsync(tenant, http.RequestAborted),
+                    command.Membership, command.Identity, command.Actor, command.DisplayName);
+                await AcceptAsync(store, bus, join, http.RequestAborted);
+                // The administrator has no progress page for somebody else's join, so this form waits for the outcome.
+                var outcome = await OutcomeAsync(store, join.Id, http.RequestAborted);
+                return outcome.Status == JoinStatus.Completed
+                    ? Results.Redirect($"/orgs/{tenant.ToTenantId()}")
+                    : Refused(StatusCodes.Status400BadRequest, outcome.Failure ?? "The member hasn't joined yet. Submit the same form again.");
             }));
+
+        org.MapPost("/invitations", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
+            await AsMember(http, members, org, async (tenant, member) =>
+            {
+                if (!http.Request.HasFormContentType) return Results.BadRequest();
+                var form = await http.Request.ReadFormAsync(http.RequestAborted);
+                var secret = Invitation.NewSecret();
+                var name = DisplayName.Validate(form["name"]);
+                await bus.InvokeAsync(new IssueInvitation(Invitation.KeyOf(secret), tenant, await members.OrganisationNameAsync(tenant, http.RequestAborted),
+                    MembershipId.New(), member.Access.Membership, name), http.RequestAborted);
+                http.Response.Headers.CacheControl = "no-store";
+                return new InvitationIssuedPage(name, $"{http.Request.Scheme}://{http.Request.Host}/invitations/{secret}", $"/orgs/{tenant.ToTenantId()}");
+            }));
+
+        org.MapPost("/members/revoke", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new RevokeMembership(tenant, member, ParseId<MembershipId>(form["member"]))));
+
+        org.MapPost("/sign-in-policy", [RequirePermission(Permissions.OrganisationManage)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new SetSignInPolicy(tenant, member, form["providers"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries),
+                    ParseMinutes(form["max-age"]), SessionCookie.AuthenticationsOf(http.User))));
 
         org.MapPost("/grants", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
             await Submit(http, members, org, bus, (tenant, member, form) =>
@@ -210,11 +228,132 @@ public static class Endpoints
         return Task.CompletedTask;
     }
 
-    private static async Task SignInAsync(HttpContext http, IdentityId identity)
+    /// <summary>
+    /// Refuses a request that the policy denied. When the session doesn't meet the organisation's sign-in policy, a
+    /// page request goes to the organisation's page instead, which offers the sign-ins that do.
+    /// </summary>
+    public static Task RefuseAccess(HttpContext http)
     {
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(MemberLookup.IdentityClaim, identity.Value.ToString("N"))], CookieAuthenticationDefaults.AuthenticationScheme));
-        await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+        if (http.Items.ContainsKey(typeof(SignInRequirement)) && HttpMethods.IsGet(http.Request.Method))
+        {
+            http.Response.Redirect($"/orgs/{http.Request.RouteValues["org"]}");
+            return Task.CompletedTask;
+        }
+        return Refuse(http, StatusCodes.Status403Forbidden);
+    }
+
+    private static Task DevelopmentSignInAsync(HttpContext http, IdentityId identity) =>
+        SessionCookie.SignInAsync(http, identity, new(SessionCookie.DevelopmentProvider, http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()));
+
+    private static void MapInvitations(WebApplication app)
+    {
+        app.MapGet("/invitations/{secret}", async (string secret, HttpContext http, MemberLookup members, IControlPlaneStore store,
+            IdentityProviders providers, TimeProvider clock) =>
+        {
+            var account = await members.AccountAsync(http.User, http.RequestAborted);
+            await using var session = store.QuerySession();
+            var invitation = await session.LoadAsync<Invitation>(Invitation.KeyOf(secret), http.RequestAborted);
+            return invitation?.IsOpenTo(account?.Identity, clock.GetUtcNow()) == true
+                ? new InvitationPage(invitation, $"/invitations/{secret}", account, providers)
+                : NotFound();
+        });
+
+        app.MapPost("/invitations/{secret}/accept", async (string secret, HttpContext http, MemberLookup members, IControlPlaneStore store,
+            IMessageBus bus, TimeProvider clock) =>
+            await Run(async () =>
+            {
+                if (await members.AccountAsync(http.User, http.RequestAborted) is not { } account)
+                    return Refused(StatusCodes.Status401Unauthorized, "Sign in before you accept an invitation.");
+                Invitation? invitation;
+                await using (var session = store.QuerySession())
+                    invitation = await session.LoadAsync<Invitation>(Invitation.KeyOf(secret), http.RequestAborted);
+                if (invitation?.IsOpenTo(account.Identity, clock.GetUtcNow()) != true) return NotFound();
+                await bus.InvokeAsync(new ClaimInvitation(invitation.Id, account.Identity), http.RequestAborted);
+                var join = await AcceptAsync(store, bus, MembershipJoin.Create(invitation.Organisation, invitation.OrganisationName,
+                    invitation.Membership, account.Identity, invitation.Inviter, invitation.DisplayName), http.RequestAborted);
+                return join.Status == JoinStatus.Completed && !await members.HoldsAsync(join, http.RequestAborted)
+                    ? Refused(StatusCodes.Status400BadRequest, "This invitation was already used, and that membership has ended. Ask for a new invitation.")
+                    : Results.Redirect($"/joins/{join.Id:N}");
+            }));
+
+        // Shows a join's progress to the person who is joining, and sends them to the organisation once it is done.
+        app.MapGet("/joins/{join}", async (string join, HttpContext http, IControlPlaneStore store) =>
+        {
+            if (await OwnJoinAsync(join, http, store) is not { } record) return NotFound();
+            switch (record.Status)
+            {
+                case JoinStatus.Completed:
+                    return Results.Redirect($"/orgs/{record.Root.ToTenantId()}");
+                case JoinStatus.Rejected:
+                    return Refused(StatusCodes.Status409Conflict, record.Failure ?? "You can't join this organisation.");
+                case JoinStatus.Stalled:
+                    return new MessagePage($"Joining {record.OrganisationName} has paused", record.Failure ?? "Joining paused.",
+                        StatusCodes.Status200OK, Forms.Form($"/joins/{record.Id:N}/retry", [Forms.Submit("Try again")], "Retry joining"));
+                default:
+                    http.Response.Headers["Refresh"] = "1";
+                    return new MessagePage($"Joining {record.OrganisationName}", "This page opens the organisation when it's ready.",
+                        StatusCodes.Status200OK);
+            }
+        });
+
+        app.MapPost("/joins/{join}/retry", async (string join, HttpContext http, IControlPlaneStore store, IMessageBus bus) =>
+        {
+            if (await OwnJoinAsync(join, http, store) is not { } record) return NotFound();
+            await bus.InvokeAsync(new ResumeJoin(record.Id), http.RequestAborted);
+            return Results.Redirect($"/joins/{record.Id:N}");
+        });
+    }
+
+    /// <summary>The join, when it belongs to the signed-in identity.</summary>
+    private static async Task<MembershipJoin?> OwnJoinAsync(string join, HttpContext http, IControlPlaneStore store)
+    {
+        if (!Guid.TryParseExact(join, "N", out var id) || SessionCookie.IdentityOf(http.User) is not { } identity) return null;
+        await using var session = store.QuerySession();
+        var record = await session.LoadAsync<MembershipJoin>(id, http.RequestAborted);
+        return record?.Identity == identity.Value ? record : null;
+    }
+
+    /// <summary>
+    /// Starts a join, or finds the one that an earlier submission started and resumes it when it has stalled. The saga
+    /// and its first message commit together, so the join no longer depends on this request.
+    /// </summary>
+    private static async Task<MembershipJoin> AcceptAsync(IControlPlaneStore store, IMessageBus bus, MembershipJoin join, CancellationToken cancellation)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            await using (var session = store.QuerySession())
+            {
+                if (await session.LoadAsync<MembershipJoin>(join.Id, cancellation) is { } stored)
+                {
+                    if (!stored.IsRetryOf(join)) throw new InvalidCommandException("The membership already exists.");
+                    if (stored.Status == JoinStatus.Stalled) await bus.InvokeAsync(new ResumeJoin(join.Id), cancellation);
+                    return stored;
+                }
+            }
+            try
+            {
+                await bus.InvokeAsync(new StartJoin(join), cancellation);
+                return join;
+            }
+            catch (Exception ex) when (attempt == 0 && Collision.Is(ex))
+            {
+                // A concurrent submission started it first. Read what it stored.
+            }
+        }
+    }
+
+    /// <summary>Waits up to ten seconds for a join to end, and returns its latest record.</summary>
+    private static async Task<MembershipJoin> OutcomeAsync(IControlPlaneStore store, Guid join, CancellationToken cancellation)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            await using (var session = store.QuerySession())
+            {
+                var record = (await session.LoadAsync<MembershipJoin>(join, cancellation))!;
+                if (record.Status is JoinStatus.Completed or JoinStatus.Rejected || attempt == 200) return record;
+            }
+            await Task.Delay(50, cancellation);
+        }
     }
 
     private static async Task<IResult> AsMember(HttpContext http, MemberLookup members, string org,
@@ -222,7 +361,10 @@ public static class Endpoints
     {
         if (!Guid.TryParseExact(org, "N", out var id)) return NotFound();
         var tenant = new RootOrganisationId(id);
-        var member = await members.FindAsync(http.User, tenant, http.RequestAborted);
+        var (member, requirement) = await members.FindAsync(http.User, tenant, http.RequestAborted);
+        if (requirement is not null)
+            return new SignInRequiredPage(await members.OrganisationNameAsync(tenant, http.RequestAborted), $"/orgs/{tenant.ToTenantId()}",
+                requirement, http.RequestServices.GetRequiredService<IdentityProviders>());
         return member is null ? NotFound() : await Run(() => action(tenant, member));
     }
 
@@ -236,7 +378,7 @@ public static class Endpoints
             return Results.Redirect($"/orgs/{tenant.ToTenantId()}");
         });
 
-    private static async Task<IResult> Run(Func<Task<IResult>> action)
+    internal static async Task<IResult> Run(Func<Task<IResult>> action)
     {
         try
         {
@@ -254,22 +396,11 @@ public static class Endpoints
         {
             return Refused(StatusCodes.Status404NotFound, "This organisation, member or record doesn't exist.");
         }
-        catch (Exception ex) when (IsCollision(ex))
+        catch (Exception ex) when (Collision.Is(ex))
         {
             return Refused(StatusCodes.Status409Conflict, "Someone else changed this first. Reload the page and try again. ");
         }
     }
-
-    /// <summary>
-    /// Whether a write lost a race with a concurrent write of the same document or stream. Marten wraps several such
-    /// failures from one transaction in an <see cref="AggregateException"/>.
-    /// </summary>
-    private static bool IsCollision(Exception ex) => ex switch
-    {
-        ConcurrencyException or ExistingStreamIdCollisionException or DocumentAlreadyExistsException => true,
-        AggregateException aggregate => aggregate.InnerExceptions.All(IsCollision),
-        _ => false,
-    };
 
     private const string BootstrapCookie = "deydotci.bootstrap";
 
@@ -303,7 +434,7 @@ public static class Endpoints
                 await bus.InvokeAsync(new StartProvisioning(request), cancellation);
                 return request;
             }
-            catch (Exception ex) when (attempt == 0 && IsCollision(ex))
+            catch (Exception ex) when (attempt == 0 && Collision.Is(ex))
             {
                 // A concurrent submission accepted it first. Read what it stored.
             }
@@ -337,15 +468,20 @@ public static class Endpoints
         : DateOnly.TryParseExact(value, "yyyy-MM-dd", out var date) ? date
         : throw new InvalidCommandException("The form has an invalid date.");
 
+    private static int? ParseMinutes(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null
+        : int.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out var minutes) ? minutes
+        : throw new InvalidCommandException("The form has an invalid number of minutes.");
+
     private static DateTimeOffset StartOf(DateOnly date) => new(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
     private static T ParseId<T>(string? value) where T : struct, IGuidId<T> =>
         Guid.TryParseExact(value, "N", out var id) ? T.From(id) : throw new InvalidCommandException("The form has an invalid ID.");
 
-    private static IResult NotFound() =>
+    internal static IResult NotFound() =>
         new MessagePage("Not found", "This page doesn't exist, or you don't have access to it.", StatusCodes.Status404NotFound);
 
-    private static IResult Refused(int status, string message) =>
+    internal static IResult Refused(int status, string message) =>
         new MessagePage(status switch
         {
             StatusCodes.Status403Forbidden => "Access denied",

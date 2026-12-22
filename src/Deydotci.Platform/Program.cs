@@ -52,6 +52,7 @@ builder.Services.AddMarten(options =>
     options.Projections.Snapshot<MemberAccess>(SnapshotLifecycle.Inline);
     options.Schema.For<OrganisationChart>().MultiTenanted();
     options.Schema.For<MemberAccess>().MultiTenanted();
+    options.Schema.For<MembershipDecision>().MultiTenanted();
     options.Schema.For<WorkforceRecord>().MultiTenanted().Index(record => record.UnitId);
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();
 
@@ -62,13 +63,18 @@ builder.Services.AddMartenStore<IControlPlaneStore>(options =>
     options.DatabaseSchemaName = "control";
     options.UseSystemTextJsonForSerialization();
     options.Schema.For<IdentityAccount>();
-    options.Schema.For<IdentityMembership>().Index(link => link.IdentityKey);
+    options.Schema.For<IdentityMembership>().Index(link => link.IdentityKey).UseOptimisticConcurrency(true);
+    options.Schema.For<ProviderBinding>().Index(binding => binding.IdentityKey);
+    options.Schema.For<Invitation>().UseOptimisticConcurrency(true);
     options.Schema.For<ProvisioningRequest>();
     options.Schema.For<ProvisioningSaga>();
     options.Schema.For<OrganisationPlacement>();
+    options.Schema.For<MembershipJoin>();
+    options.Schema.For<JoiningSaga>();
 }).IntegrateWithWolverine();
 builder.Services.AddSingleton<TenantDatabases>();
 builder.Services.AddSingleton<ProvisioningProbe>();
+builder.Services.AddSingleton<JoinProbe>();
 
 builder.Host.UseWolverine(options =>
 {
@@ -91,9 +97,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.Cookie.Name = "deydotci";
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Events.OnRedirectToLogin = context => Endpoints.Refuse(context.HttpContext, StatusCodes.Status401Unauthorized);
-        options.Events.OnRedirectToAccessDenied = context => Endpoints.Refuse(context.HttpContext, StatusCodes.Status403Forbidden);
-    });
+        // An idle session ends after a working day. An organisation's sign-in policy can ask for less.
+        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.Events.OnRedirectToLogin = context =>
+            Endpoints.Refused(StatusCodes.Status401Unauthorized, "Your session has ended, or you haven't signed in yet.").ExecuteAsync(context.HttpContext);
+        options.Events.OnRedirectToAccessDenied = context => Endpoints.RefuseAccess(context.HttpContext);
+    })
+    .AddProviders(builder.Configuration);
 
 var app = builder.Build();
 app.UseStaticFiles();

@@ -1,4 +1,4 @@
-# Local development only. The credentials and the development sign-in are not for any shared environment.
+# Local development only. The credentials and the client secrets are not for any shared environment.
 services:
   db:
     image: postgres:17-alpine
@@ -14,15 +14,34 @@ services:
       interval: 2s
       retries: 20
 
+  # Two realms stand in for two customers' identity providers. Sign in with ada/ada or ben/ben at Harbour, and
+  # ada/ada or mia/mia at Meridian. The two Adas share an email address and are never linked automatically.
+  keycloak:
+    image: keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Browsers and the issuer use this address. The app container reads metadata through the internal one.
+      KC_HOSTNAME: http://localhost:5180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - ./dev/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:5180:8080"
+
   app:
     build: .
     profiles: [app]
     depends_on:
       db:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      Auth__DevelopmentSignIn: "true"
+      Auth__Providers__harbour__MetadataAddress: http://keycloak:8080/realms/harbour/.well-known/openid-configuration
+      Auth__Providers__meridian__MetadataAddress: http://keycloak:8080/realms/meridian/.well-known/openid-configuration
       ConnectionStrings__Platform: Host=db;Port=5432;Database=deydotci;Username=postgres;Password=deydotci
     ports:
       - "127.0.0.1:5100:8080"

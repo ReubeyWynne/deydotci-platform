@@ -37,10 +37,10 @@ internal static class Forms
                 : RawInput(Bind(key, name), type, name: name, required: required).Attr("value", value).Attr("aria-label", label).Class("input"),
         ]);
 
-    public static Widget Choice(string key, string label, string name, IReadOnlyList<ChoiceOption> options) =>
+    public static Widget Choice(string key, string label, string name, IReadOnlyList<ChoiceOption> options, bool required = true) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
             Text(label).Class("field-label"),
-            RawSelect(Bind(key, name), options, name: name, required: true).Attr("aria-label", label).Class("input"),
+            RawSelect(Bind(key, name), options, name: name, required: required).Attr("aria-label", label).Class("input"),
         ]);
 
     public static Widget Submit(string label, string kind = "primary") =>

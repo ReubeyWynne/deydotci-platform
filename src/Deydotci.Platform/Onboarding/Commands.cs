@@ -17,4 +17,11 @@ public record ProvisionOrganisation(
     MembershipId FounderMembership,
     GrantId FounderGrant);
 
+/// <summary>
+/// Changes which sign-ins the organisation accepts. <paramref name="Session"/> holds the actor's own sign-ins, which
+/// must meet the new policy.
+/// </summary>
+public record SetSignInPolicy(RootOrganisationId Organisation, MembershipId Actor, string[] Providers, int? MaxAgeMinutes,
+    SessionAuthentication[] Session);
+
 public record AddUnit(RootOrganisationId Organisation, MembershipId Actor, OrganisationUnitId Unit, OrganisationUnitId Parent, string Name);

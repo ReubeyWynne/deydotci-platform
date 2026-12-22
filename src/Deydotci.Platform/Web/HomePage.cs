@@ -7,10 +7,11 @@ namespace Deydotci.Platform.Web;
 
 /// <summary>
 /// The landing page. A signed-in identity sees its organisations and can provision another.
-/// With development sign-in on, anyone can sign in as an existing identity. It stands in for OIDC sign-in.
+/// A visitor signs in through one of the registered providers.
+/// With development sign-in on, anyone can also sign in as an existing identity.
 /// </summary>
 public sealed record HomePage(IdentityAccount? Account, (IdentityMembership Link, OrganisationPlacement Placement)[] Memberships, IdentityAccount[] DevelopmentIdentities,
-    bool DevelopmentSignIn, Guid ProvisioningRequest) : Page
+    bool DevelopmentSignIn, Guid ProvisioningRequest, IdentityProviders Providers, string[] LinkedProviders) : Page
 {
     public override string Title => "deydotci";
 
@@ -21,7 +22,8 @@ public sealed record HomePage(IdentityAccount? Account, (IdentityMembership Link
                 Expanded(Link($"/orgs/{m.Placement.Organisation.ToTenantId()}", Text(m.Placement.Name), navigation: LinkNavigation.Document).Class("list-link")),
                 Text(m.Placement.Storage == StorageChoice.Dedicated ? "dedicated database" : "shared database").Class("status storage"),
             ]))]),
-        Shell.Section("Provision a root organisation", [
+        Account is not null || Providers.All.Count == 0 ? null : Shell.Section("Sign in", [SignInLinks.For(Providers.All, "/")]),
+        Account is null && !DevelopmentSignIn ? null : Shell.Section("Provision a root organisation", [
             Forms.Form("/organisations", [
                 Forms.Field("provision", "Organisation name", "name"),
                 Account is null ? Forms.Field("provision", "Your name", "founder") : Forms.Hidden("provision", "founder", Account.DisplayName),
@@ -33,6 +35,10 @@ public sealed record HomePage(IdentityAccount? Account, (IdentityMembership Link
                 Forms.Submit("Provision"),
             ], "Provision a root organisation"),
         ], "You become its founding administrator, with access to every unit."),
+        Account is null || Providers.All.Count == 0 ? null : Shell.Section("Your sign-ins", [
+            Text(LinkedProviders.Length == 0 ? "No provider is linked to this account." : "Linked: " + string.Join(", ", LinkedProviders.Select(Providers.NameOf))).Class("linked-providers"),
+            SignInLinks.For(Providers.All.Where(p => !LinkedProviders.Contains(p.Key)), "/", "Link", "&link=true"),
+        ], "Any linked provider opens this account. An organisation can choose which ones it accepts."),
         !DevelopmentSignIn || DevelopmentIdentities.Length == 0 ? null : Shell.Section("Development sign-in", [
             .. DevelopmentIdentities.Select(identity => Forms.Form("/dev/sign-in", [
                 Forms.Hidden("signin" + identity.Id.ToString("N"), "identity", identity.Id.ToString("N")),
@@ -41,6 +47,6 @@ public sealed record HomePage(IdentityAccount? Account, (IdentityMembership Link
                     RawButton(Text("Sign in"), submit: true).Class("button quiet"),
                 ]),
             ], $"Sign in as {identity.DisplayName}")),
-        ], "This stands in for OIDC sign-in and is off outside development."),
+        ], "This signs in without a provider. It is only for tests and local work."),
     ]);
 }

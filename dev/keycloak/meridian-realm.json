@@ -1,0 +1,57 @@
+{
+  "realm": "meridian",
+  "displayName": "Meridian",
+  "enabled": true,
+  "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "deydotci",
+      "name": "deydotci platform",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "meridian-local-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5100/signin-oidc/meridian",
+        "http://localhost/signin-oidc/meridian"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "ada",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "ada@example.com",
+      "firstName": "Ada",
+      "lastName": "Meridian",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ada",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "mia",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "mia@example.com",
+      "firstName": "Mia",
+      "lastName": "Meridian",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "mia",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

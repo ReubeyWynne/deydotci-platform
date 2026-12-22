@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "inlay.cli": {
-      "version": "0.3.0-preview.5",
+      "version": "0.3.0-preview.6",
       "commands": ["inlay"],
       "rollForward": false
     }

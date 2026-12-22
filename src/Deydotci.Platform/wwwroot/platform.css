@@ -48,7 +48,7 @@ a { color: var(--accent); }
 .table { border-collapse: collapse; width: 100%; }
 .table th, .table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
 .table caption { text-align: left; color: var(--muted); font-size: 0.85rem; padding-bottom: 4px; }
-.list-link { padding: 4px 0; }
+.list-link, .provider-link { padding: 4px 0; }
 /* Keep the browser's table layout for the native table. */
 .table { display: table; }
 .table caption { display: table-caption; }
@@ -56,3 +56,4 @@ a { color: var(--accent); }
 .table tbody { display: table-row-group; }
 .table tr { display: table-row; }
 .table th, .table td { display: table-cell; }
+.invitation-link { font-family: ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }

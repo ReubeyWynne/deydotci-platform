@@ -33,18 +33,23 @@ public static class RevokeAccessHandler
 public static class AddMemberHandler
 {
     /// <summary>
-    /// Starts the membership stream. A retry with the same IDs finds the stream and changes nothing. The caller then
-    /// links the identity through the Identity module, which owns identities.
+    /// Starts the membership stream or refuses it, and records the answer in the same transaction. It returns a refusal
+    /// instead of throwing it, because an exception would roll the record back. The caller then links the identity
+    /// through the Identity module, which owns identities.
     /// </summary>
     [Emits(typeof(MembershipStarted))]
-    public static IMartenOp Handle(AddMember command,
-        [ReadModel(nameof(AddMember.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
+    public static (MembershipDecision, IEnumerable<IMartenOp>) Handle(AddMember command,
         [ReadModel(nameof(AddMember.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
         [ReadModel(nameof(AddMember.Membership), Required = false)] MemberAccess? existing,
-        TimeProvider clock) =>
-        Delegation.AddMember(command, actor, existing, clock.GetUtcNow()) is { } started
-            ? MartenOps.StartStream<MemberAccess>(command.Membership.Value, started)
-            : MartenOps.Nothing();
+        [Entity(nameof(AddMember.Membership), Required = false)] MembershipDecision? earlier,
+        TimeProvider clock)
+    {
+        var (decision, isNew, fact) = Delegation.AddMember(command, actor, existing, earlier, clock.GetUtcNow());
+        List<IMartenOp> changes = [];
+        if (isNew) changes.Add(MartenOps.Insert(decision));
+        if (fact is not null) changes.Add(MartenOps.StartStream<MemberAccess>(command.Membership.Value, fact));
+        return (decision, changes);
+    }
 }
 
 public static class ConfirmMembershipHandler
