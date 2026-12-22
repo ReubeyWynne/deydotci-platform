@@ -45,12 +45,14 @@ builder.Services.AddMarten(options =>
     options.Events.TenancyStyle = TenancyStyle.Conjoined;
     options.Projections.Snapshot<OrganisationChart>(SnapshotLifecycle.Inline);
     options.Projections.Snapshot<MemberAccess>(SnapshotLifecycle.Inline);
+    options.Projections.Snapshot<EmploymentHistory>(SnapshotLifecycle.Inline);
     options.Schema.For<OrganisationChart>().MultiTenanted();
     options.Schema.For<MemberAccess>().MultiTenanted();
     options.Schema.For<MembershipDecision>().MultiTenanted();
-    options.Schema.For<WorkforceRecord>().MultiTenanted().Index(record => record.UnitId);
+    options.Schema.For<EmploymentHistory>().MultiTenanted();
+    options.Schema.For<WorkerRecord>().MultiTenanted().UseOptimisticConcurrency(true);
     options.Schema.For<ConfidentialDetails>().MultiTenanted().UseOptimisticConcurrency(true);
-    options.Schema.For<DisclosureRecord>().MultiTenanted().Index(record => record.UnitId);
+    options.Schema.For<DisclosureRecord>().MultiTenanted();
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();
 
 // The control plane: memberships of global identities, placements and provisioning requests, outside every tenant.

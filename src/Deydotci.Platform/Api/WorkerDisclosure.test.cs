@@ -99,11 +99,12 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         var acme = await ada.Provision("Acme");
         foreach (var unit in new[] { "North", "South" })
             Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Add a unit", new() { ["name"] = unit }));
+        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Add an employer", new()));
         var page = await ada.Site.Page(acme + "/workers");
         foreach (var (name, unit) in new[] { ("Nell", "North"), ("Sam", "South") })
             Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme + "/workers", "Register a worker", new()
             {
-                ["name"] = name,
+                ["name"] = name, ["first-day"] = "2026-01-05",
                 ["unit"] = page.QuerySelectorAll("form[aria-label='Register a worker'] option").Single(o => o.TextContent.Contains(unit)).GetAttribute("value")!,
             }));
         page = await ada.Site.Page(acme + "/workers");

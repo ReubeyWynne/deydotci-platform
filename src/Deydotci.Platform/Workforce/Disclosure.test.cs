@@ -18,15 +18,18 @@ public class DisclosureTests
     private static DateTimeOffset Now => SampleChart.Start.AddDays(1);
 
     private readonly SampleChart sample = new();
-    private readonly WorkforceRecord nell;
+    private readonly WorkerRecord nell;
     private readonly ConfidentialDetails details;
     private static readonly SealedValue Encrypted = new(new("test", "wrapped"), [2]);
 
     public DisclosureTests()
     {
-        nell = new(Guid.NewGuid(), sample.North.Value, "Nell", SampleChart.Start);
+        nell = new(Guid.NewGuid(), "Nell", [In(sample.North)]);
         details = new(nell.Id, new() { [DetailCategory.BankAccount] = Encrypted });
     }
+
+    private Place In(OrganisationUnitId unit, DateOnly? until = null) =>
+        new(unit.Value, sample.Employer.Value, SampleChart.Start.ToDay(), until, until ?? DateOnly.MaxValue);
 
     private MemberAccess Member(Role role, OrganisationUnitId unit, DateTimeOffset? until = null)
     {
@@ -67,6 +70,27 @@ public class DisclosureTests
         foreach (var hidden in new[] { ended, south })
             Assert.Equal((DisclosureOutcome.WorkerNotFound, DisclosureOutcome.AccessDenied), (hidden.Answer.Outcome, hidden.Audit!.Outcome));
         foreach (var refused in new[] { expired, ended, reader, south }) Assert.Null(refused.ToOpen);
+    }
+
+    [Fact]
+    public void AWorkersFormerUnitCanNoLongerRevealADetailAndTheAuditKeepsTheUnitsOfTheDay()
+    {
+        var session = SignedIn(1);
+        Disclosure Attempt(MemberAccess actor, out DisclosureRecord? audit, params Place[] places)
+        {
+            var (answer, record, _) = Disclosures.Decide(new(sample.Organisation, actor.Membership, nell.Worker, DisclosureId.New(), DetailCategory.BankAccount, DisclosurePurpose.Payroll, session),
+                sample.Chart, actor, nell with { Places = places }, details, Now);
+            audit = record;
+            return answer;
+        }
+        var north = Member(RoleCatalogue.ConfidentialReader, sample.North);
+        var yesterday = Now.ToDay().AddDays(-1);
+
+        Assert.Equal(DisclosureOutcome.WorkerNotFound, Attempt(north, out var audit, In(sample.North, yesterday), In(sample.South)).Outcome);
+        Assert.Equal([sample.South.Value], audit!.UnitIds);
+        // Two jobs at the same time: either unit is enough, and the auditors of both see the attempt.
+        Assert.Equal(DisclosureOutcome.Disclosed, Attempt(north, out audit, In(sample.South), In(sample.North)).Outcome);
+        Assert.Equal([sample.South.Value, sample.North.Value], audit!.UnitIds);
     }
 
     [Fact]

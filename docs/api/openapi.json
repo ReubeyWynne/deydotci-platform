@@ -733,6 +733,59 @@
         }
       }
     },
+    "/api/orgs/{org}/employers": {
+      "post": {
+        "tags": [
+          "OrganisationEndpoints"
+        ],
+        "operationId": "AddEmployer",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEmployer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/orgs/{org}/sign-in-policy": {
       "put": {
         "tags": [
@@ -903,6 +956,205 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RegisterWorker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/employments": {
+      "post": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "StartEmployment",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartEmployment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/employments/{employment}/assignments": {
+      "post": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "MoveWorker",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveWorker"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/employments/{employment}/end": {
+      "put": {
+        "tags": [
+          "WorkforceEndpoints"
+        ],
+        "operationId": "EndEmployment",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndEmployment"
               }
             }
           },
@@ -1256,6 +1508,17 @@
           }
         }
       },
+      "AddEmployer": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "AddUnit": {
         "required": [
           "parent",
@@ -1268,6 +1531,30 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "AssignmentView": {
+        "required": [
+          "unitName",
+          "firstDay",
+          "lastDay"
+        ],
+        "type": "object",
+        "properties": {
+          "unitName": {
+            "type": "string"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -1376,6 +1663,76 @@
           },
           "result": {
             "$ref": "#/components/schemas/DisclosureResult"
+          }
+        }
+      },
+      "EmployerView": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "EmploymentView": {
+        "required": [
+          "id",
+          "employer",
+          "firstDay",
+          "lastDay",
+          "status",
+          "assignments",
+          "canChange"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "employer": {
+            "type": "string"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkStatus"
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignmentView"
+            }
+          },
+          "canChange": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EndEmployment": {
+        "required": [
+          "lastDay"
+        ],
+        "type": "object",
+        "properties": {
+          "lastDay": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -1640,6 +1997,26 @@
           }
         }
       },
+      "MoveWorker": {
+        "required": [
+          "assignment",
+          "unit",
+          "firstDay"
+        ],
+        "type": "object",
+        "properties": {
+          "assignment": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "OrganisationContext": {
         "required": [
           "id",
@@ -1673,6 +2050,8 @@
           "yourGrants",
           "units",
           "manageableUnits",
+          "employers",
+          "canAddEmployers",
           "signInPolicy"
         ],
         "type": "object",
@@ -1697,6 +2076,15 @@
             "items": {
               "$ref": "#/components/schemas/UnitView"
             }
+          },
+          "employers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployerView"
+            }
+          },
+          "canAddEmployers": {
+            "type": "boolean"
           },
           "signInPolicy": {
             "oneOf": [
@@ -1875,19 +2263,28 @@
       "RegisterWorker": {
         "required": [
           "worker",
+          "name",
+          "employer",
           "unit",
-          "name"
+          "firstDay"
         ],
         "type": "object",
         "properties": {
           "worker": {
             "type": "string"
           },
+          "name": {
+            "type": "string"
+          },
+          "employer": {
+            "type": "string"
+          },
           "unit": {
             "type": "string"
           },
-          "name": {
-            "type": "string"
+          "firstDay": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -2011,6 +2408,30 @@
           }
         }
       },
+      "StartEmployment": {
+        "required": [
+          "employment",
+          "employer",
+          "unit",
+          "firstDay"
+        ],
+        "type": "object",
+        "properties": {
+          "employment": {
+            "type": "string"
+          },
+          "employer": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "StorageKind": {
         "enum": [
           "Shared",
@@ -2042,8 +2463,11 @@
           "context",
           "worker",
           "access",
+          "employments",
+          "writableUnits",
+          "employers",
           "held",
-          "canRecord",
+          "canWrite",
           "canDisclose",
           "stepUp"
         ],
@@ -2058,13 +2482,31 @@
           "access": {
             "type": "string"
           },
+          "employments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmploymentView"
+            }
+          },
+          "writableUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitView"
+            }
+          },
+          "employers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployerView"
+            }
+          },
           "held": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DetailKind"
             }
           },
-          "canRecord": {
+          "canWrite": {
             "type": "boolean"
           },
           "canDisclose": {
@@ -2087,7 +2529,8 @@
           "context",
           "rows",
           "paging",
-          "writableUnits"
+          "writableUnits",
+          "employers"
         ],
         "type": "object",
         "properties": {
@@ -2108,6 +2551,12 @@
             "items": {
               "$ref": "#/components/schemas/UnitView"
             }
+          },
+          "employers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployerView"
+            }
           }
         }
       },
@@ -2115,7 +2564,9 @@
         "required": [
           "id",
           "name",
-          "unitName"
+          "units",
+          "employers",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -2125,10 +2576,29 @@
           "name": {
             "type": "string"
           },
-          "unitName": {
-            "type": "string"
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "employers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkStatus"
           }
         }
+      },
+      "WorkStatus": {
+        "enum": [
+          "Upcoming",
+          "Current",
+          "Ended"
+        ]
       }
     }
   },

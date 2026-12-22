@@ -36,10 +36,11 @@ public sealed class NamesOnly<T>() : JsonStringEnumConverter<T>(namingPolicy: nu
 [JsonSerializable(typeof(SessionView))]
 [JsonSerializable(typeof(ProvisionRoot)), JsonSerializable(typeof(ProvisioningView))]
 [JsonSerializable(typeof(InvitationSecret)), JsonSerializable(typeof(InvitationView)), JsonSerializable(typeof(JoinView))]
-[JsonSerializable(typeof(OrganisationView)), JsonSerializable(typeof(AddUnit)), JsonSerializable(typeof(SetSignInPolicy))]
+[JsonSerializable(typeof(OrganisationView)), JsonSerializable(typeof(AddUnit)), JsonSerializable(typeof(AddEmployer)), JsonSerializable(typeof(SetSignInPolicy))]
 [JsonSerializable(typeof(MembersView)), JsonSerializable(typeof(InviteMember)), JsonSerializable(typeof(InvitationIssued))]
 [JsonSerializable(typeof(GrantRole))]
 [JsonSerializable(typeof(WorkersView)), JsonSerializable(typeof(RegisterWorker)), JsonSerializable(typeof(WorkerDetailView))]
+[JsonSerializable(typeof(StartEmployment)), JsonSerializable(typeof(MoveWorker)), JsonSerializable(typeof(EndEmployment))]
 [JsonSerializable(typeof(RecordDetail)), JsonSerializable(typeof(DiscloseDetail)), JsonSerializable(typeof(DisclosedDetail)), JsonSerializable(typeof(DisclosuresView))]
 [JsonSerializable(typeof(Refusal))]
 public sealed partial class ContractsJson : JsonSerializerContext;

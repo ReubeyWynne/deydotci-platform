@@ -2,7 +2,7 @@
 
 Start with the [milestone 0 implementation](../decisions.md) and [delegated access board](../event-model/delegate-access.md) to see what works today.
 
-**Accepted** records describe agreed constraints. Some require further implementation. **Proposed** records identify a choice that still needs evidence. Each record includes a check that a future change can demonstrate.
+**Accepted** records describe agreed constraints. Some require further implementation. **Proposed** records identify a choice that still needs evidence. **Accepted in part** means that the record says which part is built. Each record includes a check that a future change can demonstrate.
 
 | ADR | Status | Decision |
 |---|---|---|
@@ -14,7 +14,7 @@ Start with the [milestone 0 implementation](../decisions.md) and [delegated acce
 | [006](006-values.md) | Accepted | Give domain values distinct types and stable identifiers |
 | [007](007-event-model.md) | Accepted | Review slices through examples and the derived Event Model |
 | [008](008-web.md) | Accepted | Publish Hyper independently through an OpenAPI client |
-| [009](009-workforce.md) | Proposed | Separate employment history, personal data and attendance |
+| [009](009-workforce.md) | Accepted in part | Separate employment history, personal data and attendance |
 | [010](010-broker.md) | Accepted | Issue tokens from an OpenIddict host of our own |
 | [011](011-encryption.md) | Accepted | Encrypt confidential details with keys held in OpenBao |
 | [012](012-session-keys.md) | Accepted | Encrypt each host's session keys with a key file |

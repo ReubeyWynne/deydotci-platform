@@ -9,186 +9,209 @@ eventmodeling
     %% POST /api/joins/{join}/retry (Command)
     rf 02 cmd POSTApiJoinsJoinRetry
 
+    %% AddEmployer (Command)
+    rf 03 cmd OrganisationChart.AddEmployer
+    tf 04 evt OrganisationChart.EmployerAdded
+
     %% InviteMember (Command)
-    rf 03 cmd InviteMember
+    rf 05 cmd InviteMember
 
     %% DELETE /api/orgs/{org}/members/{membership} (Command)
-    rf 04 cmd DELETEApiOrgsOrgMembersMembership
+    rf 06 cmd DELETEApiOrgsOrgMembersMembership
 
     %% GrantRole (Command)
-    rf 05 cmd GrantRole
+    rf 07 cmd GrantRole
 
     %% DELETE /api/orgs/{org}/members/{membership}/grants/{grant} (Command)
-    rf 06 cmd DELETEApiOrgsOrgMembersMembershipGrantsGrant
+    rf 08 cmd DELETEApiOrgsOrgMembersMembershipGrantsGrant
 
     %% SetSignInPolicy (Command)
-    rf 07 cmd OrganisationChart.SetSignInPolicy
-    tf 08 evt OrganisationChart.SignInPolicyChanged
+    rf 09 cmd OrganisationChart.SetSignInPolicy
+    tf 10 evt OrganisationChart.SignInPolicyChanged
 
     %% AddUnit (Command)
-    rf 09 cmd OrganisationChart.AddUnit
-    tf 10 evt OrganisationChart.UnitAdded
+    rf 11 cmd OrganisationChart.AddUnit
+    tf 12 evt OrganisationChart.UnitAdded
 
     %% RegisterWorker (Command)
-    rf 11 cmd RegisterWorker
+    rf 13 cmd RegisterWorker
+    tf 14 evt EmploymentHistory.WorkerRegistered
+    rf 15 evt EmploymentHistory.EmploymentStarted ->> 13
+    rf 16 evt EmploymentHistory.WorkerAssigned ->> 13
 
     %% RecordDetail (Command)
-    rf 12 cmd RecordDetail
+    rf 17 cmd RecordDetail
 
     %% DiscloseDetail (Command)
-    rf 13 cmd DiscloseDetail
+    rf 18 cmd DiscloseDetail
+
+    %% StartEmployment (Command)
+    rf 19 cmd EmploymentHistory.StartEmployment
+    tf 20 evt EmploymentHistory.EmploymentStarted
+    rf 21 evt EmploymentHistory.WorkerAssigned ->> 19
+
+    %% MoveWorker (Command)
+    rf 22 cmd EmploymentHistory.MoveWorker
+    tf 23 evt EmploymentHistory.WorkerAssigned
+
+    %% EndEmployment (Command)
+    rf 24 cmd EmploymentHistory.EndEmployment
+    tf 25 evt EmploymentHistory.EmploymentEnded
 
     %% ProvisionRoot (Command)
-    rf 14 cmd ProvisionRoot
+    rf 26 cmd ProvisionRoot
 
     %% POST /api/provisioning/{request}/retry (Command)
-    rf 15 cmd POSTApiProvisioningRequestRetry
+    rf 27 cmd POSTApiProvisioningRequestRetry
 
     %% AddMember (Command)
-    rf 16 cmd AddMember
-    tf 17 evt MemberAccess.MembershipStarted
-    rf 18 evt MembershipDecision ->> 16
+    rf 28 cmd AddMember
+    tf 29 evt MemberAccess.MembershipStarted
+    rf 30 evt MembershipDecision ->> 28
 
     %% ConfirmMembership (Command)
-    rf 19 cmd MemberAccess.ConfirmMembership
+    rf 31 cmd MemberAccess.ConfirmMembership
 
     %% GrantAccess (Command) in DelegateAccess
-    rf 20 ui MemberAccess.MembersPage
-    tf 21 cmd MemberAccess.GrantAccess
-    tf 22 evt MemberAccess.AccessGranted
+    rf 32 ui MemberAccess.MembersPage
+    tf 33 cmd MemberAccess.GrantAccess
+    tf 34 evt MemberAccess.AccessGranted
 
     %% ListMembers (Command)
-    rf 23 cmd ListMembers
+    rf 35 cmd ListMembers
 
     %% RevokeAccess (Command) in DelegateAccess
-    rf 24 ui MemberAccess.MembersPage
-    tf 25 cmd MemberAccess.RevokeAccess
-    tf 26 evt MemberAccess.AccessRevoked
+    rf 36 ui MemberAccess.MembersPage
+    tf 37 cmd MemberAccess.RevokeAccess
+    tf 38 evt MemberAccess.AccessRevoked
 
     %% RevokeMembership (Command)
-    rf 27 cmd MemberAccess.RevokeMembership
-    tf 28 evt MemberAccess.MembershipRevoked
+    rf 39 cmd MemberAccess.RevokeMembership
+    tf 40 evt MemberAccess.MembershipRevoked
 
     %% ClaimInvitation (Command)
-    rf 29 cmd ClaimInvitation
+    rf 41 cmd ClaimInvitation
 
     %% EndIdentityMembership (Command)
-    rf 30 cmd EndIdentityMembership
+    rf 42 cmd EndIdentityMembership
 
     %% IssueInvitation (Command)
-    rf 31 cmd IssueInvitation
+    rf 43 cmd IssueInvitation
 
     %% JoinOrganisation (Command)
-    rf 32 cmd JoinOrganisation
+    rf 44 cmd JoinOrganisation
 
     %% ReserveMembership (Command)
-    rf 33 cmd ReserveMembership
+    rf 45 cmd ReserveMembership
 
     %% CommitFoundingAccess (Command)
-    rf 34 cmd CommitFoundingAccess
+    rf 46 cmd CommitFoundingAccess
 
     %% ConfirmFounderMembership (Command)
-    rf 35 cmd ConfirmFounderMembership
+    rf 47 cmd ConfirmFounderMembership
 
     %% ConfirmMember (Command)
-    rf 36 cmd ConfirmMember
+    rf 48 cmd ConfirmMember
 
     %% JoinStepCompleted (Command)
-    rf 37 cmd JoinStepCompleted
+    rf 49 cmd JoinStepCompleted
 
     %% JoinStepRejected (Command)
-    rf 38 cmd JoinStepRejected
+    rf 50 cmd JoinStepRejected
 
     %% LinkFounder (Command)
-    rf 39 cmd LinkFounder
+    rf 51 cmd LinkFounder
 
     %% LinkMember (Command)
-    rf 40 cmd LinkMember
+    rf 52 cmd LinkMember
 
     %% PrepareStorage (Command)
-    rf 41 cmd PrepareStorage
+    rf 53 cmd PrepareStorage
 
     %% ProvisionOrganisation (Command)
-    rf 42 cmd ProvisionOrganisation
-    tf 43 evt OrganisationChart.OrganisationProvisioned
-    rf 44 evt MemberAccess.MembershipStarted ->> 42
-    rf 45 evt MemberAccess.AccessGranted ->> 42
+    rf 54 cmd ProvisionOrganisation
+    tf 55 evt OrganisationChart.OrganisationProvisioned
+    rf 56 evt MemberAccess.MembershipStarted ->> 54
+    rf 57 evt MemberAccess.AccessGranted ->> 54
 
     %% ProvisioningStepCompleted (Command)
-    rf 46 cmd ProvisioningStepCompleted
+    rf 58 cmd ProvisioningStepCompleted
 
     %% ProvisioningStepFailed (Command)
-    rf 47 cmd ProvisioningStepFailed
+    rf 59 cmd ProvisioningStepFailed
 
     %% ReserveIdentity (Command)
-    rf 48 cmd ReserveIdentity
+    rf 60 cmd ReserveIdentity
 
     %% ResumeJoin (Command)
-    rf 49 cmd ResumeJoin
+    rf 61 cmd ResumeJoin
 
     %% ResumeProvisioning (Command)
-    rf 50 cmd ResumeProvisioning
+    rf 62 cmd ResumeProvisioning
 
     %% StartJoin (Command)
-    rf 51 cmd StartJoin
+    rf 63 cmd StartJoin
 
     %% StartMembership (Command)
-    rf 52 cmd StartMembership
+    rf 64 cmd StartMembership
 
     %% StartProvisioning (Command)
-    rf 53 cmd StartProvisioning
+    rf 65 cmd StartProvisioning
 
     %% DiscloseWorkerDetail (Command)
-    rf 54 cmd DiscloseWorkerDetail
+    rf 66 cmd DiscloseWorkerDetail
 
     %% ExportWorkers (Command)
-    rf 55 cmd ExportWorkers
+    rf 67 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 56 cmd GetWorker
+    rf 68 cmd GetWorker
 
     %% ListDisclosures (Command)
-    rf 57 cmd ListDisclosures
+    rf 69 cmd ListDisclosures
 
     %% ListWorkers (Command)
-    rf 58 cmd ListWorkers
+    rf 70 cmd ListWorkers
 
     %% RecordWorkerDetail (Command)
-    rf 59 cmd RecordWorkerDetail
+    rf 71 cmd RecordWorkerDetail
 
     %% OrganisationChart (View)
-    rf 60 rmo OrganisationChart ->> 08 ->> 10 ->> 43
+    rf 72 rmo OrganisationChart ->> 04 ->> 10 ->> 12 ->> 55
 
     %% MemberAccess (View) in DelegateAccess
-    rf 61 evt MemberAccess.MembershipLinked
-    rf 62 rmo MemberAccess ->> 17 ->> 22 ->> 26 ->> 28 ->> 44 ->> 45 ->> 61
+    rf 73 evt MemberAccess.MembershipLinked
+    rf 74 rmo MemberAccess ->> 29 ->> 34 ->> 38 ->> 40 ->> 56 ->> 57 ->> 73
+
+    %% EmploymentHistory (View)
+    rf 75 rmo EmploymentHistory ->> 14 ->> 15 ->> 16 ->> 20 ->> 21 ->> 23 ->> 25
 
     %% GET /api/joins/{join} (Query)
-    rf 63 rmo JoinView
+    rf 76 rmo JoinView
 
     %% GET /api/orgs/{org} (Query)
-    rf 64 rmo OrganisationView
+    rf 77 rmo OrganisationView
 
     %% GET /api/orgs/{org}/disclosures (Query)
-    rf 65 rmo DisclosuresView
+    rf 78 rmo DisclosuresView
 
     %% GET /api/orgs/{org}/members (Query)
-    rf 66 rmo MembersView
+    rf 79 rmo MembersView
 
     %% GET /api/orgs/{org}/workers (Query)
-    rf 67 rmo WorkersView
+    rf 80 rmo WorkersView
 
     %% GET /api/orgs/{org}/workers.csv (Query)
-    rf 68 rmo IResult
+    rf 81 rmo IResult
 
     %% GET /api/orgs/{org}/workers/{worker} (Query)
-    rf 69 rmo WorkerDetailView
+    rf 82 rmo WorkerDetailView
 
     %% GET /api/provisioning/{request} (Query)
-    rf 70 rmo ProvisioningView
+    rf 83 rmo ProvisioningView
 
     %% GET /api/session (Query)
-    rf 71 rmo SessionView
+    rf 84 rmo SessionView
 
     entity AccessGranted
     entity AccessRevoked
@@ -197,10 +220,10 @@ eventmodeling
     entity RevokeAccess
 
     %% spec: GrantAccess/an administrator grants read access within their subtree
-    gwt 21 given evt MembershipStarted when cmd GrantAccess then evt AccessGranted
+    gwt 33 given evt MembershipStarted when cmd GrantAccess then evt AccessGranted
 
     %% spec: GrantAccess/an administrator cannot grant access outside their subtree (no given / then the model can state)
     %% then: refused: AccessDeniedException
 
     %% spec: RevokeAccess/an administrator revokes a grant within their subtree
-    gwt 25 given evt MembershipStarted evt AccessGranted when cmd RevokeAccess then evt AccessRevoked
+    gwt 37 given evt MembershipStarted evt AccessGranted when cmd RevokeAccess then evt AccessRevoked

@@ -16,7 +16,10 @@ public sealed partial record RegisterWorker(string Org)
 {
     public static async Task<IResult> Handle(RegisterWorker route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
-        await api.RegisterWorker(route.Org, new() { Worker = form.Id("worker"), Unit = form.Id("unit"), Name = form.Text("name") }, cancellation);
+        await api.RegisterWorker(route.Org, new()
+        {
+            Worker = form.Id("worker"), Name = form.Text("name"), Employer = form.Id("employer"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
+        }, cancellation);
         return Results.Redirect(new ListWorkers(route.Org).Url);
     }
 }
@@ -33,6 +36,42 @@ public sealed partial record ShowWorker(string Org, string Worker)
 {
     public static async Task<IResult> Handle(ShowWorker route, IPlatformApi api, CancellationToken cancellation) =>
         new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+}
+
+[Route("POST /orgs/{Org}/workers/{Worker}/employments")]
+public sealed partial record StartWorkerEmployment(string Org, string Worker)
+{
+    public static async Task<IResult> Handle(StartWorkerEmployment route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    {
+        await api.StartEmployment(route.Org, route.Worker, new()
+        {
+            Employment = form.Id("employment"), Employer = form.Id("employer"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
+        }, cancellation);
+        return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
+    }
+}
+
+[Route("POST /orgs/{Org}/workers/{Worker}/employments/{Employment}/assignments")]
+public sealed partial record MoveWorkerToUnit(string Org, string Worker, string Employment)
+{
+    public static async Task<IResult> Handle(MoveWorkerToUnit route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    {
+        await api.MoveWorker(route.Org, route.Worker, route.Employment, new()
+        {
+            Assignment = form.Id("assignment"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
+        }, cancellation);
+        return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
+    }
+}
+
+[Route("POST /orgs/{Org}/workers/{Worker}/employments/{Employment}/end")]
+public sealed partial record EndWorkerEmployment(string Org, string Worker, string Employment)
+{
+    public static async Task<IResult> Handle(EndWorkerEmployment route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    {
+        await api.EndEmployment(route.Org, route.Worker, route.Employment, new() { LastDay = form.RequiredDate("last-day") }, cancellation);
+        return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
+    }
 }
 
 [Route("POST /orgs/{Org}/workers/{Worker}/details")]

@@ -89,13 +89,14 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
             ["name"] = "North East", ["parent"] = OptionValue(page, "Add a unit", "parent", "North"),
         }));
 
-        // Register a record in each unit.
+        // Register a worker in each unit.
+        await Ok(founder.Submit(page, "Add an employer"));
         page = await founder.Page(orgPath + "/workers");
         foreach (var (name, unit) in new[] { ("Nell", "North"), ("Ned", "North East"), ("Sam", "South") })
             await Ok(founder.Submit(page, "Register a worker", new Dictionary<string, string>
             {
                 ["name"] = name, ["unit"] = OptionValue(page, "Register a worker", "unit", unit),
-                ["worker"] = Guid.NewGuid().ToString("N"),
+                ["worker"] = Guid.NewGuid().ToString("N"), ["first-day"] = "2026-01-05",
             }));
 
         // Invite a second administrator and a reader.
@@ -153,7 +154,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Null(page.QuerySelectorAll("form").FirstOrDefault(f => f.GetAttribute("aria-label") == "Register a worker"));
         await Refused(HttpStatusCode.Forbidden, reader.Post($"{orgPath}/workers", new Dictionary<string, string>
         {
-            ["name"] = "Mallory", ["unit"] = north, ["worker"] = Guid.NewGuid().ToString("N"),
+            ["name"] = "Mallory", ["unit"] = north, ["worker"] = Guid.NewGuid().ToString("N"), ["employer"] = Guid.NewGuid().ToString("N"), ["first-day"] = "2026-01-05",
         }));
 
         // Example 4: revoking the grant denies the next operation, although the reader's cookie is still valid.
@@ -177,10 +178,11 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         foreach (var (path, name) in new[] { (sharedPath, "Sasha"), (dedicatedPath, "Dara") })
         {
+            await Ok(founder.Submit(await founder.Page(path), "Add an employer"));
             var page = await founder.Page(path + "/workers");
             await Ok(founder.Submit(page, "Register a worker", new Dictionary<string, string>
             {
-                ["name"] = name, ["worker"] = Guid.NewGuid().ToString("N"),
+                ["name"] = name, ["worker"] = Guid.NewGuid().ToString("N"), ["first-day"] = "2026-01-05",
             }));
         }
 
@@ -194,9 +196,9 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var prefix = "deydotci_";
         Assert.Equal(1, await DatabaseCount(Tenancy.Placement.DedicatedDatabase(new(dedicatedId))));
         Assert.Equal(1L, await Scalar(prefix + Tenancy.Placement.DedicatedDatabase(new(dedicatedId)),
-            "select count(*) from public.mt_doc_workforcerecord"));
+            "select count(*) from public.mt_doc_workerrecord"));
         Assert.Equal(0L, await Scalar(prefix + "shared",
-            $"select count(*) from public.mt_doc_workforcerecord where tenant_id = '{dedicatedId:N}'"));
+            $"select count(*) from public.mt_doc_workerrecord where tenant_id = '{dedicatedId:N}'"));
     }
 
     [Fact, Verifies(typeof(ReadMemberDirectory), nameof(ReadMemberDirectory.Fetch)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle)), Verifies(typeof(ListMembersHandler), nameof(ListMembersHandler.Handle))]
@@ -378,10 +380,14 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var south = Shared.OrganisationUnitId.New();
         await bus.InvokeForTenantAsync(tenant, new Onboarding.AddUnit(org, admin, north, provision.RootUnit, "North"), cancel);
         await bus.InvokeForTenantAsync(tenant, new Onboarding.AddUnit(org, admin, south, provision.RootUnit, "South"), cancel);
+        var employer = Shared.EmployerId.New();
+        await bus.InvokeForTenantAsync(tenant, new Onboarding.AddEmployer(org, admin, employer, "Paging Ltd"), cancel);
+        Workforce.RegisterWorker Register(Shared.OrganisationUnitId unit) => new(org, admin, Shared.WorkerId.New(), "Same Name",
+            Shared.EmploymentId.New(), employer, Shared.AssignmentId.New(), unit, new(2026, 1, 5));
         for (var i = 0; i < 30; i++)
-            await bus.InvokeForTenantAsync(tenant, new Workforce.RegisterWorker(org, admin, Shared.WorkerId.New(), north, "Same Name"), cancel);
+            await bus.InvokeForTenantAsync(tenant, Register(north), cancel);
         for (var i = 0; i < 2; i++)
-            await bus.InvokeForTenantAsync(tenant, new Workforce.RegisterWorker(org, admin, Shared.WorkerId.New(), south, "Same Name"), cancel);
+            await bus.InvokeForTenantAsync(tenant, Register(south), cancel);
 
         var reader = Shared.MembershipId.New();
         var idle = Shared.MembershipId.New();
@@ -401,7 +407,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         var workers = new[] { await Workers(reader, 1), await Workers(reader, 2) };
         Assert.All(workers, page => Assert.Equal((30, 2), (page.Total, page.PageCount)));
         Assert.Equal(30, workers.SelectMany(page => page.Rows).Select(row => row.Worker).Distinct().Count());
-        Assert.All(workers.SelectMany(page => page.Rows), row => Assert.Equal(north, row.Unit));
+        Assert.All(workers.SelectMany(page => page.Rows), row => Assert.Equal(["North"], row.Units));
 
         // Members are paged in the same way. A page past the end is the last one.
         for (var i = 0; i < 30; i++)
@@ -439,7 +445,8 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         using var scope = app.Services.CreateScope();
         var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
         await Assert.ThrowsAsync<Shared.AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
-            new Workforce.RegisterWorker(chart.Organisation, mo.Membership, Shared.WorkerId.New(), chart.Root.Id, "Mallory"),
+            new Workforce.RegisterWorker(chart.Organisation, mo.Membership, Shared.WorkerId.New(), "Mallory", Shared.EmploymentId.New(),
+                Shared.EmployerId.New(), Shared.AssignmentId.New(), chart.Root.Id, new(2026, 1, 5)),
             TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<Shared.AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
             new GrantAccess(chart.Organisation, mo.Membership, mo.Membership, Shared.GrantId.New(), RoleCatalogue.Administrator.Id,
@@ -568,14 +575,17 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     }
 
     /// <summary>Provisions a shared root through its saga, as the HTTP endpoint does, and waits until it is active.</summary>
-    private async Task<Onboarding.ProvisionOrganisation> Provision(string name, string founder)
+    private Task<Onboarding.ProvisionOrganisation> Provision(string name, string founder) => Provision(app.Services, name, founder);
+
+    /// <inheritdoc cref="Provision(string, string)"/>
+    internal static async Task<Onboarding.ProvisionOrganisation> Provision(IServiceProvider services, string name, string founder)
     {
         var request = Onboarding.ProvisioningRequest.Create(Guid.NewGuid(), Shared.IdentityId.New(), name, founder,
             Tenancy.StorageChoice.Shared);
-        using (var scope = app.Services.CreateScope())
+        using (var scope = services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>().InvokeAsync(new Onboarding.StartProvisioning(request),
                 TestContext.Current.CancellationToken);
-        await Provisioned(app.Services, request.Id);
+        await Provisioned(services, request.Id);
         return request.Command();
     }
 

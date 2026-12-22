@@ -161,6 +161,21 @@
               "schema": "UnitView"
             },
             {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerView"
+            },
+            {
+              "name": "CanAddEmployers",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "SignInPolicy",
               "type": "Custom",
               "cardinality": "Single",
@@ -232,8 +247,196 @@
       "aggregates": []
     },
     {
-      "id": "InviteMember",
+      "id": "AddEmployer",
       "index": 5,
+      "title": "AddEmployer",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "AddEmployer/Command/Deydotci.Platform.Api.Contracts.AddEmployer",
+          "title": "AddEmployer",
+          "type": "COMMAND",
+          "slice": "AddEmployer",
+          "fields": [
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "aggregate": "OrganisationChart",
+          "apiEndpoint": "POST /api/orgs/{org}/employers",
+          "dependencies": [
+            {
+              "id": "AddEmployer/Event/Deydotci.Platform.Organisations.EmployerAdded",
+              "type": "OUTBOUND",
+              "title": "EmployerAdded",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "AddEmployer/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "AddEmployer/Command/Deydotci.Platform.Api.Contracts.AddEmployer",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "AddEmployer/Event/Deydotci.Platform.Organisations.EmployerAdded",
+          "title": "EmployerAdded",
+          "type": "EVENT",
+          "slice": "AddEmployer",
+          "fields": [
+            {
+              "name": "Employer",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "OrganisationChart",
+          "dependencies": [
+            {
+              "id": "AddEmployer/Command/Deydotci.Platform.Api.Contracts.AddEmployer",
+              "type": "INBOUND",
+              "title": "AddEmployer",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "OUTBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "AddEmployer/Event/Deydotci.Platform.Organisations.EmployerAdded",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "AddEmployer/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "AddEmployer",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "AddEmployer/Command/Deydotci.Platform.Api.Contracts.AddEmployer",
+              "type": "OUTBOUND",
+              "title": "AddEmployer",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "OrganisationChart"
+      ]
+    },
+    {
+      "id": "InviteMember",
+      "index": 6,
       "title": "InviteMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -268,7 +471,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/members",
-      "index": 6,
+      "index": 7,
       "title": "GET /api/orgs/{org}/members",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -349,7 +552,7 @@
     },
     {
       "id": "DELETE /api/orgs/{org}/members/{membership}",
-      "index": 7,
+      "index": 8,
       "title": "DELETE /api/orgs/{org}/members/{membership}",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -364,7 +567,7 @@
     },
     {
       "id": "GrantRole",
-      "index": 8,
+      "index": 9,
       "title": "GrantRole",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -434,7 +637,7 @@
     },
     {
       "id": "DELETE /api/orgs/{org}/members/{membership}/grants/{grant}",
-      "index": 9,
+      "index": 10,
       "title": "DELETE /api/orgs/{org}/members/{membership}/grants/{grant}",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -449,7 +652,7 @@
     },
     {
       "id": "SetSignInPolicy",
-      "index": 10,
+      "index": 11,
       "title": "SetSignInPolicy",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -643,7 +846,7 @@
     },
     {
       "id": "AddUnit",
-      "index": 11,
+      "index": 12,
       "title": "AddUnit",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -846,7 +1049,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers",
-      "index": 12,
+      "index": 13,
       "title": "GET /api/orgs/{org}/workers",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -890,6 +1093,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "UnitView"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerView"
             }
           ],
           "dependencies": [],
@@ -905,7 +1116,7 @@
     },
     {
       "id": "RegisterWorker",
-      "index": 13,
+      "index": 14,
       "title": "RegisterWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -924,6 +1135,20 @@
               "idAttribute": false
             },
             {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Employer",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
               "name": "Unit",
               "type": "String",
               "cardinality": "Single",
@@ -931,8 +1156,8 @@
               "idAttribute": false
             },
             {
-              "name": "Name",
-              "type": "String",
+              "name": "FirstDay",
+              "type": "Date",
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false
@@ -940,6 +1165,24 @@
           ],
           "apiEndpoint": "POST /api/orgs/{org}/workers",
           "dependencies": [
+            {
+              "id": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerRegistered",
+              "type": "OUTBOUND",
+              "title": "WorkerRegistered",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "RegisterWorker/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+              "type": "OUTBOUND",
+              "title": "EmploymentStarted",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+              "type": "OUTBOUND",
+              "title": "WorkerAssigned",
+              "elementType": "EVENT"
+            },
             {
               "id": "RegisterWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
               "type": "INBOUND",
@@ -953,9 +1196,15 @@
               "elementType": "READMODEL"
             },
             {
-              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
               "type": "INBOUND",
-              "title": "WorkforceRecord",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+              "type": "INBOUND",
+              "title": "WorkerRecord",
               "elementType": "READMODEL"
             }
           ],
@@ -963,7 +1212,194 @@
           "elementCopy": false
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerRegistered",
+          "title": "WorkerRegistered",
+          "type": "EVENT",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
+              "type": "INBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerRegistered",
+          "elementCopy": false
+        },
+        {
+          "id": "RegisterWorker/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+          "title": "EmploymentStarted",
+          "type": "EVENT",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Employer",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerId"
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
+              "type": "INBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+          "elementCopy": false
+        },
+        {
+          "id": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "title": "WorkerAssigned",
+          "type": "EVENT",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
+              "type": "INBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "elementCopy": false
+        }
+      ],
       "readmodels": [
         {
           "id": "RegisterWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
@@ -1004,6 +1440,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -1027,6 +1471,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -1128,8 +1580,43 @@
           "elementCopy": true
         },
         {
-          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
-          "title": "WorkforceRecord",
+          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "title": "EmploymentHistory",
+          "type": "READMODEL",
+          "slice": "RegisterWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employments",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employment"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
+              "type": "OUTBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "elementCopy": true
+        },
+        {
+          "id": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
           "type": "READMODEL",
           "slice": "RegisterWorker",
           "fields": [
@@ -1141,13 +1628,6 @@
               "idAttribute": true
             },
             {
-              "name": "UnitId",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
               "name": "Name",
               "type": "String",
               "cardinality": "Single",
@@ -1155,11 +1635,12 @@
               "idAttribute": false
             },
             {
-              "name": "RegisteredAt",
-              "type": "DateTime",
-              "cardinality": "Single",
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
               "optional": false,
-              "idAttribute": false
+              "idAttribute": false,
+              "schema": "Place"
             },
             {
               "name": "Worker",
@@ -1167,15 +1648,8 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false,
+              "tag": true,
               "schema": "WorkerId"
-            },
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
             }
           ],
           "dependencies": [
@@ -1186,7 +1660,7 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
           "elementCopy": false
         }
       ],
@@ -1198,7 +1672,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers.csv",
-      "index": 14,
+      "index": 15,
       "title": "GET /api/orgs/{org}/workers.csv",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1224,7 +1698,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers/{worker}",
-      "index": 15,
+      "index": 16,
       "title": "GET /api/orgs/{org}/workers/{worker}",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1261,6 +1735,30 @@
               "idAttribute": false
             },
             {
+              "name": "Employments",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentView"
+            },
+            {
+              "name": "WritableUnits",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "UnitView"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerView"
+            },
+            {
               "name": "Held",
               "type": "Custom",
               "cardinality": "List",
@@ -1269,7 +1767,7 @@
               "schema": "DetailKind"
             },
             {
-              "name": "CanRecord",
+              "name": "CanWrite",
               "type": "Boolean",
               "cardinality": "Single",
               "optional": false,
@@ -1304,7 +1802,7 @@
     },
     {
       "id": "RecordDetail",
-      "index": 16,
+      "index": 17,
       "title": "RecordDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1339,7 +1837,7 @@
     },
     {
       "id": "DiscloseDetail",
-      "index": 17,
+      "index": 18,
       "title": "DiscloseDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1382,8 +1880,1193 @@
       "aggregates": []
     },
     {
+      "id": "StartEmployment",
+      "index": 19,
+      "title": "StartEmployment",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+          "title": "StartEmployment",
+          "type": "COMMAND",
+          "slice": "StartEmployment",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Employer",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Unit",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "aggregate": "EmploymentHistory",
+          "apiEndpoint": "POST /api/orgs/{org}/workers/{worker}/employments",
+          "dependencies": [
+            {
+              "id": "StartEmployment/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+              "type": "OUTBOUND",
+              "title": "EmploymentStarted",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "StartEmployment/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+              "type": "OUTBOUND",
+              "title": "WorkerAssigned",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "StartEmployment/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "StartEmployment/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "StartEmployment/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+              "type": "INBOUND",
+              "title": "WorkerRecord",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "StartEmployment/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+          "title": "EmploymentStarted",
+          "type": "EVENT",
+          "slice": "StartEmployment",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Employer",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerId"
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "EmploymentHistory",
+          "dependencies": [
+            {
+              "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+              "type": "INBOUND",
+              "title": "StartEmployment",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+          "elementCopy": true
+        },
+        {
+          "id": "StartEmployment/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "title": "WorkerAssigned",
+          "type": "EVENT",
+          "slice": "StartEmployment",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "EmploymentHistory",
+          "dependencies": [
+            {
+              "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+              "type": "INBOUND",
+              "title": "StartEmployment",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "elementCopy": true
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "StartEmployment/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "StartEmployment",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+              "type": "OUTBOUND",
+              "title": "StartEmployment",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "StartEmployment/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "StartEmployment",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+              "type": "OUTBOUND",
+              "title": "StartEmployment",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "StartEmployment/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
+          "type": "READMODEL",
+          "slice": "StartEmployment",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Place"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+              "type": "OUTBOUND",
+              "title": "StartEmployment",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "EmploymentHistory"
+      ]
+    },
+    {
+      "id": "MoveWorker",
+      "index": 20,
+      "title": "MoveWorker",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+          "title": "MoveWorker",
+          "type": "COMMAND",
+          "slice": "MoveWorker",
+          "fields": [
+            {
+              "name": "Assignment",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Unit",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "aggregate": "EmploymentHistory",
+          "apiEndpoint": "POST /api/orgs/{org}/workers/{worker}/employments/{employment}/assignments",
+          "dependencies": [
+            {
+              "id": "MoveWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+              "type": "OUTBOUND",
+              "title": "WorkerAssigned",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "MoveWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "MoveWorker/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "MoveWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+              "type": "INBOUND",
+              "title": "WorkerRecord",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "MoveWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "title": "WorkerAssigned",
+          "type": "EVENT",
+          "slice": "MoveWorker",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "EmploymentHistory",
+          "dependencies": [
+            {
+              "id": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+              "type": "INBOUND",
+              "title": "MoveWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "elementCopy": true
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "MoveWorker/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "MoveWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+              "type": "OUTBOUND",
+              "title": "MoveWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "MoveWorker/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "MoveWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+              "type": "OUTBOUND",
+              "title": "MoveWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "MoveWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
+          "type": "READMODEL",
+          "slice": "MoveWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Place"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+              "type": "OUTBOUND",
+              "title": "MoveWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "EmploymentHistory"
+      ]
+    },
+    {
+      "id": "EndEmployment",
+      "index": 21,
+      "title": "EndEmployment",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+          "title": "EndEmployment",
+          "type": "COMMAND",
+          "slice": "EndEmployment",
+          "fields": [
+            {
+              "name": "LastDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "aggregate": "EmploymentHistory",
+          "apiEndpoint": "PUT /api/orgs/{org}/workers/{worker}/employments/{employment}/end",
+          "dependencies": [
+            {
+              "id": "EndEmployment/Event/Deydotci.Platform.Workforce.EmploymentEnded",
+              "type": "OUTBOUND",
+              "title": "EmploymentEnded",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "EndEmployment/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "EndEmployment/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "EndEmployment/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+              "type": "INBOUND",
+              "title": "WorkerRecord",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "EndEmployment/Event/Deydotci.Platform.Workforce.EmploymentEnded",
+          "title": "EmploymentEnded",
+          "type": "EVENT",
+          "slice": "EndEmployment",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "LastDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "EmploymentHistory",
+          "dependencies": [
+            {
+              "id": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+              "type": "INBOUND",
+              "title": "EndEmployment",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "EndEmployment/Event/Deydotci.Platform.Workforce.EmploymentEnded",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "EndEmployment/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "EndEmployment",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+              "type": "OUTBOUND",
+              "title": "EndEmployment",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "EndEmployment/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "EndEmployment",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+              "type": "OUTBOUND",
+              "title": "EndEmployment",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "EndEmployment/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
+          "type": "READMODEL",
+          "slice": "EndEmployment",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Place"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+              "type": "OUTBOUND",
+              "title": "EndEmployment",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "EmploymentHistory"
+      ]
+    },
+    {
       "id": "ProvisionRoot",
-      "index": 18,
+      "index": 22,
       "title": "ProvisionRoot",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1433,7 +3116,7 @@
     },
     {
       "id": "GET /api/provisioning/{request}",
-      "index": 19,
+      "index": 23,
       "title": "GET /api/provisioning/{request}",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1504,7 +3187,7 @@
     },
     {
       "id": "POST /api/provisioning/{request}/retry",
-      "index": 20,
+      "index": 24,
       "title": "POST /api/provisioning/{request}/retry",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1519,7 +3202,7 @@
     },
     {
       "id": "GET /api/session",
-      "index": 21,
+      "index": 25,
       "title": "GET /api/session",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1570,7 +3253,7 @@
     },
     {
       "id": "OrganisationChart",
-      "index": 22,
+      "index": 26,
       "title": "OrganisationChart",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1666,6 +3349,47 @@
           "elementCopy": true
         },
         {
+          "id": "OrganisationChart/Event/Deydotci.Platform.Organisations.EmployerAdded",
+          "title": "EmployerAdded",
+          "type": "EVENT",
+          "slice": "OrganisationChart",
+          "fields": [
+            {
+              "name": "Employer",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "OUTBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "AddEmployer/Event/Deydotci.Platform.Organisations.EmployerAdded",
+          "elementCopy": true
+        },
+        {
           "id": "OrganisationChart/Event/Deydotci.Platform.Organisations.OrganisationProvisioned",
           "title": "OrganisationProvisioned",
           "type": "EVENT",
@@ -1756,6 +3480,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -1779,6 +3511,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -1795,6 +3535,12 @@
               "elementType": "EVENT"
             },
             {
+              "id": "OrganisationChart/Event/Deydotci.Platform.Organisations.EmployerAdded",
+              "type": "INBOUND",
+              "title": "EmployerAdded",
+              "elementType": "EVENT"
+            },
+            {
               "id": "OrganisationChart/Event/Deydotci.Platform.Organisations.OrganisationProvisioned",
               "type": "INBOUND",
               "title": "OrganisationProvisioned",
@@ -1804,6 +3550,24 @@
               "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
               "type": "OUTBOUND",
               "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+              "type": "OUTBOUND",
+              "title": "StartEmployment",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+              "type": "OUTBOUND",
+              "title": "MoveWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+              "type": "OUTBOUND",
+              "title": "EndEmployment",
               "elementType": "COMMAND"
             },
             {
@@ -1885,7 +3649,7 @@
     },
     {
       "id": "MemberAccess",
-      "index": 23,
+      "index": 27,
       "title": "MemberAccess",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -2268,6 +4032,12 @@
               "elementType": "EVENT"
             },
             {
+              "id": "AddEmployer/Command/Deydotci.Platform.Api.Contracts.AddEmployer",
+              "type": "OUTBOUND",
+              "title": "AddEmployer",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "SetSignInPolicy/Command/Deydotci.Platform.Api.Contracts.SetSignInPolicy",
               "type": "OUTBOUND",
               "title": "SetSignInPolicy",
@@ -2283,6 +4053,24 @@
               "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
               "type": "OUTBOUND",
               "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "StartEmployment/Command/Deydotci.Platform.Api.Contracts.StartEmployment",
+              "type": "OUTBOUND",
+              "title": "StartEmployment",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "MoveWorker/Command/Deydotci.Platform.Api.Contracts.MoveWorker",
+              "type": "OUTBOUND",
+              "title": "MoveWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "EndEmployment/Command/Deydotci.Platform.Api.Contracts.EndEmployment",
+              "type": "OUTBOUND",
+              "title": "EndEmployment",
               "elementType": "COMMAND"
             },
             {
@@ -2369,8 +4157,308 @@
       "aggregates": []
     },
     {
+      "id": "EmploymentHistory",
+      "index": 28,
+      "title": "EmploymentHistory",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [
+        {
+          "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+          "title": "EmploymentStarted",
+          "type": "EVENT",
+          "slice": "EmploymentHistory",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Employer",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmployerId"
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+          "elementCopy": true
+        },
+        {
+          "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "title": "WorkerAssigned",
+          "type": "EVENT",
+          "slice": "EmploymentHistory",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "FirstDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+          "elementCopy": true
+        },
+        {
+          "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.EmploymentEnded",
+          "title": "EmploymentEnded",
+          "type": "EVENT",
+          "slice": "EmploymentHistory",
+          "fields": [
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "LastDay",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "EndEmployment/Event/Deydotci.Platform.Workforce.EmploymentEnded",
+          "elementCopy": true
+        },
+        {
+          "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.WorkerRegistered",
+          "title": "WorkerRegistered",
+          "type": "EVENT",
+          "slice": "EmploymentHistory",
+          "fields": [
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "OUTBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RegisterWorker/Event/Deydotci.Platform.Workforce.WorkerRegistered",
+          "elementCopy": true
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "title": "EmploymentHistory",
+          "type": "READMODEL",
+          "slice": "EmploymentHistory",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employments",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employment"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.EmploymentStarted",
+              "type": "INBOUND",
+              "title": "EmploymentStarted",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.WorkerAssigned",
+              "type": "INBOUND",
+              "title": "WorkerAssigned",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.EmploymentEnded",
+              "type": "INBOUND",
+              "title": "EmploymentEnded",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "EmploymentHistory/Event/Deydotci.Platform.Workforce.WorkerRegistered",
+              "type": "INBOUND",
+              "title": "WorkerRegistered",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "RegisterWorker/Command/Deydotci.Platform.Api.Contracts.RegisterWorker",
+              "type": "OUTBOUND",
+              "title": "RegisterWorker",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "GetWorker/Command/Deydotci.Platform.Workforce.GetWorker",
+              "type": "OUTBOUND",
+              "title": "GetWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "AddMember",
-      "index": 24,
+      "index": 29,
       "title": "AddMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2701,7 +4789,7 @@
     },
     {
       "id": "ConfirmMembership",
-      "index": 25,
+      "index": 30,
       "title": "ConfirmMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2749,7 +4837,7 @@
     },
     {
       "id": "GrantAccess",
-      "index": 26,
+      "index": 31,
       "title": "GrantAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2983,6 +5071,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -3006,6 +5102,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -3241,7 +5345,7 @@
     },
     {
       "id": "ListMembers",
-      "index": 27,
+      "index": 32,
       "title": "ListMembers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3344,6 +5448,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -3367,6 +5479,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -3476,7 +5596,7 @@
     },
     {
       "id": "RevokeAccess",
-      "index": 28,
+      "index": 33,
       "title": "RevokeAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3656,6 +5776,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -3679,6 +5807,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -3866,7 +6002,7 @@
     },
     {
       "id": "RevokeMembership",
-      "index": 29,
+      "index": 34,
       "title": "RevokeMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4023,6 +6159,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -4046,6 +6190,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -4157,7 +6309,7 @@
     },
     {
       "id": "ClaimInvitation",
-      "index": 30,
+      "index": 35,
       "title": "ClaimInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4308,7 +6460,7 @@
     },
     {
       "id": "EndIdentityMembership",
-      "index": 31,
+      "index": 36,
       "title": "EndIdentityMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4476,7 +6628,7 @@
     },
     {
       "id": "IssueInvitation",
-      "index": 32,
+      "index": 37,
       "title": "IssueInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4551,7 +6703,7 @@
     },
     {
       "id": "JoinOrganisation",
-      "index": 33,
+      "index": 38,
       "title": "JoinOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4726,7 +6878,7 @@
     },
     {
       "id": "ReserveMembership",
-      "index": 34,
+      "index": 39,
       "title": "ReserveMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4901,7 +7053,7 @@
     },
     {
       "id": "CommitFoundingAccess",
-      "index": 35,
+      "index": 40,
       "title": "CommitFoundingAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5001,7 +7153,7 @@
     },
     {
       "id": "ConfirmFounderMembership",
-      "index": 36,
+      "index": 41,
       "title": "ConfirmFounderMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5056,7 +7208,7 @@
     },
     {
       "id": "ConfirmMember",
-      "index": 37,
+      "index": 42,
       "title": "ConfirmMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5126,7 +7278,7 @@
     },
     {
       "id": "JoinStepCompleted",
-      "index": 38,
+      "index": 43,
       "title": "JoinStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5182,7 +7334,7 @@
     },
     {
       "id": "JoinStepRejected",
-      "index": 39,
+      "index": 44,
       "title": "JoinStepRejected",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5360,7 +7512,7 @@
     },
     {
       "id": "LinkFounder",
-      "index": 40,
+      "index": 45,
       "title": "LinkFounder",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5444,7 +7596,7 @@
     },
     {
       "id": "LinkMember",
-      "index": 41,
+      "index": 46,
       "title": "LinkMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5528,7 +7680,7 @@
     },
     {
       "id": "PrepareStorage",
-      "index": 42,
+      "index": 47,
       "title": "PrepareStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5598,7 +7750,7 @@
     },
     {
       "id": "ProvisionOrganisation",
-      "index": 43,
+      "index": 48,
       "title": "ProvisionOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5947,6 +8099,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -5970,6 +8130,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -6079,7 +8247,7 @@
     },
     {
       "id": "ProvisioningStepCompleted",
-      "index": 44,
+      "index": 49,
       "title": "ProvisioningStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6135,7 +8303,7 @@
     },
     {
       "id": "ProvisioningStepFailed",
-      "index": 45,
+      "index": 50,
       "title": "ProvisioningStepFailed",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6198,7 +8366,7 @@
     },
     {
       "id": "ReserveIdentity",
-      "index": 46,
+      "index": 51,
       "title": "ReserveIdentity",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6289,7 +8457,7 @@
     },
     {
       "id": "ResumeJoin",
-      "index": 47,
+      "index": 52,
       "title": "ResumeJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6323,7 +8491,7 @@
     },
     {
       "id": "ResumeProvisioning",
-      "index": 48,
+      "index": 53,
       "title": "ResumeProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6357,7 +8525,7 @@
     },
     {
       "id": "StartJoin",
-      "index": 49,
+      "index": 54,
       "title": "StartJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6399,7 +8567,7 @@
     },
     {
       "id": "StartMembership",
-      "index": 50,
+      "index": 55,
       "title": "StartMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6485,7 +8653,7 @@
     },
     {
       "id": "StartProvisioning",
-      "index": 51,
+      "index": 56,
       "title": "StartProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6527,7 +8695,7 @@
     },
     {
       "id": "DiscloseWorkerDetail",
-      "index": 52,
+      "index": 57,
       "title": "DiscloseWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6562,6 +8730,7 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false,
+              "tag": true,
               "schema": "WorkerId"
             },
             {
@@ -6611,9 +8780,9 @@
               "elementType": "READMODEL"
             },
             {
-              "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+              "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
               "type": "INBOUND",
-              "title": "WorkforceRecord",
+              "title": "WorkerRecord",
               "elementType": "READMODEL"
             },
             {
@@ -6668,6 +8837,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -6691,6 +8868,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -6792,8 +8977,8 @@
           "elementCopy": true
         },
         {
-          "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
-          "title": "WorkforceRecord",
+          "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
           "type": "READMODEL",
           "slice": "DiscloseWorkerDetail",
           "fields": [
@@ -6805,13 +8990,6 @@
               "idAttribute": true
             },
             {
-              "name": "UnitId",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
               "name": "Name",
               "type": "String",
               "cardinality": "Single",
@@ -6819,11 +8997,12 @@
               "idAttribute": false
             },
             {
-              "name": "RegisteredAt",
-              "type": "DateTime",
-              "cardinality": "Single",
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
               "optional": false,
-              "idAttribute": false
+              "idAttribute": false,
+              "schema": "Place"
             },
             {
               "name": "Worker",
@@ -6831,15 +9010,8 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false,
+              "tag": true,
               "schema": "WorkerId"
-            },
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
             }
           ],
           "dependencies": [
@@ -6850,7 +9022,7 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
           "elementCopy": true
         },
         {
@@ -6895,7 +9067,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 53,
+      "index": 58,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6984,6 +9156,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -7007,6 +9187,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -7116,7 +9304,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 54,
+      "index": 59,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7151,6 +9339,7 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false,
+              "tag": true,
               "schema": "WorkerId"
             },
             {
@@ -7176,9 +9365,15 @@
               "elementType": "READMODEL"
             },
             {
-              "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+              "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
               "type": "INBOUND",
-              "title": "WorkforceRecord",
+              "title": "WorkerRecord",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "INBOUND",
+              "title": "EmploymentHistory",
               "elementType": "READMODEL"
             },
             {
@@ -7233,6 +9428,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -7256,6 +9459,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -7357,8 +9568,8 @@
           "elementCopy": true
         },
         {
-          "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
-          "title": "WorkforceRecord",
+          "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
           "type": "READMODEL",
           "slice": "GetWorker",
           "fields": [
@@ -7370,13 +9581,6 @@
               "idAttribute": true
             },
             {
-              "name": "UnitId",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
               "name": "Name",
               "type": "String",
               "cardinality": "Single",
@@ -7384,11 +9588,12 @@
               "idAttribute": false
             },
             {
-              "name": "RegisteredAt",
-              "type": "DateTime",
-              "cardinality": "Single",
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
               "optional": false,
-              "idAttribute": false
+              "idAttribute": false,
+              "schema": "Place"
             },
             {
               "name": "Worker",
@@ -7396,15 +9601,8 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false,
+              "tag": true,
               "schema": "WorkerId"
-            },
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
             }
           ],
           "dependencies": [
@@ -7415,7 +9613,42 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "elementCopy": true
+        },
+        {
+          "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "title": "EmploymentHistory",
+          "type": "READMODEL",
+          "slice": "GetWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employments",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employment"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetWorker/Command/Deydotci.Platform.Workforce.GetWorker",
+              "type": "OUTBOUND",
+              "title": "GetWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
           "elementCopy": true
         },
         {
@@ -7460,7 +9693,7 @@
     },
     {
       "id": "ListDisclosures",
-      "index": 55,
+      "index": 60,
       "title": "ListDisclosures",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7563,6 +9796,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -7586,6 +9827,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -7695,7 +9944,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 56,
+      "index": 61,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7798,6 +10047,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -7821,6 +10078,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -7930,7 +10195,7 @@
     },
     {
       "id": "RecordWorkerDetail",
-      "index": 57,
+      "index": 62,
       "title": "RecordWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7965,6 +10230,7 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false,
+              "tag": true,
               "schema": "WorkerId"
             },
             {
@@ -7998,9 +10264,9 @@
               "elementType": "READMODEL"
             },
             {
-              "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+              "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
               "type": "INBOUND",
-              "title": "WorkforceRecord",
+              "title": "WorkerRecord",
               "elementType": "READMODEL"
             },
             {
@@ -8055,6 +10321,14 @@
               "schema": "SignInPolicy"
             },
             {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
               "name": "Organisation",
               "type": "Custom",
               "cardinality": "Single",
@@ -8078,6 +10352,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
             }
           ],
           "dependencies": [
@@ -8179,8 +10461,8 @@
           "elementCopy": true
         },
         {
-          "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
-          "title": "WorkforceRecord",
+          "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
           "type": "READMODEL",
           "slice": "RecordWorkerDetail",
           "fields": [
@@ -8192,13 +10474,6 @@
               "idAttribute": true
             },
             {
-              "name": "UnitId",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
               "name": "Name",
               "type": "String",
               "cardinality": "Single",
@@ -8206,11 +10481,12 @@
               "idAttribute": false
             },
             {
-              "name": "RegisteredAt",
-              "type": "DateTime",
-              "cardinality": "Single",
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
               "optional": false,
-              "idAttribute": false
+              "idAttribute": false,
+              "schema": "Place"
             },
             {
               "name": "Worker",
@@ -8218,15 +10494,8 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false,
+              "tag": true,
               "schema": "WorkerId"
-            },
-            {
-              "name": "Unit",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnitId"
             }
           ],
           "dependencies": [
@@ -8237,7 +10506,7 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
           "elementCopy": true
         },
         {

@@ -18,13 +18,28 @@ public static class WorkforceEndpoints
         var now = clock.GetUtcNow();
         var workers = await bus.InvokeForTenantAsync<WorkerPage>(member.Tenant, new ListWorkers(member.Organisation, member.Id, page ?? 1), cancellation);
         return new(member.ToContext(now), [.. workers.Rows.Select(ToView)], new(workers.Page, workers.PageCount, workers.Total),
-            member.UnitsWith(PermissionKey.WorkforceWrite, now));
+            member.UnitsWith(PermissionKey.WorkforceWrite, now), member.Chart.ToEmployers());
     }
 
     [WolverinePost("/api/orgs/{org}/workers", OperationId = "RegisterWorker"), RequirePermission(Permissions.WorkforceWrite)]
     public static Task Register(Contracts.RegisterWorker body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
-        bus.InvokeForTenantAsync(member.Tenant, new Workforce.RegisterWorker(member.Organisation, member.Id, ParseId.Of<WorkerId>(body.Worker),
-            ParseId.Of<OrganisationUnitId>(body.Unit), body.Name), cancellation);
+        bus.InvokeForTenantAsync(member.Tenant, new Workforce.RegisterWorker(member.Organisation, member.Id, ParseId.Of<WorkerId>(body.Worker), body.Name,
+            EmploymentId.New(), ParseId.Of<EmployerId>(body.Employer), AssignmentId.New(), ParseId.Of<OrganisationUnitId>(body.Unit), body.FirstDay), cancellation);
+
+    [WolverinePost("/api/orgs/{org}/workers/{worker}/employments", OperationId = "StartEmployment"), RequirePermission(Permissions.WorkforceWrite)]
+    public static Task Start(string worker, Contracts.StartEmployment body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new Workforce.StartEmployment(member.Organisation, member.Id, new(ParseId.Address(worker)),
+            ParseId.Of<EmploymentId>(body.Employment), ParseId.Of<EmployerId>(body.Employer), AssignmentId.New(), ParseId.Of<OrganisationUnitId>(body.Unit), body.FirstDay), cancellation);
+
+    [WolverinePost("/api/orgs/{org}/workers/{worker}/employments/{employment}/assignments", OperationId = "MoveWorker"), RequirePermission(Permissions.WorkforceWrite)]
+    public static Task Move(string worker, string employment, Contracts.MoveWorker body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new Workforce.MoveWorker(member.Organisation, member.Id, new(ParseId.Address(worker)),
+            new(ParseId.Address(employment)), ParseId.Of<AssignmentId>(body.Assignment), ParseId.Of<OrganisationUnitId>(body.Unit), body.FirstDay), cancellation);
+
+    [WolverinePut("/api/orgs/{org}/workers/{worker}/employments/{employment}/end", OperationId = "EndEmployment"), RequirePermission(Permissions.WorkforceWrite)]
+    public static Task End(string worker, string employment, Contracts.EndEmployment body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new Workforce.EndEmployment(member.Organisation, member.Id, new(ParseId.Address(worker)),
+            new(ParseId.Address(employment)), body.LastDay), cancellation);
 
     [WolverineGet("/api/orgs/{org}/workers.csv", OperationId = "ExportWorkers"), RequirePermission(Permissions.WorkforceRead), ProducesResponseType<string>(StatusCodes.Status200OK, "text/csv")]
     public static async Task<IResult> Export(SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
@@ -37,8 +52,10 @@ public static class WorkforceEndpoints
         var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(member.Tenant, new GetWorker(member.Organisation, member.Id,
             new(ParseId.Address(worker)), member.Caller.SignIns), cancellation) ?? throw Refusals.NotFound();
         var stepUp = detail.StepUp?.ToStepUp(providers, member.Caller.LinkedProviders);
-        return new(member.ToContext(clock.GetUtcNow()), ToView(detail.Row), detail.Explanation, [.. detail.Held.Select(kind => kind.Same<DetailKind>())],
-            detail.CanRecord, detail.CanDisclose, stepUp);
+        var now = clock.GetUtcNow();
+        return new(member.ToContext(now), ToView(detail.Row), detail.Explanation, [.. detail.Employments.Select(ToView)],
+            detail.CanWrite ? member.UnitsWith(PermissionKey.WorkforceWrite, now) : [], detail.CanWrite ? member.Chart.ToEmployers() : [],
+            [.. detail.Held.Select(kind => kind.Same<DetailKind>())], detail.CanWrite, detail.CanDisclose, stepUp);
     }
 
     [WolverinePut("/api/orgs/{org}/workers/{worker}/details/{kind}", OperationId = "RecordDetail"), RequirePermission(Permissions.WorkforceWrite)]
@@ -77,5 +94,9 @@ public static class WorkforceEndpoints
             new(audit.Page, audit.PageCount, audit.Total));
     }
 
-    private static WorkerView ToView(WorkerRow row) => new(row.Worker.ToString(), row.Name, row.UnitName);
+    private static WorkerView ToView(WorkerRow row) => new(row.Worker.ToString(), row.Name, row.Units, row.Employers, row.Status.Same<WorkStatus>());
+
+    private static EmploymentView ToView(EmploymentEntry entry) => new(entry.Employment.ToString(), entry.EmployerName, entry.Days.FirstDay, entry.Days.LastDay,
+        entry.Status.Same<WorkStatus>(), [.. entry.Assignments.Select(dated => new AssignmentView(dated.UnitName, dated.Days.FirstDay, dated.Days.LastDay))],
+        entry.CanChange);
 }

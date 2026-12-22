@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Deydotci.Platform.Organisations;
 
-/// <summary>A small chart for checks: Acme at the root, North with North East beneath it, and South.</summary>
+/// <summary>A small chart for checks: Acme at the root, North with North East beneath it, and South. Two employers staff it.</summary>
 public sealed class SampleChart
 {
     public static readonly DateTimeOffset Start = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
@@ -15,6 +15,8 @@ public sealed class SampleChart
     public OrganisationUnitId North { get; } = OrganisationUnitId.New();
     public OrganisationUnitId NorthEast { get; } = OrganisationUnitId.New();
     public OrganisationUnitId South { get; } = OrganisationUnitId.New();
+    public EmployerId Employer { get; } = EmployerId.New();
+    public EmployerId OtherEmployer { get; } = EmployerId.New();
     public OrganisationChart Chart { get; }
 
     public SampleChart()
@@ -22,7 +24,9 @@ public sealed class SampleChart
         var chart = OrganisationChart.Create(new OrganisationProvisioned(Organisation, "Acme", Root, Start));
         chart = chart.Apply(chart.DecideAddUnit(North, Root, "North", Start));
         chart = chart.Apply(chart.DecideAddUnit(NorthEast, North, "North East", Start));
-        Chart = chart.Apply(chart.DecideAddUnit(South, Root, "South", Start));
+        chart = chart.Apply(chart.DecideAddUnit(South, Root, "South", Start));
+        chart = chart.Apply(chart.DecideAddEmployer(Employer, "Acme Ltd", Start));
+        Chart = chart.Apply(chart.DecideAddEmployer(OtherEmployer, "Acme Care Ltd", Start));
     }
 }
 
@@ -51,5 +55,15 @@ public class OrganisationChartTests
             sample.Chart.DecideAddUnit(OrganisationUnitId.New(), sample.Root, " north ", SampleChart.Start));
         Assert.Throws<InvalidCommandException>(() =>
             sample.Chart.DecideAddUnit(OrganisationUnitId.New(), sample.Root, "", SampleChart.Start));
+    }
+
+    [Fact]
+    [Verifies(typeof(OrganisationChart), nameof(OrganisationChart.DecideAddEmployer))]
+    public void EmployersHaveDistinctNamesAndANewOrganisationHasNone()
+    {
+        Assert.Empty(OrganisationChart.Create(new OrganisationProvisioned(sample.Organisation, "Acme", sample.Root, SampleChart.Start)).Employers);
+        Assert.Equal(["Acme Ltd", "Acme Care Ltd"], sample.Chart.Employers.Select(employer => employer.Name));
+        foreach (var (id, name) in new[] { (EmployerId.New(), " acme ltd "), (EmployerId.New(), " "), (sample.Employer, "New Ltd") })
+            Assert.Throws<InvalidCommandException>(() => sample.Chart.DecideAddEmployer(id, name, SampleChart.Start));
     }
 }
