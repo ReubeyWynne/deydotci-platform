@@ -9,17 +9,17 @@
       ],
       "rollForward": false
     },
-    "aspire.cli": {
-      "version": "17.0.2",
-      "commands": [
-        "aspire"
-      ],
-      "rollForward": false
-    },
     "refitter": {
       "version": "2.4.5",
       "commands": [
         "refitter"
+      ],
+      "rollForward": false
+    },
+    "aspire.cli": {
+      "version": "17.0.2",
+      "commands": [
+        "aspire"
       ],
       "rollForward": false
     }

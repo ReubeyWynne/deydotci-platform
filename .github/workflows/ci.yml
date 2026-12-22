@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           global-json-file: global.json
+      # aspire.cli must stay last in .config/dotnet-tools.json. The SDK fails to restore a tool that is listed after it.
       - run: dotnet tool restore
       - name: Build
         run: dotnet build Deydotci.slnx -c Release
