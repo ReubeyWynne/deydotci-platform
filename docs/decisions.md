@@ -41,6 +41,8 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - **A confidential value travels as `Sensitive`.** Its text form is a mask and JSON refuses it, so it can't reach a log line, a durable queue or a dead letter.
 - **Every confidential value is encrypted before it reaches PostgreSQL.** Each value has its own AES-256 key, and OpenBao holds one master key for each organisation. A value opens only for its own organisation, worker and kind of detail. The platform decrypts after the access decision allows it. [ADR 011](adr/011-encryption.md) explains the choice.
 - **An OpenBao outage stops confidential details and nothing else.** Recording or revealing one answers HTTP 503, and the platform recovers without a restart. [The runbook](operations/openbao.md) covers restarts, backups and recovery.
+- **Aspire runs local development and the browser tests.** One AppHost describes PostgreSQL, Keycloak, OpenBao and the platform, so both use the same setup. It replaces Docker Compose completely. The Event Model script starts one PostgreSQL container with plain Docker, because it needs nothing else. The integration checks in `Deydotci.Platform` keep Testcontainers, because they run the host inside the test process to reach its services, cookies and logs.
+- **Browser tests cover only what needs a browser.** They follow redirects, cookies, forms and links between the platform and a real provider. Each rule keeps its faster check in `Deydotci.Platform`. To test an old sign-in, the browser tests make Keycloak state an earlier `auth_time`, so the platform has no setting that weakens step-up.
 - **Development sign-in is for tests.** It is on only when `Auth:DevelopmentSignIn` is true. Local development uses two Keycloak realms instead. The "Add a member" form, which creates an identity without a sign-in, exists only with it.
 
 ## Deferred
@@ -62,6 +64,7 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - Wolverine 7.2 doesn't put the saga ID on a message that a saga's `Start` returns, so its `Fault<T>` can't find the saga. `ProvisioningSaga.Start` sets the ID on its first step through `DeliveryOptions`.
 - Wolverine 7.2 declares an ancillary store's session factory twice when a saga class carries `[MartenStore]` and has both `Handle` and `NotFound` for one message. `ProvisioningSaga` puts the attribute on each handler method instead.
 - Customer-defined roles, exclusions and the explanation endpoint.
-- Aspire, OpenAPI with a generated Native AOT client, and browser tests against the published host. `SignInTests` follows real OIDC redirects over HTTP, without a browser.
+- OpenAPI with a generated Native AOT client.
+- Traces and metrics in the Aspire dashboard. It shows logs only, because the host has no OpenTelemetry yet.
 - Hiding unit names outside a member's scope. The chart shows every unit's name, but no records or counts outside the scope.
 - Round-tripping the board through `critterstack import-event-model`. Milestone 0 exports the model from the host instead.

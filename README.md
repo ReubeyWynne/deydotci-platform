@@ -15,14 +15,15 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 You need the .NET SDK from `global.json` and Docker.
 
 ```sh
-docker compose up -d db keycloak openbao
 dotnet tool restore
-dotnet run --project src/Deydotci.Platform --launch-profile Development
+dotnet run --project src/Deydotci.AppHost
 ```
 
-Open http://localhost:5100. Provision an organisation with shared or dedicated storage, then add units, members and grants. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the app in a container instead, use `docker compose --profile app up --build`.
+[Aspire](https://aspire.dev) starts PostgreSQL, Keycloak and OpenBao, and then the platform. `src/Deydotci.AppHost/Program.cs` describes them. The terminal shows a link to the dashboard, which has every log and can restart one part alone. Pressing Ctrl+C stops everything. The data stays in the Docker volumes `deydotci-postgres` and `deydotci-openbao`. Delete both or neither, because the database holds details that only the keys in OpenBao can open.
 
-Two Keycloak realms on http://localhost:5180 stand in for two customers' providers. Keycloak takes about 15 seconds to start. Each password is the same as the username.
+Open http://localhost:5100. Provision an organisation with shared or dedicated storage, then add units, members and grants. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the platform from the image that the `Dockerfile` builds, set `Platform__Container=true` first.
+
+Two Keycloak realms on http://localhost:5180 stand in for two customers' providers. Each password is the same as the username.
 
 | Provider | Accounts |
 |---|---|
@@ -64,8 +65,16 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Web/WorkerDisclosure.test.cs` | The disclosure board through PostgreSQL and Keycloak: step-up, refusals, the audit, and a search of every log line and table for the revealed value |
 | `Protection/ValueProtector.test.cs` | Encryption against a real OpenBao: moved or changed values, a restart, an outage and the platform's limited rights |
 | `Modules.test.cs` | Module boundaries |
+| `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, and step-up before a detail is revealed |
 
 The integration checks start disposable PostgreSQL, Keycloak and OpenBao containers through Testcontainers, so Docker must be running.
+
+The browser tests start the AppHost with free ports and no stored data, so they can run beside your own copy. Playwright downloads Chromium on the first run, unless `BROWSER_PATH` names an installed one. A failed test saves its pages and every log to `TestResults/browser`. CI sets `Platform__Container=true`, so there the tests drive the built image.
+
+```sh
+dotnet inlay test --project Deydotci.AppHost    # the browser tests alone
+dotnet inlay test --project Deydotci.Platform   # everything else
+```
 
 ## Event Model
 
@@ -74,6 +83,6 @@ scripts/event-model.sh          # writes docs/event-model/derived.mmd and derive
 scripts/event-model.sh --check  # fails when the committed files differ from the host
 ```
 
-The host reads the control plane's database even for these commands, so the script starts the `db` service from `compose.yaml` unless `ConnectionStrings__Platform` is set.
+The host reads the control plane's database even for these commands, so the script starts an empty PostgreSQL container and removes it afterwards. Set `ConnectionStrings__Platform` to use another database.
 
 The host also runs JasperFx commands. For example, `dotnet run --project src/Deydotci.Platform -- describe-event-model` prints every slice.

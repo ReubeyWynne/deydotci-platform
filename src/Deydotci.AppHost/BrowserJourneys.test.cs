@@ -1,0 +1,303 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Playwright;
+using Xunit;
+using static Microsoft.Playwright.Assertions;
+
+namespace Deydotci.AppHost;
+
+/// <summary>
+/// The AppHost of local development with ports of its own and no stored data, and one browser. It runs beside a
+/// developer's own copy without touching it. Set Platform__Container=true to test the image that the Dockerfile builds.
+/// </summary>
+public sealed class PlatformFixture : IAsyncLifetime
+{
+    private static readonly TimeSpan Startup = TimeSpan.FromMinutes(5);
+
+    private readonly HttpClient admin = new();
+    private DistributedApplication? app;
+    private IPlaywright? playwright;
+    private IBrowser? browser;
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    public Uri Platform => app!.GetEndpoint("platform", "http");
+
+    private string Provider => app!.GetEndpoint("keycloak", "http").ToString().TrimEnd('/');
+
+    public async ValueTask InitializeAsync()
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        limit.CancelAfter(Startup);
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Deydotci_AppHost>(limit.Token);
+        // A failed test saves the logs to files, so the test output stays readable.
+        builder.Services.AddLogging(logging => logging.ClearProviders());
+        foreach (var resource in builder.Resources)
+            foreach (var volume in resource.Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Type == ContainerMountType.Volume).ToArray())
+                resource.Annotations.Remove(volume);
+        app = await builder.BuildAsync(limit.Token);
+        try
+        {
+            await app.StartAsync(limit.Token);
+            await app.ResourceNotifications.WaitForResourceHealthyAsync("platform", limit.Token);
+        }
+        catch
+        {
+            await SaveEvidenceAsync("startup");
+            throw;
+        }
+
+        // BROWSER_PATH names an installed Chromium. Otherwise Playwright downloads its own on the first run.
+        var installed = Environment.GetEnvironmentVariable("BROWSER_PATH");
+        if (string.IsNullOrEmpty(installed)) Assert.Equal(0, Microsoft.Playwright.Program.Main(["install", "--only-shell", "chromium"]));
+        playwright = await Playwright.CreateAsync();
+        browser = await playwright.Chromium.LaunchAsync(new() { ExecutablePath = string.IsNullOrEmpty(installed) ? null : installed });
+    }
+
+    /// <summary>A browser profile of its own, with no cookies at the platform or at a provider.</summary>
+    public async Task<IPage> NewPersonAsync()
+    {
+        var context = await browser!.NewContextAsync(new() { BaseURL = Platform.ToString() });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        return page;
+    }
+
+    /// <summary>Adds an account with its own username to a realm. The password is the username.</summary>
+    public async Task<string> NewAccountAsync(string realm, string name)
+    {
+        var username = $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}"[..20];
+        using var created = await SendAsync(HttpMethod.Post, $"{realm}/users", new
+        {
+            username, enabled = true, emailVerified = true, email = $"{username}@example.com", firstName = name, lastName = "Test",
+            credentials = new[] { new { type = "password", value = username, temporary = false } },
+        });
+        return username;
+    }
+
+    /// <summary>
+    /// Makes a realm state the same time for every sign-in, as if the person had signed in then. Disposing the answer
+    /// restores the real time.
+    /// </summary>
+    public async Task<IAsyncDisposable> SignInsHappenedAtAsync(string realm, DateTimeOffset at)
+    {
+        var client = $"{realm}/clients/{await FindAsync($"{realm}/clients", "clientId", "deydotci")}";
+        // The built-in "basic" scope states the real time. With both in place, Keycloak picks either one at random.
+        var basic = $"{client}/default-client-scopes/{await FindAsync($"{client}/default-client-scopes", "name", "basic")}";
+        (await SendAsync(HttpMethod.Delete, basic)).Dispose();
+        using var created = await SendAsync(HttpMethod.Post, $"{client}/protocol-mappers/models", new
+        {
+            name = "earlier sign-in", protocol = "openid-connect", protocolMapper = "oidc-hardcoded-claim-mapper",
+            config = new Dictionary<string, string>
+            {
+                ["claim.name"] = "auth_time", ["claim.value"] = at.ToUnixTimeSeconds().ToString(), ["jsonType.label"] = "long", ["id.token.claim"] = "true",
+            },
+        });
+        var mapper = $"{client}/protocol-mappers/models/{created.Headers.Location!.Segments[^1]}";
+        return new Restore(async () =>
+        {
+            (await SendAsync(HttpMethod.Delete, mapper)).Dispose();
+            (await SendAsync(HttpMethod.Put, basic)).Dispose();
+        });
+    }
+
+    private async Task<string> FindAsync(string list, string property, string value)
+    {
+        using var answer = await SendAsync(HttpMethod.Get, list);
+        return (await answer.Content.ReadFromJsonAsync<JsonElement>(Cancel)).EnumerateArray()
+            .Single(item => item.GetProperty(property).GetString() == value).GetProperty("id").GetString()!;
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body = null)
+    {
+        // Keycloak's admin tokens last a minute, so each call asks for one.
+        using var signIn = await admin.PostAsync($"{Provider}/realms/master/protocol/openid-connect/token", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["grant_type"] = "password", ["client_id"] = "admin-cli", ["username"] = "admin", ["password"] = "admin" }), Cancel);
+        var token = (await signIn.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("access_token").GetString();
+        using var request = new HttpRequestMessage(method, $"{Provider}/admin/realms/{path}") { Content = body is null ? null : JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return (await admin.SendAsync(request, Cancel)).EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Saves every open page and every resource's log to TestResults/browser, for a test that failed.</summary>
+    public async Task SaveEvidenceAsync(string test)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(Projects.Deydotci_AppHost.ProjectPath, "..", "..", "TestResults", "browser", test)).FullName;
+        foreach (var (index, page) in (browser?.Contexts ?? []).SelectMany(context => context.Pages).Index())
+            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"page-{index}.png"), FullPage = true });
+        foreach (var resource in new[] { "platform", "postgres", "keycloak", "openbao" })
+        {
+            // Aspire keeps the log under the name of the running instance, such as platform-abcdefgh.
+            if (!app!.ResourceNotifications.TryGetCurrentState(resource, out var state)) continue;
+            var lines = new List<string>();
+            await foreach (var batch in app.Services.GetRequiredService<ResourceLoggerService>().GetAllAsync(state.ResourceId))
+                lines.AddRange(batch.Select(line => line.Content));
+            await File.WriteAllLinesAsync(Path.Combine(folder, resource + ".log"), lines);
+        }
+    }
+
+    public async ValueTask ClosePeopleAsync()
+    {
+        foreach (var context in browser!.Contexts.ToArray()) await context.CloseAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (browser is not null) await browser.DisposeAsync();
+        playwright?.Dispose();
+        admin.Dispose();
+        if (app is not null) await app.DisposeAsync();
+    }
+
+    private sealed class Restore(Func<Task> undo) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await undo();
+    }
+}
+
+/// <summary>
+/// What only a browser can prove: the redirects, cookies, forms and links that carry a person between the platform and
+/// a real provider. The rules behind each page have their own checks in Deydotci.Platform.
+/// </summary>
+public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<PlatformFixture>, IAsyncLifetime
+{
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (TestContext.Current.TestState?.Result == TestResult.Failed) await platform.SaveEvidenceAsync(TestContext.Current.TestMethod!.MethodName);
+        await platform.ClosePeopleAsync();
+    }
+
+    private static ILocator Form(IPage page, string name) => page.GetByRole(AriaRole.Form, new() { Name = name, Exact = true });
+
+    private static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+
+    private static async Task Submit(IPage page, string form, string button, params (string Label, string Value)[] fields)
+    {
+        foreach (var (label, value) in fields) await Form(page, form).GetByLabel(label, new() { Exact = true }).FillAsync(value);
+        await Form(page, form).GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync();
+    }
+
+    /// <summary>Fills in the provider's own login page. A repeated sign-in keeps the username and asks for the password.</summary>
+    private static async Task LogIn(IPage page, string realm, string account)
+    {
+        await Expect(page).ToHaveURLAsync(new Regex($"/realms/{realm}/"));
+        var username = page.Locator("input#username");
+        await Expect(page.Locator("input#password")).ToBeVisibleAsync();
+        if (await username.IsVisibleAsync()) await username.FillAsync(account);
+        await page.Locator("input#password").FillAsync(account);
+        await page.Locator("#kc-login").ClickAsync();
+    }
+
+    /// <summary>Signs in with a new account at the provider, and creates an identity for it. Returns the account.</summary>
+    private async Task<string> Register(IPage page, string provider, string name)
+    {
+        var account = await platform.NewAccountAsync(provider.ToLowerInvariant(), name);
+        await Link(page, $"Sign in with {provider}").ClickAsync();
+        await LogIn(page, provider.ToLowerInvariant(), account);
+        await Submit(page, "Create your account", "Create account");
+        return account;
+    }
+
+    private static async Task<string> Provision(IPage page, string name)
+    {
+        await Submit(page, "Provision a root organisation", "Provision", ("Organisation name", name));
+        await Expect(page.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        return new Uri(page.Url).AbsolutePath;
+    }
+
+    [Fact]
+    public async Task AnInvitedPersonSignsInAtTheProviderAndReturnsToTheInvitation()
+    {
+        var ada = await platform.NewPersonAsync();
+        await Register(ada, "Harbour", "Ada");
+        var acme = await Provision(ada, "Acme");
+        await Submit(ada, "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
+        var invitation = await ada.Locator(".invitation-link").InnerTextAsync();
+
+        var ben = await platform.NewPersonAsync();
+        await ben.GotoAsync(invitation);
+        await Register(ben, "Harbour", "Ben");
+        await Expect(ben.GetByText("You are invited as Ben.")).ToBeVisibleAsync();
+        await Submit(ben, "Accept the invitation", "Accept the invitation");
+        await Expect(ben).ToHaveURLAsync(new Regex(Regex.Escape(acme) + "$"), new() { Timeout = 30_000 });
+        await Expect(ben.GetByText("No grants", new() { Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task AnOrganisationThatNeedsAnotherProviderSendsThePersonThereAndBack()
+    {
+        var ada = await platform.NewPersonAsync();
+        await Register(ada, "Meridian", "Ada");
+        var birch = await Provision(ada, "Birch");
+        await Link(ada, "deydotci").ClickAsync();
+        await Link(ada, "Link Harbour").ClickAsync();
+        await LogIn(ada, "harbour", await platform.NewAccountAsync("harbour", "Ada"));
+        await Submit(ada, "Link this sign-in", "Link this sign-in");
+        await Expect(ada.GetByText("Linked: Harbour, Meridian")).ToBeVisibleAsync();
+
+        await Link(ada, "Birch").ClickAsync();
+        await Form(ada, "Set the sign-in policy").GetByLabel("Accepted sign-ins").SelectOptionAsync("Only Harbour");
+        await Submit(ada, "Set the sign-in policy", "Save policy");
+        await Expect(ada.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync();
+
+        // Signing out ends the platform's session only. Meridian still knows the browser, so it shows no login page.
+        await Submit(ada, "Sign out", "Sign out");
+        await Link(ada, "Sign in with Meridian").ClickAsync();
+        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+        await ada.GotoAsync(birch);
+        await Expect(ada.GetByText("This organisation doesn't accept the way you signed in.")).ToBeVisibleAsync();
+        await Expect(Link(ada, "Sign in with Meridian")).ToHaveCountAsync(0);
+        await Link(ada, "Sign in with Harbour").ClickAsync();
+        await Expect(ada).ToHaveURLAsync(new Regex(Regex.Escape(birch) + "$"));
+        await Expect(ada.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task AnOldSignInMustBeRepeatedAtTheProviderBeforeADetailIsRevealed()
+    {
+        var mia = await platform.NewPersonAsync();
+        string account;
+        await using (await platform.SignInsHappenedAtAsync("meridian", DateTimeOffset.UtcNow.AddMinutes(-11)))
+            account = await Register(mia, "Meridian", "Mia");
+
+        var cedar = await Provision(mia, "Cedar");
+        await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"));
+        await Link(mia, "Nell").ClickAsync();
+        await Form(mia, "Record a confidential detail").GetByLabel("Detail").SelectOptionAsync("Bank account");
+        await Submit(mia, "Record a confidential detail", "Save detail", ("New value", "GB00 TEST 1234"));
+        await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);
+        await Expect(Form(mia, "Reveal a confidential detail")).ToHaveCountAsync(0);
+        var worker = mia.Url;
+
+        // Mia still has a session at Meridian, and the provider asks for her password all the same.
+        await Link(mia, "Sign in again with Meridian").ClickAsync();
+        await LogIn(mia, "meridian", account);
+        await Expect(mia).ToHaveURLAsync(worker);
+
+        await Submit(mia, "Reveal a confidential detail", "Reveal");
+        await Expect(mia.Locator(".disclosed")).ToHaveTextAsync("GB00 TEST 1234");
+        await Link(mia, "Hide it and go back").ClickAsync();
+        await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);
+        await Expect(mia.GetByText("GB00 TEST 1234")).ToHaveCountAsync(0);
+
+        await mia.GotoAsync(cedar + "/disclosures");
+        await Expect(mia.Locator("tbody tr")).ToHaveCountAsync(1);
+        await Expect(mia.Locator("tbody tr")).ToContainTextAsync("Revealed");
+    }
+}

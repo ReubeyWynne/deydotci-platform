@@ -8,9 +8,16 @@ out=docs/event-model
 check=false
 [[ "${1:-}" == "--check" ]] && check=true && out=$(mktemp -d)
 # The host resolves tenant placement through the control plane's database, so the commands need PostgreSQL.
-# They start the local database from compose.yaml unless ConnectionStrings__Platform points somewhere else.
+# They start an empty one, and remove it at the end, unless ConnectionStrings__Platform points somewhere else.
 if [[ -z "${ConnectionStrings__Platform:-}" ]]; then
-  docker compose up -d --wait db > /dev/null
+  db=$(docker run -d --rm -e POSTGRES_PASSWORD=deydotci -e POSTGRES_DB=deydotci -p 127.0.0.1::5432 postgres:17-alpine)
+  trap 'docker stop "$db" > /dev/null' EXIT
+  # The image restarts PostgreSQL once during setup. Only the final server listens on TCP.
+  ready() { docker exec "$db" pg_isready -q -h 127.0.0.1 -U postgres -d deydotci; }
+  for _ in {1..60}; do ready && break; sleep 0.5; done
+  ready || { echo "PostgreSQL didn't start." >&2; exit 1; }
+  address=$(docker port "$db" 5432/tcp)
+  export ConnectionStrings__Platform="Host=localhost;Port=${address##*:};Database=deydotci;Username=postgres;Password=deydotci"
 fi
 dotnet build src/Deydotci.Platform/Deydotci.Platform.csproj -c Release -v quiet -nologo
 app=src/Deydotci.Platform/bin/Release/net11.0/Deydotci.Platform.dll
