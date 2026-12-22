@@ -15,6 +15,7 @@
     <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" />
     <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.3" />
     <PackageReference Include="HyperWidgets.Generators" Version="0.1.0-preview.3" PrivateAssets="all" />
+    <PackageReference Include="Inlay.Build" Version="0.3.0-preview.7" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <!-- Refitter reads this file from disk. Without this item, a build doesn't notice that the document has changed. -->

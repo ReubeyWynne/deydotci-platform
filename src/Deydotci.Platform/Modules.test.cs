@@ -33,14 +33,14 @@ public class ModuleTests
             $"{module} depends on a forbidden module: {string.Join(", ", result.FailingTypes?.Select(type => type.FullName) ?? [])}");
     }
 
-    /// <summary>The pages move to a host of their own later, so they may know the platform only through its API.</summary>
+    /// <summary>The three hosts deploy on their own, so they know each other only through HTTP.</summary>
     [Fact]
-    public void ThePagesKnowOnlyTheApiAndTheHostNeverUsesHyper()
+    public void NoHostUsesAnotherOnesCodeAndTheApiNeverUsesHyper()
     {
         string[] Uses(System.Reflection.Assembly assembly) => [.. assembly.GetReferencedAssemblies().Select(name => name.Name!)];
-        var pages = Uses(typeof(Deydotci.Web.WebSetup).Assembly);
-        Assert.DoesNotContain(pages, name => name.StartsWith("Deydotci"));
+        var (pages, identity, platform) = (Uses(typeof(Deydotci.Web.Client.AccessTokens).Assembly), Uses(typeof(Deydotci.Identity.Accounts.AccountStore).Assembly), Uses(typeof(Program).Assembly));
+        Assert.All([pages, identity, platform], uses => Assert.DoesNotContain(uses, name => name.StartsWith("Deydotci")));
         Assert.DoesNotContain(pages, name => name.StartsWith("Marten") || name.StartsWith("Wolverine") || name.StartsWith("Npgsql"));
-        Assert.DoesNotContain(Uses(typeof(Program).Assembly), name => name.StartsWith("Hyper"));
+        Assert.DoesNotContain(platform, name => name.StartsWith("Hyper"));
     }
 }

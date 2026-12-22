@@ -6,7 +6,6 @@ using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Primitives;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -25,6 +24,8 @@ public static class TokenEndpoints
 {
     private const string Scheme = OpenIddictServerAspNetCoreDefaults.AuthenticationScheme;
 
+    private const string Visited = "visited";
+
     /// <summary>The keys of the providers that are linked to the account. Only a step-up needs them, to offer the right ones.</summary>
     public const string LinkedClaim = "linked_providers";
 
@@ -39,20 +40,22 @@ public static class TokenEndpoints
     /// <summary>
     /// Answers with a code when the browser has a session here. A client can ask for one provider, a new sign-in or a link
     /// with <c>provider</c>, <c>prompt=login</c> and <c>link</c>. The person then visits the provider, and returns to the
-    /// same request without those three. Nothing depends on that: the token states when each sign-in happened.
+    /// same request with a mark that the visit is over. Nothing depends on the mark: the token states when each sign-in
+    /// happened.
     /// </summary>
     private static async Task<IResult> AuthoriseAsync(HttpContext http, AccountStore accounts, CancellationToken cancellation)
     {
         var request = http.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("OpenIddict didn't read this request.");
-        var fresh = request.HasPromptValue(PromptValues.Login);
-        var rest = QueryHelpers.AddQueryString(http.Request.Path, http.Request.Query.Where(p => p.Key is not ("provider" or "prompt" or "link" or "max_age")));
-        if ((string?)request["provider"] is { Length: > 0 } provider)
-            return Results.LocalRedirect(new StartSignIn(provider, rest, fresh ? true : null, (string?)request["link"] == "true" ? true : null).Url);
+        var visited = http.Request.Query.ContainsKey(Visited);
+        var fresh = !visited && request.HasPromptValue(PromptValues.Login);
+        var back = QueryHelpers.AddQueryString(http.Request.Path + http.Request.QueryString, visited ? [] : new Dictionary<string, string?> { [Visited] = "true" });
+        if (!visited && (string?)request["provider"] is { Length: > 0 } provider)
+            return Results.LocalRedirect(new StartSignIn(provider, back, fresh ? true : null, (string?)request["link"] == "true" ? true : null).Url);
 
         var account = await accounts.FindAsync(Session.AccountOf(http.User), cancellation);
         if (account is null || fresh)
             return request.HasPromptValue(PromptValues.None) ? Refuse(Errors.LoginRequired, "The person isn't signed in.")
-                : Results.LocalRedirect(new ChooseSignIn(rest, fresh ? true : null).Url);
+                : Results.LocalRedirect(new ChooseSignIn(back, fresh ? true : null).Url);
         var principal = await PrincipalAsync(new ClaimsIdentity(), account, Session.SignInsOf(http.User), accounts, cancellation);
         principal.SetScopes(request.GetScopes());
         principal.SetResources(WebClient.ApiAudience);

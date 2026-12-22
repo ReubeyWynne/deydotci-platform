@@ -1,9 +1,7 @@
 using System.Globalization;
-using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Deydotci.Web.SignIn;
@@ -21,6 +19,8 @@ internal static class Session
     {
         string Required(string key) => configuration[key] is { Length: > 0 } value ? value : throw new InvalidOperationException($"Set {key}.");
         services.AddAuthorization();
+        services.AddSingleton<IdentityClient>();
+        services.AddSingleton<TokenRenewals>();
         services.AddAuthentication(options =>
         {
             options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -42,6 +42,7 @@ internal static class Session
             options.CallbackPath = "/signed-in";
             options.SignedOutCallbackPath = "/signed-out";
             options.SignedOutRedirectUri = "/";
+            options.PushedAuthorizationBehavior = PushedAuthorizationBehavior.Require;
             options.ResponseType = OpenIdConnectResponseType.Code;
             // A query response is a plain GET, so the handler's cookies can stay SameSite=Lax and work over HTTP locally.
             options.ResponseMode = OpenIdConnectResponseMode.Query;
@@ -81,9 +82,8 @@ internal static class Session
         message.IssuerAddress = new Uri(new Uri(issuer), new Uri(message.IssuerAddress).PathAndQuery).ToString();
 
     /// <summary>
-    /// Renews the access token shortly before it expires. Requests that arrive together may each renew it, which the
-    /// identity host allows for a few seconds. When the identity host refuses, the session is over. When it doesn't answer,
-    /// the session stays, and the old token works until it expires.
+    /// Renews the access token shortly before it expires. When the identity host refuses, the session is over. When it
+    /// doesn't answer, the session stays, and the old token works until it expires.
     /// </summary>
     private static async Task RenewAsync(CookieValidatePrincipalContext context)
     {
@@ -92,22 +92,18 @@ internal static class Session
             && services.GetRequiredService<TimeProvider>().GetUtcNow() < expires - Margin) return;
         try
         {
-            using var answer = context.Properties.GetTokenValue("refresh_token") is not { } refresh ? null
-                : await PostAsync(services, configuration => configuration.TokenEndpoint, new() { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, context.HttpContext.RequestAborted);
-            if (answer is null || answer.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            var tokens = context.Properties.GetTokenValue("refresh_token") is { } refresh
+                ? await services.GetRequiredService<TokenRenewals>().RenewAsync(refresh, context.HttpContext.RequestAborted) : null;
+            if (tokens is null)
             {
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 return;
             }
-            if (!answer.IsSuccessStatusCode) return;
-            using var tokens = await JsonDocument.ParseAsync(await answer.Content.ReadAsStreamAsync(context.HttpContext.RequestAborted));
-            string? Value(string name) => tokens.RootElement.TryGetProperty(name, out var value) ? value.GetString() : null;
-            context.Properties.UpdateTokenValue("access_token", Value("access_token")!);
-            if (Value("refresh_token") is { } next) context.Properties.UpdateTokenValue("refresh_token", next);
-            if (Value("id_token") is { } id) context.Properties.UpdateTokenValue("id_token", id);
-            context.Properties.UpdateTokenValue("expires_at", services.GetRequiredService<TimeProvider>().GetUtcNow()
-                .AddSeconds(tokens.RootElement.GetProperty("expires_in").GetInt32()).ToString("o", CultureInfo.InvariantCulture));
+            context.Properties.UpdateTokenValue("access_token", tokens.AccessToken);
+            if (tokens.RefreshToken is { } next) context.Properties.UpdateTokenValue("refresh_token", next);
+            if (tokens.IdToken is { } id) context.Properties.UpdateTokenValue("id_token", id);
+            context.Properties.UpdateTokenValue("expires_at", tokens.ExpiresAt.ToString("o", CultureInfo.InvariantCulture));
             context.ShouldRenew = true;
         }
         catch (Exception ex) when (IsOutage(ex, context.HttpContext))
@@ -126,7 +122,7 @@ internal static class Session
         {
             try
             {
-                using var answer = await PostAsync(http.RequestServices, configuration => configuration.RevocationEndpoint,
+                using var answer = await http.RequestServices.GetRequiredService<IdentityClient>().PostAsync(endpoints => endpoints.RevocationEndpoint,
                     new() { ["token"] = refresh, ["token_type_hint"] = "refresh_token" }, http.RequestAborted);
                 answer.EnsureSuccessStatusCode();
             }
@@ -143,14 +139,4 @@ internal static class Session
 
     private static bool IsOutage(Exception ex, HttpContext http) =>
         ex is HttpRequestException or InvalidOperationException || ex is OperationCanceledException && !http.RequestAborted.IsCancellationRequested;
-
-    private static async Task<HttpResponseMessage> PostAsync(IServiceProvider services, Func<OpenIdConnectConfiguration, string?> endpoint, Dictionary<string, string> form, CancellationToken cancellation)
-    {
-        var options = services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(OpenIdConnectDefaults.AuthenticationScheme);
-        var configuration = await options.ConfigurationManager!.GetConfigurationAsync(cancellation);
-        form["client_id"] = options.ClientId!;
-        form["client_secret"] = options.ClientSecret!;
-        return await options.Backchannel.PostAsync(endpoint(configuration) ?? throw new NotSupportedException("The identity host doesn't name this endpoint."),
-            new FormUrlEncodedContent(form), cancellation);
-    }
 }

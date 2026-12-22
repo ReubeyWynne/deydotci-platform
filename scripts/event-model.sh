@@ -19,6 +19,8 @@ if [[ -z "${ConnectionStrings__Platform:-}" ]]; then
   address=$(docker port "$db" 5432/tcp)
   export ConnectionStrings__Platform="Host=localhost;Port=${address##*:};Database=deydotci;Username=postgres;Password=deydotci"
 fi
+# The commands check no token, so this address only has to exist.
+export Identity__Issuer=${Identity__Issuer:-http://localhost:5110}
 dotnet build src/Deydotci.Platform/Deydotci.Platform.csproj -c Release -v quiet -nologo
 app=src/Deydotci.Platform/bin/Release/net11.0/Deydotci.Platform.dll
 dotnet "$app" event-model --format mermaid -o "$out/derived.mmd" > /dev/null

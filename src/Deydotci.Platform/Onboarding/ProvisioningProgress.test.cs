@@ -9,7 +9,7 @@ namespace Deydotci.Platform.Onboarding;
 public class ProvisioningProgressTests
 {
     private static readonly ProvisioningRequest Request =
-        ProvisioningRequest.Create(Guid.NewGuid(), "identity:test", IdentityId.New(), "Acme", "Ada", StorageChoice.Dedicated);
+        ProvisioningRequest.Create(Guid.NewGuid(), IdentityId.New(), "Acme", "Ada", StorageChoice.Dedicated);
 
     private static ProvisioningStepCompleted Done(ProvisioningStage stage) =>
         new(Request.Id, stage, Request.Organisation, Request.Founder);
@@ -143,5 +143,5 @@ public class ProvisioningProgressTests
     [InlineData("Acme", "")]
     public void RequestWithInvalidInputIsRejectedBeforeAnythingIsStored(string name, string founder) =>
         Assert.Throws<InvalidCommandException>(() =>
-            ProvisioningRequest.Create(Guid.NewGuid(), "identity:test", IdentityId.New(), name, founder, StorageChoice.Dedicated));
+            ProvisioningRequest.Create(Guid.NewGuid(), IdentityId.New(), name, founder, StorageChoice.Dedicated));
 }

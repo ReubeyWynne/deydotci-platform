@@ -25,9 +25,12 @@ jobs:
       - run: dotnet tool restore
       - name: Build
         run: dotnet build Deydotci.slnx -c Release
-      # The browser tests run this image. Building it first separates a failed build from a failed test.
-      - name: Build the container image
-        run: docker build -t deydotci-platform .
+      # The browser tests run these images. Building them first separates a failed build from a failed test.
+      - name: Build the container images
+        run: |
+          for host in identity platform web; do
+            docker build --target "$host" -t "deydotci-$host" .
+          done
       # Pure checks, Bobcat specifications, the PostgreSQL tests and the browser tests. They all use the runner's Docker.
       - name: Test with Inlay
         run: dotnet inlay test

@@ -54,7 +54,7 @@ public sealed class JoinHost(string connection, JoinProbe probe) : WebApplicatio
 
     public async Task<ProvisionOrganisation> Provision(string name)
     {
-        var request = ProvisioningRequest.Create(Guid.NewGuid(), "identity:test", IdentityId.New(), name, "Ada", StorageChoice.Shared);
+        var request = ProvisioningRequest.Create(Guid.NewGuid(), IdentityId.New(), name, "Ada", StorageChoice.Shared);
         await Send(new StartProvisioning(request));
         await ProgramTests.Provisioned(Services, request.Id);
         return request.Command();

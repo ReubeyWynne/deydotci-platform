@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Deydotci.Platform.Api;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -26,16 +25,15 @@ public sealed class RecoveryDatabase : IAsyncLifetime
 }
 
 /// <summary>A host against the shared database, with an optional probe that runs before each provisioning step.</summary>
-public sealed class RecoveryHost(string connection, ProvisioningProbe probe) : WebApplicationFactory<Program>
+public sealed class RecoveryHost(string connection, ProvisioningProbe probe) : PlatformHost
 {
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.UseEnvironment("Development")
-            .UseSetting("ConnectionStrings:Platform", connection)
-            .UseSetting("Auth:DevelopmentSignIn", "true")
-            .UseSetting("Wolverine:Solo", "true")
-            .UseSetting("Logging:LogLevel:Default", "Critical")
-            .ConfigureTestServices(services => services.AddSingleton(probe))
-            .WithPagesOnTestServer();
+    protected override string Connection => connection;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("Wolverine:Solo", "true").ConfigureTestServices(services => services.AddSingleton(probe));
+    }
 }
 
 /// <summary>Runs an action when disposed.</summary>
@@ -102,9 +100,10 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
         var stop = new StopAt(ProvisioningStage.IdentityLinked);
         await using (var first = new RecoveryHost(connection, stop))
         {
-            using var founder = Browser.For(first);
+            using var founder = first.NewBrowser();
+            await founder.SignUp("Rae");
             using var accepted = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-                new Dictionary<string, string> { ["name"] = name, ["founder"] = "Rae", ["storage"] = storage.ToString().ToLowerInvariant() });
+                new Dictionary<string, string> { ["name"] = name, ["storage"] = storage.ToString().ToLowerInvariant() });
             Assert.Equal(HttpStatusCode.Found, accepted.StatusCode);
             progress = accepted.Headers.Location!.OriginalString;
             await stop.Reached.WaitAsync(TimeSpan.FromSeconds(30), cancel);
@@ -155,10 +154,11 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
         var cancel = TestContext.Current.CancellationToken;
         var probe = new FailAt(stage);
         await using var host = new RecoveryHost(database.Postgres.GetConnectionString(), probe);
-        using var founder = Browser.For(host);
+        using var founder = host.NewBrowser();
+        await founder.SignUp("Sol");
         var name = $"Fault {stage} Ltd";
         using var accepted = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = name, ["founder"] = "Sol", ["storage"] = storage.ToString().ToLowerInvariant() });
+            new Dictionary<string, string> { ["name"] = name, ["storage"] = storage.ToString().ToLowerInvariant() });
         var progress = accepted.Headers.Location!.OriginalString;
         var id = Guid.ParseExact(progress["/provisioning/".Length..], "N");
         var control = host.Services.GetRequiredService<Tenancy.IControlPlaneStore>();
@@ -220,9 +220,10 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
         // The outage closes pooled connections that other tests in this class would reuse, so they are cleared after it.
         using var clearPools = new Cleanup(Npgsql.NpgsqlConnection.ClearAllPools);
         await using var host = new RecoveryHost(connection, probe);
-        using var founder = Browser.For(host);
+        using var founder = host.NewBrowser();
+        await founder.SignUp("Oti");
         using var accepted = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Outage Ltd", ["founder"] = "Oti", ["storage"] = "dedicated" });
+            new Dictionary<string, string> { ["name"] = "Outage Ltd", ["storage"] = "dedicated" });
         var progress = accepted.Headers.Location!.OriginalString;
         var id = Guid.ParseExact(progress["/provisioning/".Length..], "N");
 
@@ -263,7 +264,7 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
             }
         });
         await using var host = new RecoveryHost(database.Postgres.GetConnectionString(), probe);
-        var request = ProvisioningRequest.Create(Guid.NewGuid(), "identity:test", Shared.IdentityId.New(), "Race Saga Ltd", "Ras",
+        var request = ProvisioningRequest.Create(Guid.NewGuid(), Shared.IdentityId.New(), "Race Saga Ltd", "Ras",
             Tenancy.StorageChoice.Shared);
         using var scope = host.Services.CreateScope();
         var bus = scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>();
@@ -295,9 +296,10 @@ public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixtur
     public async Task ResumeOfAMovingOrFinishedSagaDuplicatesNothing()
     {
         await using var host = new RecoveryHost(database.Postgres.GetConnectionString(), new ProvisioningProbe());
-        using var founder = Browser.For(host);
+        using var founder = host.NewBrowser();
+        await founder.SignUp("Rue");
         using var accepted = await founder.Submit(await founder.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Resume Ltd", ["founder"] = "Rue", ["storage"] = "dedicated" });
+            new Dictionary<string, string> { ["name"] = "Resume Ltd", ["storage"] = "dedicated" });
         var progress = accepted.Headers.Location!.OriginalString;
         var id = Guid.ParseExact(progress["/provisioning/".Length..], "N");
 

@@ -24,7 +24,7 @@ public sealed partial record StartSignIn(string Provider, string? ReturnTo = nul
     }
 
     /// <summary>Returns the path when it stays on this site, and the home page otherwise.</summary>
-    internal static string LocalPath(string? path) => path is ['/', ..] and not ['/', '/' or '\\', ..] && !path.Any(char.IsControl) ? path : "/";
+    public static string LocalPath(string? path) => path is ['/', ..] and not ['/', '/' or '\\', ..] && !path.Any(char.IsControl) ? path : "/";
 }
 
 /// <summary>Offers every way to sign in, on the identity host's own page.</summary>
