@@ -85,8 +85,11 @@ public record WorkerPage(WorkerRow[] Rows, int Page, int PageSize, long Total)
 /// <summary>One stay in a unit, as a reader of that unit sees it.</summary>
 public record AssignmentEntry(string UnitName, DayPeriod Days);
 
-/// <summary>One employment with only the assignments that the reader can see.</summary>
-public record EmploymentEntry(EmploymentId Employment, string EmployerName, DayPeriod Days, EmploymentStatus Status, AssignmentEntry[] Assignments, bool CanChange);
+/// <summary>
+/// One employment with only the assignments that the reader can see. Contracts and the employee number belong to the whole
+/// employment, so everyone who sees it sees them.
+/// </summary>
+public record EmploymentEntry(EmploymentId Employment, EmployerId Employer, string EmployerName, string? EmployeeNumber, DatedContract[] Contracts, DayPeriod Days, EmploymentStatus Status, AssignmentEntry[] Assignments, bool CanChange);
 
 /// <summary>
 /// One worker as a member sees them. <see cref="Held"/> names the confidential details that exist, never their values.

@@ -19,6 +19,7 @@ namespace Deydotci.Platform.Workforce;
 [Verifies(typeof(RegisterWorkerHandler), nameof(RegisterWorkerHandler.Handle)), Verifies(typeof(StartEmploymentHandler), nameof(StartEmploymentHandler.Handle))]
 [Verifies(typeof(MoveWorkerHandler), nameof(MoveWorkerHandler.Handle)), Verifies(typeof(EndEmploymentHandler), nameof(EndEmploymentHandler.Handle))]
 [Verifies(typeof(AddEmployerHandler), nameof(AddEmployerHandler.Handle))]
+[Verifies(typeof(AgreeContractHandler), nameof(AgreeContractHandler.Handle)), Verifies(typeof(SetEmployeeNumberHandler), nameof(SetEmployeeNumberHandler.Handle))]
 public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 {
     private static readonly DateOnly First = new(2026, 1, 5);
@@ -67,12 +68,24 @@ public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<Platfor
         const string ofAcme = "employment with Acme from 5 Jan 2026";
         Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Move within the " + ofAcme, new() { ["unit"] = south, ["first-day"] = Iso(Today.AddDays(9)) }));
         page = await founder.Page(nell);
-        Assert.Equal(3, page.QuerySelectorAll(".employment tbody tr").Length);
+        Assert.Equal(3, page.QuerySelectorAll(".employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
+
+        // Her terms change from today, and Acme gives her a number.
+        Dictionary<string, string> Terms(string type, string hours, DateOnly first, string last = "") =>
+            new() { ["type"] = type, ["hours"] = hours, ["first-day"] = Iso(first), ["last-day"] = last };
+        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Add a contract to the " + ofAcme, Terms("FixedTerm", "37.5", First, Iso(Today.AddDays(90)))));
+        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Add a contract to the " + ofAcme, Terms("Casual", "0", Today)));
+        Assert.Equal(HttpStatusCode.BadRequest, await Submit(nell, "Add a contract to the " + ofAcme, Terms("FixedTerm", "20", Today.AddDays(1))));
+        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Set the number for the " + ofAcme, new() { ["number"] = "a-12" }));
+        page = await founder.Page(nell);
+        Assert.Equal(["Fixed term|37.5|ended", "Casual|0|current"], page.QuerySelectorAll(".contracts tbody tr")
+            .Select(terms => string.Join("|", new[] { 0, 1, 3 }.Select(i => terms.Children[i].TextContent.Trim()))));
+        Assert.Contains("Employee number: A-12", page.Body!.TextContent);
 
         // Her job at Acme ended yesterday, which also drops the move. Acme Care still employs her.
         Assert.Equal(HttpStatusCode.Found, await Submit(nell, "End the " + ofAcme, new() { ["last-day"] = Iso(Today.AddDays(-1)) }));
         page = await founder.Page(nell);
-        Assert.Equal(2, page.QuerySelectorAll(".employment tbody tr").Length);
+        Assert.Equal(2, page.QuerySelectorAll(".employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
         Assert.Contains(page.QuerySelectorAll("form"), f => f.GetAttribute("aria-label") == "Move within the employment with Acme Care from 5 Jan 2026");
         Assert.DoesNotContain(page.QuerySelectorAll("form"), f => f.GetAttribute("aria-label") == "Move within the " + ofAcme);
         using var export = await founder.Get(org + "/workers.csv");
@@ -151,6 +164,27 @@ public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<Platfor
         }
         Assert.Single(await Task.WhenAll(Enumerable.Range(1, 6).Select(day => Commits(First.AddDays(day)))), committed => committed);
 
+        // One employer gives a number once, also when two workers get it at the same time. Another employer can use it too.
+        async Task<Exception?> Number(WorkerId worker, EmployerId of, string number)
+        {
+            using var own = app.Services.CreateScope();
+            return await Record.ExceptionAsync(() => own.ServiceProvider.GetRequiredService<IMessageBus>().InvokeForTenantAsync(tenant,
+                new SetEmployeeNumber(org, admin, worker, of, number), Cancel));
+        }
+        Assert.Null(await Number(ann, employer, "7"));
+        Assert.IsType<InvalidCommandException>(await Number(bo, employer, "7"));
+        Assert.Null(await Number(bo, other, "7"));
+        Assert.Null(await Number(ann, employer, "8"));
+        Assert.Null(await Number(bo, employer, "7"));
+        for (var round = 0; round < 5; round++)
+        {
+            var race = await Task.WhenAll(Number(ann, employer, $"R{round}"), Number(cat, employer, $"R{round}"));
+            var lost = Assert.Single(race, refused => refused is not null)!;
+            Assert.True(Collision.Is(lost) || lost is InvalidCommandException, lost.ToString());
+        }
+
+        await Send(new AgreeContract(org, admin, ann, (await Read(ann)).Employments[0].Id, ContractId.New(), ContractKind.FixedTerm, 37.5m, First, Today));
+
         // For every worker, a replay gives the stored history, and the history gives the stored places.
         foreach (var worker in new[] { ann, bo, cat, dee })
         {
@@ -159,6 +193,12 @@ public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<Platfor
             var record = (await session.LoadAsync<WorkerRecord>(worker.Value, Cancel))!;
             Assert.Equivalent(replayed, await session.LoadAsync<EmploymentHistory>(worker, Cancel), strict: true);
             Assert.Equal(record.PlacedBy(replayed).Places, record.Places);
+        }
+
+        async Task<EmploymentHistory> Read(WorkerId worker)
+        {
+            await using var session = store.QuerySession(tenant);
+            return (await session.LoadAsync<EmploymentHistory>(worker, Cancel))!;
         }
     }
 }

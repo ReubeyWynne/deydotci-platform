@@ -41,6 +41,16 @@ public static class WorkforceEndpoints
         bus.InvokeForTenantAsync(member.Tenant, new Workforce.EndEmployment(member.Organisation, member.Id, new(ParseId.Address(worker)),
             new(ParseId.Address(employment)), body.LastDay), cancellation);
 
+    [WolverinePost("/api/orgs/{org}/workers/{worker}/employments/{employment}/contracts", OperationId = "AgreeContract"), RequirePermission(Permissions.WorkforceWrite)]
+    public static Task Agree(string worker, string employment, Contracts.AgreeContract body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new Workforce.AgreeContract(member.Organisation, member.Id, new(ParseId.Address(worker)),
+            new(ParseId.Address(employment)), ParseId.Of<ContractId>(body.Contract), body.Type.Same<ContractKind>(), body.WeeklyHours, body.FirstDay, body.LastDay), cancellation);
+
+    [WolverinePut("/api/orgs/{org}/workers/{worker}/employers/{employer}/number", OperationId = "SetEmployeeNumber"), RequirePermission(Permissions.WorkforceWrite)]
+    public static Task SetNumber(string worker, string employer, Contracts.SetEmployeeNumber body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
+        bus.InvokeForTenantAsync(member.Tenant, new Workforce.SetEmployeeNumber(member.Organisation, member.Id, new(ParseId.Address(worker)),
+            new(ParseId.Address(employer)), body.Number), cancellation);
+
     [WolverineGet("/api/orgs/{org}/workers.csv", OperationId = "ExportWorkers"), RequirePermission(Permissions.WorkforceRead), ProducesResponseType<string>(StatusCodes.Status200OK, "text/csv")]
     public static async Task<IResult> Export(SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         Results.Text(await bus.InvokeForTenantAsync<string>(member.Tenant, new ExportWorkers(member.Organisation, member.Id), cancellation), "text/csv; charset=utf-8");
@@ -53,7 +63,7 @@ public static class WorkforceEndpoints
             new(ParseId.Address(worker)), member.Caller.SignIns), cancellation) ?? throw Refusals.NotFound();
         var stepUp = detail.StepUp?.ToStepUp(providers, member.Caller.LinkedProviders);
         var now = clock.GetUtcNow();
-        return new(member.ToContext(now), ToView(detail.Row), detail.Explanation, [.. detail.Employments.Select(ToView)],
+        return new(member.ToContext(now), ToView(detail.Row), detail.Explanation, [.. detail.Employments.Select(employment => ToView(employment, now.ToDay()))],
             detail.CanWrite ? member.UnitsWith(PermissionKey.WorkforceWrite, now) : [], detail.CanWrite ? member.Chart.ToEmployers() : [],
             [.. detail.Held.Select(kind => kind.Same<DetailKind>())], detail.CanWrite, detail.CanDisclose, stepUp);
     }
@@ -96,7 +106,9 @@ public static class WorkforceEndpoints
 
     private static WorkerView ToView(WorkerRow row) => new(row.Worker.ToString(), row.Name, row.Units, row.Employers, row.Status.Same<WorkStatus>());
 
-    private static EmploymentView ToView(EmploymentEntry entry) => new(entry.Employment.ToString(), entry.EmployerName, entry.Days.FirstDay, entry.Days.LastDay,
+    private static EmploymentView ToView(EmploymentEntry entry, DateOnly today) => new(entry.Employment.ToString(), entry.Employer.ToString(), entry.EmployerName, entry.EmployeeNumber,
+        entry.Days.FirstDay, entry.Days.LastDay,
         entry.Status.Same<WorkStatus>(), [.. entry.Assignments.Select(dated => new AssignmentView(dated.UnitName, dated.Days.FirstDay, dated.Days.LastDay))],
-        entry.CanChange);
+        [.. entry.Contracts.Select(dated => new ContractView(dated.Contract.Kind.Same<ContractType>(), dated.Contract.WeeklyHours, dated.Days.FirstDay, dated.Days.LastDay,
+            dated.Days.StatusOn(today).Same<WorkStatus>()))], entry.CanChange);
 }

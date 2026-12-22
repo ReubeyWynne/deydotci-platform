@@ -14,5 +14,11 @@ public record EmploymentStarted(EmploymentId Employment, EmployerId Employer, Da
 /// <summary>The worker works in the unit from the day, until their next assignment or the end of the employment.</summary>
 public record WorkerAssigned(EmploymentId Employment, AssignmentId Assignment, OrganisationUnitId Unit, DateOnly FirstDay, MembershipId By, DateTimeOffset At);
 
+/// <summary>
+/// The terms apply from the day, until the last day of a fixed term, the next contract or the end of the employment,
+/// whichever comes first.
+/// </summary>
+public record ContractAgreed(EmploymentId Employment, ContractId Contract, ContractKind Kind, decimal WeeklyHours, DateOnly FirstDay, DateOnly? LastDay, MembershipId By, DateTimeOffset At);
+
 /// <summary>The employment ends after the day. A later fact for the same employment corrects the day.</summary>
 public record EmploymentEnded(EmploymentId Employment, DateOnly LastDay, MembershipId By, DateTimeOffset At);

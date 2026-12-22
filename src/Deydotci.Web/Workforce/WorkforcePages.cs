@@ -87,9 +87,29 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
                 Expanded(Text(Days(employment.FirstDay, employment.LastDay))),
                 Shell.Dot(employment.Status),
             ]),
+            Text(employment.EmployeeNumber is { } number ? $"Employee number: {number}" : "No employee number", employment.EmployeeNumber is null ? TextStyle.Muted : null).Class("employee-number"),
             DataList(employment.Assignments, [
                 new("Unit", assignment => Text(assignment.UnitName)) { Width = ColumnWidth.Flex() },
                 new("Days", assignment => Text(Days(assignment.FirstDay, assignment.LastDay))) { Width = ColumnWidth.Flex() },
+            ]),
+            employment.Contracts.Count == 0 ? Text("No contract recorded", TextStyle.Muted) : DataList(employment.Contracts, [
+                new("Contract", contract => Text(Labels.Of(contract.Type))) { Width = ColumnWidth.Flex() },
+                new("Weekly hours", contract => Tabular(contract.WeeklyHours.ToString("0.##", CultureInfo.InvariantCulture))),
+                new("Days", contract => Text(Days(contract.FirstDay, contract.LastDay))) { Width = ColumnWidth.Flex() },
+                new("Status", contract => Shell.Dot(contract.Status)),
+            ]).Class("contracts"),
+            !employment.CanChange ? null : Forms.Post(new SetWorkerNumber(Org, View.Worker.Id, employment.EmployerId), $"Set the number for the {Name(employment)}", [
+                Forms.Input("number" + employment.Id, "Employee number", "number", employment.EmployeeNumber),
+                Forms.Submit("Save number"),
+            ]),
+            !employment.CanChange || employment.Status == WorkStatus.Ended ? null : Forms.Post(new AgreeWorkerContract(Org, View.Worker.Id, employment.Id), $"Add a contract to the {Name(employment)}", [
+                Forms.Choice("contract" + employment.Id, "Contract", "type", Enum.GetValues<ContractType>()),
+                Forms.Input("contract" + employment.Id, "Weekly hours", "hours", hint: "A casual contract can guarantee 0 hours."),
+                Forms.Input("contract" + employment.Id, "First day of these terms", "first-day",
+                    employment.Contracts.Count == 0 ? employment.FirstDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null, type: InputType.Date),
+                Forms.Input("contract" + employment.Id, "Last day, for a fixed term only", "last-day", required: false, type: InputType.Date),
+                Forms.Hidden("contract" + employment.Id, "contract", Forms.NewId()),
+                Forms.Submit("Add contract"),
             ]),
             !employment.CanChange || employment.Status == WorkStatus.Ended || View.WritableUnits.Count < 2 ? null : Forms.Post(new MoveWorkerToUnit(Org, View.Worker.Id, employment.Id), $"Move within the {Name(employment)}", [
                 Forms.Units("move" + employment.Id, "New unit", "unit", View.WritableUnits),
@@ -98,8 +118,8 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
                 Forms.Submit("Move worker"),
             ]),
             !employment.CanChange ? null : Forms.Post(new EndWorkerEmployment(Org, View.Worker.Id, employment.Id), $"End the {Name(employment)}", [
-                Forms.Input("end" + employment.Id, "Last day", "last-day", employment.LastDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), type: InputType.Date,
-                    hint: "Moves that are planned for after this day are dropped."),
+                Forms.Input("end" + employment.Id, "Last day of the employment", "last-day", employment.LastDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), type: InputType.Date,
+                    hint: "Moves and contracts that are planned for after this day are dropped."),
                 Forms.Submit(employment.LastDay is null ? "End employment" : "Correct the last day"),
             ]),
         ]).Class("employment");

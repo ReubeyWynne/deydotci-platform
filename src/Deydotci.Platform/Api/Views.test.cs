@@ -15,6 +15,7 @@ public class ViewTests
     [InlineData(typeof(Contracts.DisclosureReason), typeof(DisclosurePurpose))]
     [InlineData(typeof(Contracts.DisclosureResult), typeof(DisclosureOutcome))]
     [InlineData(typeof(Contracts.WorkStatus), typeof(EmploymentStatus))]
+    [InlineData(typeof(Contracts.ContractType), typeof(ContractKind))]
     [InlineData(typeof(Contracts.StorageKind), typeof(StorageChoice))]
     public void ContractsNameTheSameChoicesAsTheDomain(Type contract, Type domain) =>
         Assert.Equal(Enum.GetNames(domain), Enum.GetNames(contract));

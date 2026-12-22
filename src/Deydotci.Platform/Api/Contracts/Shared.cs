@@ -41,6 +41,7 @@ public sealed class NamesOnly<T>() : JsonStringEnumConverter<T>(namingPolicy: nu
 [JsonSerializable(typeof(GrantRole))]
 [JsonSerializable(typeof(WorkersView)), JsonSerializable(typeof(RegisterWorker)), JsonSerializable(typeof(WorkerDetailView))]
 [JsonSerializable(typeof(StartEmployment)), JsonSerializable(typeof(MoveWorker)), JsonSerializable(typeof(EndEmployment))]
+[JsonSerializable(typeof(AgreeContract)), JsonSerializable(typeof(SetEmployeeNumber))]
 [JsonSerializable(typeof(RecordDetail)), JsonSerializable(typeof(DiscloseDetail)), JsonSerializable(typeof(DisclosedDetail)), JsonSerializable(typeof(DisclosuresView))]
 [JsonSerializable(typeof(Refusal))]
 public sealed partial class ContractsJson : JsonSerializerContext;

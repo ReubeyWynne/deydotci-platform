@@ -29,6 +29,10 @@ internal static class Labels
         WorkStatus.Current => "current",
         WorkStatus.Ended => "ended",
 
+        ContractType.Permanent => "Permanent",
+        ContractType.FixedTerm => "Fixed term",
+        ContractType.Casual => "Casual",
+
         StorageKind.Shared => "shared database",
         StorageKind.Dedicated => "dedicated database",
         _ => value.ToString(),
