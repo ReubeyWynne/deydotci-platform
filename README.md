@@ -89,14 +89,13 @@ dotnet inlay test --project Deydotci.Platform   # everything else
 
 The pages call the API over HTTP, even though one host serves both for now. The host finds its own address. Set `Api__Address` when that address doesn't work from inside the host. If you restrict `AllowedHosts`, keep `localhost` in the list, because the pages' requests arrive under that name.
 
-A development host describes the API at `/api/openapi.json`. The endpoints and the types in `Api/Contracts` are the only source. When you change one, write the document and the client again, and commit both:
+A development host describes the API at `/api/openapi.json`. The endpoints and the types in `Api/Contracts` are the only source. When you change one, write the new document and commit it:
 
 ```sh
-scripts/api-client.sh          # writes docs/api/openapi.json and src/Deydotci.Web/Client/PlatformApi.g.cs
-scripts/api-client.sh --check  # fails when the client differs from the document
+UPDATE_API_DOCUMENT=1 dotnet inlay test --check ApiDocumentTests.TheCommittedDocumentDescribesTheApi
 ```
 
-[Refitter](https://github.com/christianhelle/refitter) generates the client, and `platform.refitter` beside it holds the settings. A page that uses something that the API no longer offers then fails to compile. The host still compiles against the old client until then, so make the change in the API first.
+The next build generates the client of the pages from that document, with the source generator of [Refitter](https://github.com/christianhelle/refitter). `src/Deydotci.Web/Client/platform.refitter` holds its settings. A page that uses something that the API no longer offers then fails to compile. The host references the pages, so write the document before you change them.
 
 ## Event Model
 
