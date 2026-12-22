@@ -1,0 +1,47 @@
+using System.Threading.Channels;
+
+namespace Deydotci.Platform.Signals;
+
+/// <summary>Changes that somebody still has to pass on. <paramref name="Everything"/> means that some may be unknown.</summary>
+public readonly record struct ChangeSet(bool Everything, IReadOnlyCollection<Change> Changes);
+
+/// <summary>
+/// Collects changes until one reader takes them. It is a set and not a queue, so a slow reader costs no more memory than
+/// one entry for each area of each organisation.
+/// </summary>
+public sealed class PendingChanges
+{
+    private readonly Lock gate = new();
+    private readonly Channel<bool> ready = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
+    private HashSet<Change> changes = [];
+    private bool everything;
+
+    public void Add(ChangeSet more)
+    {
+        if (!more.Everything && more.Changes.Count == 0) return;
+        lock (gate)
+        {
+            everything |= more.Everything;
+            changes.UnionWith(more.Changes);
+        }
+        ready.Writer.TryWrite(true);
+    }
+
+    /// <summary>Waits until something has changed.</summary>
+    public async Task<ChangeSet> TakeAsync(CancellationToken cancellation)
+    {
+        await ready.Reader.ReadAsync(cancellation);
+        return Take();
+    }
+
+    /// <summary>Whatever has changed since the last call, which can be nothing.</summary>
+    public ChangeSet Take()
+    {
+        lock (gate)
+        {
+            var taken = new ChangeSet(everything, changes);
+            (everything, changes) = (false, []);
+            return taken;
+        }
+    }
+}

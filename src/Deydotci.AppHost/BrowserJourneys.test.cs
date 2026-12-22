@@ -36,7 +36,11 @@ public sealed class PlatformFixture : IAsyncLifetime
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
+    /// <summary>The first copy of the pages. Providers and the identity host send people back here.</summary>
     public Uri Site => app!.GetEndpoint("web", "http");
+
+    /// <summary>The proxy in front of both copies of the pages. Browsers send it the same cookies, because they ignore the port.</summary>
+    public Uri Proxy => app!.GetEndpoint("web-proxy", "http");
 
     private string Provider => app!.GetEndpoint("keycloak", "http").ToString().TrimEnd('/');
 
@@ -44,16 +48,16 @@ public sealed class PlatformFixture : IAsyncLifetime
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         limit.CancelAfter(Startup);
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Deydotci_AppHost>(limit.Token);
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Deydotci_AppHost>(["--Platform:Copies=2"], limit.Token);
         // A failed test saves the logs to files, so the test output stays readable.
         builder.Services.AddLogging(logging => logging.ClearProviders());
         foreach (var resource in builder.Resources)
             foreach (var volume in resource.Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Type == ContainerMountType.Volume).ToArray())
             {
                 resource.Annotations.Remove(volume);
-                // The pages must keep their keys when a test restarts them, so they get a folder of this run instead.
-                if (resource.Name != "web") continue;
-                webKeys = Directory.CreateTempSubdirectory("deydotci-web-keys-");
+                // The copies of the pages share their keys and must keep them when a test restarts one, so they get a folder of this run instead.
+                if (!resource.Name.StartsWith("web")) continue;
+                webKeys ??= Directory.CreateTempSubdirectory("deydotci-web-keys-");
                 // The user of the container isn't the user of this process.
                 if (!OperatingSystem.IsWindows()) webKeys.UnixFileMode = (UnixFileMode)0b111_111_111;
                 resource.Annotations.Add(new ContainerMountAnnotation(webKeys.FullName, volume.Target, ContainerMountType.BindMount, isReadOnly: false));
@@ -62,7 +66,7 @@ public sealed class PlatformFixture : IAsyncLifetime
         try
         {
             await app.StartAsync(limit.Token);
-            await app.ResourceNotifications.WaitForResourceHealthyAsync("web", limit.Token);
+            await app.ResourceNotifications.WaitForResourceHealthyAsync("web-proxy", limit.Token);
         }
         catch
         {
@@ -90,6 +94,32 @@ public sealed class PlatformFixture : IAsyncLifetime
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
         return page;
+    }
+
+    /// <summary>Ends a host at once, as a crash does. It can't close its connections or finish a request.</summary>
+    public async Task KillAsync(string host)
+    {
+        Assert.True(app!.ResourceNotifications.TryGetCurrentState(host, out var state));
+        object? Property(string name) => state.Snapshot.Properties.FirstOrDefault(property => property.Name == name)?.Value;
+        if (Property("container.id") is string container)
+        {
+            using var docker = System.Diagnostics.Process.Start("docker", ["kill", container]);
+            await docker.WaitForExitAsync(Cancel);
+            Assert.Equal(0, docker.ExitCode);
+        }
+        else
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(Convert.ToInt32(Property("executable.pid"), System.Globalization.CultureInfo.InvariantCulture));
+            process.Kill();
+        }
+        await app.ResourceNotifications.WaitForResourceAsync(host, KnownResourceStates.TerminalStates, Cancel);
+    }
+
+    public async Task StartAsync(string host)
+    {
+        var result = await app!.ResourceCommands.ExecuteCommandAsync(host, KnownResourceCommands.StartCommand, Cancel);
+        Assert.True(result.Success, $"{host} didn't start: {result.Message}");
+        await app.ResourceNotifications.WaitForResourceHealthyAsync(host, Cancel);
     }
 
     /// <summary>Restarts a host. A container is replaced by a new one, so it keeps only what it stored outside itself.</summary>
@@ -162,9 +192,7 @@ public sealed class PlatformFixture : IAsyncLifetime
     public async Task SaveEvidenceAsync(string test)
     {
         var folder = Directory.CreateDirectory(Path.Combine(Projects.Deydotci_AppHost.ProjectPath, "..", "..", "TestResults", "browser", test)).FullName;
-        foreach (var (index, page) in (browser?.Contexts ?? []).SelectMany(context => context.Pages).Index())
-            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"page-{index}.png"), FullPage = true });
-        foreach (var resource in new[] { "web", "identity", "platform", "postgres", "keycloak", "openbao" })
+        foreach (var resource in new[] { "web", "web-2", "web-proxy", "identity", "platform", "platform-2", "api-proxy", "postgres", "keycloak", "openbao" })
         {
             // Aspire keeps the log under the name of the running instance, such as platform-abcdefgh.
             if (!app!.ResourceNotifications.TryGetCurrentState(resource, out var state)) continue;
@@ -173,6 +201,9 @@ public sealed class PlatformFixture : IAsyncLifetime
                 lines.AddRange(batch.Select(line => line.Content));
             await File.WriteAllLinesAsync(Path.Combine(folder, resource + ".log"), lines);
         }
+        // The logs come first, because a page that never finishes loading can't be saved.
+        foreach (var (index, page) in (browser?.Contexts ?? []).SelectMany(context => context.Pages).Index())
+            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"page-{index}.png"), FullPage = true });
     }
 
     public async ValueTask ClosePeopleAsync()
@@ -248,7 +279,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         return account;
     }
 
-    private static async Task<string> Provision(IPage page, string name)
+    internal static async Task<string> Provision(IPage page, string name)
     {
         await Submit(page, "Provision a root organisation", "Provision", ("Organisation name", name));
         await Expect(page.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync(new() { Timeout = 30_000 });

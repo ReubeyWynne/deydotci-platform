@@ -59,6 +59,7 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 - **Every confidential value is encrypted before it reaches PostgreSQL.** Each value has its own AES-256 key, and OpenBao holds one master key for each organisation. A value opens only for its own organisation, worker and kind of detail. The platform decrypts after the access decision allows it. [ADR 011](adr/011-encryption.md) explains the choice.
 - **An OpenBao outage stops confidential details and nothing else.** Recording or revealing one answers HTTP 503, and the platform recovers without a restart. [The runbook](operations/openbao.md) covers restarts, backups and recovery.
 - **A restart signs nobody out.** The pages and the identity host each store the keys of their cookies, encrypted with a key file of their own. The identity host uses its database, and the pages use a folder. [ADR 012](adr/012-session-keys.md) explains the choice, and [the runbook](operations/session-keys.md) covers backups and replacing a file.
+- **An open members page stays current.** The API signals which area of which organisation changed. Each live page then reads again with its viewer's own permissions, and patches only the list. This works with several copies of each host. [ADR 013](adr/013-live-pages.md) explains the choice and what a proxy must do.
 - **Aspire runs local development and the browser tests.** One AppHost describes PostgreSQL, Keycloak, OpenBao and the three hosts, so both use the same setup. It replaces Docker Compose completely. The Event Model script starts one PostgreSQL container with plain Docker, because it needs nothing else. The integration checks in `Deydotci.Platform` keep Testcontainers, because they run the hosts inside the test process to reach its services, cookies and logs.
 - **Browser tests cover only what needs a browser.** They follow redirects, cookies, forms and links between the platform and a real provider. Each rule keeps its faster check in `Deydotci.Platform`. To test an old sign-in, the browser tests make Keycloak state an earlier `auth_time`, so the platform has no setting that weakens step-up.
 - **The board of the `DelegateAccess` chapter is imported, and its code is handwritten.** `critterstack import-event-model` writes the declaration of the slices from the board on every run of `scripts/event-model.sh`, so a changed example always shows as a diff. The generated specifications and skeletons don't fit typed IDs and tenant databases, so people write both. [The round trip page](event-model/round-trip.md) has the evidence.
@@ -66,6 +67,7 @@ Milestone 0 is a walking skeleton of the first product milestone. A founding adm
 
 ## Deferred
 
+- Live updates for the workers list and the progress pages, and a load test with many viewers.
 - The rest of the workforce register: pay, positions, locations and reporting lines. Attendance comes after it.
 - Changing a worker's name, renaming or removing an employer, and withdrawing an employment that never began.
 - Correcting or withdrawing a contract. A later contract replaces it from its first day.

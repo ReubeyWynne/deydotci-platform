@@ -1,5 +1,6 @@
 using Deydotci.Web.Client;
 using Deydotci.Web.Joining;
+using Deydotci.Web.Live;
 using Deydotci.Web.Ui;
 
 namespace Deydotci.Web.Members;
@@ -8,7 +9,17 @@ namespace Deydotci.Web.Members;
 public sealed partial record ListMembers(string Org, int? Page = null)
 {
     public static async Task<IResult> Handle(ListMembers route, IPlatformApi api, CancellationToken cancellation) =>
-        new MembersPage(await api.ListMembers(route.Org, route.Page, cancellation));
+        new MembersPage(await api.ListMembers(route.Org, route.Page, cancellation), route.Page);
+}
+
+/// <summary>Keeps the list of an open members page current. The page states what it shows, and which release drew it.</summary>
+[Route("GET /orgs/{Org}/members/live")]
+public sealed partial record WatchMembers(string Org, string Release = "", string Version = "", string Choices = "", int? Page = null)
+{
+    [LiveStream]
+    internal static IResult Handle(WatchMembers route, HttpContext http, IPlatformApi api, LiveStream live) =>
+        live.Follow(http, new(route.Org, [Areas.Access, Areas.Organisation], route.Release, route.Version, new ListMembers(route.Org, route.Page)),
+            async cancellation => new MembersPage(await api.ListMembers(route.Org, route.Page, cancellation), route.Page).Live(route.Choices));
 }
 
 [Route("POST /orgs/{Org}/members/revoke")]

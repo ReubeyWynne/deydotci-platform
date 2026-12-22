@@ -41,14 +41,22 @@ public abstract class PlatformHost : WebApplicationFactory<Program>
                 .UseSetting("Auth:DevelopmentSignIn", "true")
                 .UseSetting("ConnectionStrings:Identity", new NpgsqlConnectionStringBuilder(Connection) { Database = "identity" }.ConnectionString));
         }));
-        web = new(() => new FrontHost<Deydotci.Web.Client.AccessTokens>(builder =>
+        // The pages connect to the two other hosts as soon as they start, so those start first.
+        web = new(() =>
         {
-            ConfigureEveryHost(builder);
-            builder.UseSetting("Api:Address", ApiAddress.ToString()).UseSetting("Identity:Issuer", IdentityAddress.ToString())
-                .ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme,
-                    options => options.BackchannelHttpHandler = new TestNetwork(this)));
-        }));
+            _ = (Server, identity.Value.Server);
+            return NewPages(ApiAddress);
+        });
     }
+
+    /// <summary>A copy of the pages that sends its requests to the API at this address.</summary>
+    protected WebApplicationFactory<Deydotci.Web.Client.AccessTokens> NewPages(Uri api) => new FrontHost<Deydotci.Web.Client.AccessTokens>(builder =>
+    {
+        ConfigureEveryHost(builder);
+        builder.UseSetting("Api:Address", api.ToString()).UseSetting("Identity:Issuer", IdentityAddress.ToString())
+            .ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme,
+                options => options.BackchannelHttpHandler = new TestNetwork(this)));
+    });
 
     protected abstract string Connection { get; }
 
@@ -73,7 +81,7 @@ public abstract class PlatformHost : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Platform", Connection).UseSetting("Identity:Issuer", IdentityAddress.ToString());
     }
 
-    public HttpMessageHandler HandlerFor(Uri address) =>
+    public virtual HttpMessageHandler HandlerFor(Uri address) =>
         address.Host == WebAddress.Host ? web.Value.Server.CreateHandler()
         : address.Host == ApiAddress.Host ? Server.CreateHandler()
         : address.IsDefaultPort && address.Host == IdentityAddress.Host ? IdentityAnswers ? identity.Value.Server.CreateHandler() : throw new HttpRequestException("The identity host is down.")
@@ -116,8 +124,11 @@ public abstract class PlatformHost : WebApplicationFactory<Program>
     /// <summary>Hands each request to the host at its address.</summary>
     internal sealed class TestNetwork(PlatformHost hosts) : DelegatingHandler
     {
+        /// <summary>The copy of the pages that answers, when a test chooses one.</summary>
+        public Func<HttpMessageHandler>? Pages { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation) =>
-            await new HttpMessageInvoker(hosts.HandlerFor(request.RequestUri!)).SendAsync(request, cancellation);
+            await new HttpMessageInvoker(Pages is { } chosen && request.RequestUri!.Host == WebAddress.Host ? chosen() : hosts.HandlerFor(request.RequestUri!)).SendAsync(request, cancellation);
     }
 }
 
@@ -128,9 +139,17 @@ public abstract class PlatformHost : WebApplicationFactory<Program>
 public sealed class Browser(PlatformHost hosts) : IDisposable
 {
     private readonly CookieContainer cookies = new();
+    private readonly PlatformHost.TestNetwork network = new(hosts);
     private HttpClient? client;
 
-    private HttpClient Client => client ??= new(new CookieContainerHandler(cookies) { InnerHandler = new PlatformHost.TestNetwork(hosts) }) { BaseAddress = PlatformHost.WebAddress };
+    private HttpClient Client => client ??= new(new CookieContainerHandler(cookies) { InnerHandler = network }) { BaseAddress = PlatformHost.WebAddress };
+
+    /// <summary>Chooses the copy of the pages that answers this browser from now on.</summary>
+    public void Use(Func<HttpMessageHandler> pages) => network.Pages = pages;
+
+    /// <summary>Another tab of the same browser, with the same cookies and perhaps another copy of the pages.</summary>
+    public HttpClient NewTab(Func<HttpMessageHandler> pages) =>
+        new(new CookieContainerHandler(cookies) { InnerHandler = new PlatformHost.TestNetwork(hosts) { Pages = pages } }) { BaseAddress = PlatformHost.WebAddress };
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 

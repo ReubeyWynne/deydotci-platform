@@ -44,6 +44,15 @@ internal static class RefusalPages
         }
     }
 
+    /// <summary>
+    /// The refusal as a part of an open page, for a live page whose viewer lost access. The organisation's own page
+    /// explains its sign-in policy.
+    /// </summary>
+    public static Widget Section(Refusal refusal, IRoute page) => Shell.Section(TitleOf(refusal.Status), [
+        Text(refusal.Detail ?? "You can't see this any more."),
+        refusal.Kind == RefusalKind.SignInPolicy ? Shell.Go(page, "See what this organisation accepts") : Shell.Go(new ShowHome(), "Back to your organisations"),
+    ]);
+
     private static string TitleOf(int status) => status switch
     {
         StatusCodes.Status401Unauthorized => "Sign in first",

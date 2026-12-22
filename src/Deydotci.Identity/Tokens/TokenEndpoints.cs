@@ -57,7 +57,8 @@ public static class TokenEndpoints
             return request.HasPromptValue(PromptValues.None) ? Refuse(Errors.LoginRequired, "The person isn't signed in.")
                 : Results.LocalRedirect(new ChooseSignIn(back, fresh ? true : null).Url);
         var principal = await PrincipalAsync(new ClaimsIdentity(), account, Session.SignInsOf(http.User), accounts, cancellation);
-        principal.SetScopes(request.GetScopes());
+        // The scope for signals belongs to the client's own token.
+        principal.SetScopes(request.GetScopes().Remove(WebClient.SignalsScope));
         principal.SetResources(WebClient.ApiAudience);
         return Results.SignIn(principal, authenticationScheme: Scheme);
     }
@@ -68,10 +69,25 @@ public static class TokenEndpoints
     /// </summary>
     private static async Task<IResult> ExchangeAsync(HttpContext http, AccountStore accounts, CancellationToken cancellation)
     {
+        if (http.GetOpenIddictServerRequest() is { } request && request.IsClientCredentialsGrantType()) return SignInClient(request.ClientId!);
         var stored = (await http.AuthenticateAsync(Scheme)).Principal ?? throw new InvalidOperationException("OpenIddict accepted a request without a token.");
         return await accounts.FindAsync(Session.AccountOf(stored), cancellation) is { } account
             ? Results.SignIn(await PrincipalAsync((ClaimsIdentity)stored.Identity!, account, Session.SignInsOf(stored), accounts, cancellation), authenticationScheme: Scheme)
             : Refuse(Errors.InvalidGrant, "The account doesn't exist any more.");
+    }
+
+    /// <summary>
+    /// A token for the client itself. OpenIddict has checked its secret. The token names no account, so the API refuses it
+    /// wherever it needs a person.
+    /// </summary>
+    private static IResult SignInClient(string client)
+    {
+        var identity = new ClaimsIdentity("deydotci", Claims.Name, Claims.Role);
+        identity.SetClaim(Claims.Subject, client);
+        identity.SetScopes(WebClient.SignalsScope);
+        identity.SetResources(WebClient.ApiAudience);
+        identity.SetDestinations(_ => [Destinations.AccessToken]);
+        return Results.SignIn(new(identity), authenticationScheme: Scheme);
     }
 
     /// <summary>

@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Microsoft.Playwright;
+using Xunit;
+using static Deydotci.AppHost.BrowserJourneys;
+using static Microsoft.Playwright.Assertions;
+
+namespace Deydotci.AppHost;
+
+/// <summary>
+/// The live members page in a real browser, with two copies of the pages and two of the API behind proxies. The rules behind
+/// the stream have their own checks in Deydotci.Platform and Deydotci.Web.
+/// </summary>
+[Collection(BrowserTests.Name)]
+public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
+{
+    private const string Draft = "Half a na";
+
+    private static readonly string[] Roles = ["Workforce reader", "Workforce editor", "Confidential reader", "Administrator"];
+
+    /// <summary>The proxies check each copy once a second, so they leave out a stopped copy after this time.</summary>
+    private static readonly TimeSpan ProxyNotices = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// A browser opens a stream again within 1.5 seconds of its end. It can reach a crashed copy before the proxy notices.
+    /// Aspire then holds the connection without an answer, and the proxy gives up after 30 seconds.
+    /// </summary>
+    private static readonly LocatorAssertionsToHaveCountOptions Soon = new() { Timeout = 45_000 };
+
+    private int changes;
+
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (TestContext.Current.TestState?.Result == TestResult.Failed) await platform.SaveEvidenceAsync(TestContext.Current.TestMethod!.MethodName);
+        await platform.ClosePeopleAsync();
+    }
+
+    /// <summary>
+    /// Opens the members of a new organisation twice through the proxy: one tab that only watches, with a half-written
+    /// form, and one that makes the changes. The organisation has one other member, Ben.
+    /// </summary>
+    private async Task<(IPage Watching, IPage Changing)> OpenMembers(string organisation)
+    {
+        var changing = await platform.NewPersonAsync();
+        await Register(platform, changing, "Harbour", "Ada");
+        var path = await Provision(changing, organisation);
+        await Link(changing, "Members").ClickAsync();
+        await Submit(changing, "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
+        var ben = await platform.NewPersonAsync();
+        await ben.GotoAsync(await changing.Locator(".invitation-link").InnerTextAsync());
+        await Register(platform, ben, "Harbour", "Ben");
+        await Submit(ben, "Accept the invitation", "Accept the invitation");
+        await Expect(ben).ToHaveURLAsync(new Regex(Regex.Escape(path) + "$"), new() { Timeout = 30_000 });
+
+        var members = new Uri(platform.Proxy, path + "/members").ToString();
+        await changing.GotoAsync(members);
+        var watching = await changing.Context.NewPageAsync();
+        await watching.GotoAsync(members);
+        await watching.GetByLabel("Name of the person to invite").FillAsync(Draft);
+        await Expect(Grants(watching)).ToHaveCountAsync(0);
+        return (watching, changing);
+    }
+
+    private static ILocator Grants(IPage page) => page.Locator("#member-list").GetByRole(AriaRole.Button, new() { Name = "Revoke", Exact = true });
+
+    /// <summary>Gives Ben one more grant, and expects it in the other tab without a reload.</summary>
+    private async Task ChangeReaches(IPage watching, IPage changing)
+    {
+        await changing.ReloadAsync();
+        await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[changes % Roles.Length]);
+        await Submit(changing, "Grant access", "Grant access");
+        changes++;
+        await Expect(Grants(changing)).ToHaveCountAsync(changes);
+        await Expect(Grants(watching)).ToHaveCountAsync(changes, Soon);
+        await Expect(watching.GetByLabel("Name of the person to invite")).ToHaveValueAsync(Draft);
+    }
+
+    [Fact]
+    public async Task AnOpenPageStaysCurrentWhileEachCopyCrashesAndWhileAReleaseReplacesThemAll()
+    {
+        var (watching, changing) = await OpenMembers("Spruce");
+        var loads = 0;
+        watching.Load += (_, _) => loads++;
+        await ChangeReaches(watching, changing);
+
+        foreach (var host in new[] { "web", "web-2", "platform", "platform-2" })
+        {
+            await platform.KillAsync(host);
+            await Task.Delay(ProxyNotices, TestContext.Current.CancellationToken);
+            await ChangeReaches(watching, changing);
+            await platform.StartAsync(host);
+            await Task.Delay(ProxyNotices, TestContext.Current.CancellationToken);
+        }
+
+        foreach (var host in new[] { "platform", "platform-2", "web", "web-2" })
+        {
+            await platform.RestartAsync(host);
+            await Task.Delay(ProxyNotices, TestContext.Current.CancellationToken);
+            await ChangeReaches(watching, changing);
+        }
+        Assert.Equal(0, loads);
+        await Expect(watching.Locator("#live-status")).ToBeEmptyAsync();
+    }
+
+    [Fact]
+    public async Task AHiddenTabHoldsNoStreamAndCatchesUpWhenItIsShown()
+    {
+        var (watching, changing) = await OpenMembers("Rowan");
+        await ChangeReaches(watching, changing);
+
+        var closed = new TaskCompletionSource();
+        watching.RequestFailed += (_, request) => { if (IsStream(request)) closed.TrySetResult(); };
+        await Hide(watching, true);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        changes++;
+        await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[2]);
+        await Submit(changing, "Grant access", "Grant access");
+        await Expect(Grants(changing)).ToHaveCountAsync(changes);
+        await Task.Delay(1500, TestContext.Current.CancellationToken);
+        await Expect(Grants(watching)).ToHaveCountAsync(changes - 1);
+
+        await Hide(watching, false);
+        await Expect(Grants(watching)).ToHaveCountAsync(changes);
+    }
+
+    [Fact]
+    public async Task AnEndedSessionLeavesASignInLinkAndTheDraftAndNoMoreRequests()
+    {
+        var (watching, changing) = await OpenMembers("Alder");
+        await Submit(changing, "Sign out", "Sign out");
+        await Expect(changing.GetByText("Signed in as")).ToHaveCountAsync(0);
+
+        // The next connection notices, which without this comes within five minutes.
+        var answers = new List<int>();
+        watching.Response += (_, response) => answers.Add(response.Status);
+        await Hide(watching, true);
+        await Hide(watching, false);
+        await Expect(watching.GetByText("Your session has ended")).ToBeVisibleAsync();
+        await Expect(Link(watching, "Sign in again")).ToBeVisibleAsync();
+        await Task.Delay(4000, TestContext.Current.CancellationToken);
+        // The browser asks once more, and the answer without content is the last one.
+        Assert.Equal([200, 204], answers);
+        await Expect(watching.GetByLabel("Name of the person to invite")).ToHaveValueAsync(Draft);
+    }
+
+    private static bool IsStream(IRequest request) => new Uri(request.Url).AbsolutePath.EndsWith("/members/live", StringComparison.Ordinal);
+
+    /// <summary>Playwright keeps every tab visible, so the page is told that it was hidden or shown.</summary>
+    private static Task Hide(IPage page, bool hidden) => page.EvaluateAsync("""
+        hidden => {
+            Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+            document.dispatchEvent(new Event('visibilitychange'));
+        }
+        """, hidden);
+}

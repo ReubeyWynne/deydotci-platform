@@ -8,21 +8,23 @@ namespace Deydotci.Platform;
 /// Keeps the modules extractable. Tenancy and Organisations depend on no other module. Identity uses only the
 /// control plane's store from Tenancy. Access reads the chart, and never identities or placements. Workforce uses
 /// Access and Protection. Protection depends on no other module. Onboarding composes Tenancy, Identity and Access to
-/// provision a root. Only the API composes everything, and the contracts are part of it.
+/// provision a root. Signals names the events and
+/// documents of Access, Organisations and Workforce, and none of them knows it. Only the API composes everything, and the contracts are part of it.
 /// </summary>
 public class ModuleTests
 {
     private const string Root = "Deydotci.Platform.";
 
     [Theory]
-    [InlineData("Shared", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Protection", "Api" })]
-    [InlineData("Protection", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Api" })]
-    [InlineData("Tenancy", new[] { "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Api" })]
-    [InlineData("Organisations", new[] { "Tenancy", "Identity", "Access", "Onboarding", "Workforce", "Api" })]
-    [InlineData("Identity", new[] { "Organisations", "Access", "Onboarding", "Workforce", "Api" })]
-    [InlineData("Access", new[] { "Tenancy", "Identity", "Onboarding", "Workforce", "Api" })]
-    [InlineData("Onboarding", new[] { "Workforce", "Api" })]
-    [InlineData("Workforce", new[] { "Tenancy", "Onboarding", "Identity", "Api" })]
+    [InlineData("Shared", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Protection", "Signals", "Api" })]
+    [InlineData("Protection", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
+    [InlineData("Tenancy", new[] { "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
+    [InlineData("Organisations", new[] { "Tenancy", "Identity", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
+    [InlineData("Identity", new[] { "Organisations", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
+    [InlineData("Access", new[] { "Tenancy", "Identity", "Onboarding", "Workforce", "Signals", "Api" })]
+    [InlineData("Onboarding", new[] { "Workforce", "Signals", "Api" })]
+    [InlineData("Workforce", new[] { "Tenancy", "Onboarding", "Identity", "Signals", "Api" })]
+    [InlineData("Signals", new[] { "Tenancy", "Onboarding", "Identity", "Protection", "Api" })]
     public void ModuleDependsOnlyOnModulesBelowIt(string module, string[] forbidden)
     {
         var result = Types.InAssembly(typeof(Program).Assembly)

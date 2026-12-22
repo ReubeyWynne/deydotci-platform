@@ -3,6 +3,7 @@ using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Protection;
+using Deydotci.Platform.Signals;
 using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
 using Deydotci.Platform.Api;
@@ -42,6 +43,7 @@ var tenantDatabases = new TenantDatabaseOptions(controlPlane, builder.Configurat
 builder.Services.AddSingleton(tenantDatabases);
 // Registered before Marten and Wolverine, so that the shared tenant database exists before either starts.
 builder.Services.AddHostedService<PlacementStartup>();
+builder.Services.AddChangeSignals(controlPlane, receives: !runsCommand);
 
 // Tenant storage: a pool of databases. Each root organisation is a tenant that the control plane assigns
 // explicitly, either to the shared database as a conjoined tenant or to a database of its own.

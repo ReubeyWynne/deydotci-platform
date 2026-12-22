@@ -1,4 +1,5 @@
 using System.Globalization;
+using Deydotci.Web.Live;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -15,6 +16,14 @@ internal static class Session
 {
     private static readonly TimeSpan Margin = TimeSpan.FromSeconds(30);
 
+    /// <summary>An idle session ends after a working day, as its refresh token does.</summary>
+    private static readonly TimeSpan LongestIdle = TimeSpan.FromHours(12);
+
+    /// <summary>How exactly the cookie knows when the person was last active. A shorter time would rewrite it more often.</summary>
+    private static readonly TimeSpan ActivityStep = TimeSpan.FromMinutes(5);
+
+    private const string LastActive = "last_active";
+
     public static void AddSession(this IServiceCollection services, IConfiguration configuration, bool development)
     {
         string Required(string key) => configuration[key] is { Length: > 0 } value ? value : throw new InvalidOperationException($"Set {key}.");
@@ -29,9 +38,12 @@ internal static class Session
         {
             options.Cookie.Name = "deydotci";
             options.Cookie.SameSite = SameSiteMode.Lax;
-            // An idle session ends after a working day, as its refresh token does.
-            options.ExpireTimeSpan = TimeSpan.FromHours(12);
-            options.Events.OnValidatePrincipal = RenewAsync;
+            options.ExpireTimeSpan = LongestIdle;
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                if (NoteActivity(context)) await RenewAsync(context);
+                else await RejectAsync(context);
+            };
         }).AddOpenIdConnect(options =>
         {
             options.Authority = Required("Identity:Issuer");
@@ -82,6 +94,27 @@ internal static class Session
         message.IssuerAddress = new Uri(new Uri(issuer), new Uri(message.IssuerAddress).PathAndQuery).ToString();
 
     /// <summary>
+    /// Returns false once the person has been idle for too long. The streams of an open page renew the session every few
+    /// minutes, so the cookie's own expiry can't show that. The cookie therefore keeps the time of the last other request.
+    /// </summary>
+    private static bool NoteActivity(CookieValidatePrincipalContext context)
+    {
+        var now = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+        var known = DateTimeOffset.TryParse(context.Properties.GetString(LastActive), CultureInfo.InvariantCulture, out var last);
+        if (known && now - last >= LongestIdle) return false;
+        if (known && (now - last < ActivityStep || context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<LiveStreamAttribute>() is not null)) return true;
+        context.Properties.SetString(LastActive, now.ToString("o", CultureInfo.InvariantCulture));
+        context.ShouldRenew = true;
+        return true;
+    }
+
+    private static Task RejectAsync(CookieValidatePrincipalContext context)
+    {
+        context.RejectPrincipal();
+        return context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    }
+
+    /// <summary>
     /// Renews the access token shortly before it expires. When the identity host refuses, the session is over. When it
     /// doesn't answer, the session stays, and the old token works until it expires.
     /// </summary>
@@ -96,8 +129,7 @@ internal static class Session
                 ? await services.GetRequiredService<TokenRenewals>().RenewAsync(refresh, context.HttpContext.RequestAborted) : null;
             if (tokens is null)
             {
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                await RejectAsync(context);
                 return;
             }
             context.Properties.UpdateTokenValue("access_token", tokens.AccessToken);
