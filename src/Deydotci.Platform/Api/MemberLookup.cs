@@ -52,7 +52,7 @@ public sealed class MemberAuthorization(MemberLookup members, TimeProvider clock
 /// The member that the request's authorisation found, with the organisation's chart at that moment. It serves for names
 /// and choices. Every command and query reads both streams again before it decides anything.
 /// </summary>
-public record SignedInMember(IdentityAccount Account, MemberAccess Access, OrganisationChart Chart)
+public record SignedInMember(Caller Caller, MemberAccess Access, OrganisationChart Chart)
 {
     public RootOrganisationId Organisation => Chart.Organisation;
     public MembershipId Id => Access.Membership;
@@ -85,20 +85,13 @@ public sealed class SignedInMemberParameter : IParameterStrategy
 public readonly record struct MemberResult(SignedInMember? Member, SignInRequirement? Requirement, string OrganisationName = "");
 
 /// <summary>
-/// Resolves the signed-in identity's membership in one organisation. The control plane answers who the identity is,
-/// whether it belongs to the organisation and whether the organisation is active. Only then does the lookup open a
+/// Resolves the caller's membership in one organisation. The token says who they are. The control plane answers
+/// whether the identity belongs to the organisation and whether the organisation is active. Only then does the lookup open a
 /// session in the organisation's tenant, wherever its placement puts it, and read the membership stream directly.
-/// The organisation's own sign-in policy then decides whether this session is good enough.
+/// The organisation's own sign-in policy then decides whether the sign-ins in the token are good enough.
 /// </summary>
 public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tenants, TimeProvider clock)
 {
-    public async Task<IdentityAccount?> AccountAsync(ClaimsPrincipal user, CancellationToken cancellation)
-    {
-        if (SessionCookie.IdentityOf(user) is not { } identity) return null;
-        await using var session = control.QuerySession();
-        return await session.LoadAsync<IdentityAccount>(identity.Value, cancellation);
-    }
-
     /// <summary>The identity's memberships of active organisations, with each organisation's placement.</summary>
     public async Task<(IdentityMembership Link, OrganisationPlacement Placement)[]> MembershipsAsync(IdentityId identity, CancellationToken cancellation)
     {
@@ -110,35 +103,26 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
             .OrderBy(pair => pair.link.OrganisationName, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    /// <summary>The keys of the providers that are linked to the identity.</summary>
-    public async Task<string[]> LinkedProvidersAsync(IdentityId identity, CancellationToken cancellation)
-    {
-        await using var session = control.QuerySession();
-        return [.. (await session.Query<ProviderBinding>().Where(binding => binding.IdentityKey == identity.Value).ToListAsync(cancellation))
-            .Select(binding => binding.Provider).Distinct().Order(StringComparer.Ordinal)];
-    }
-
     public async Task<MemberResult> FindAsync(ClaimsPrincipal user, RootOrganisationId organisation, CancellationToken cancellation)
     {
-        if (SessionCookie.IdentityOf(user) is not { } identity) return default;
-        IdentityAccount? account;
+        if (Caller.Of(user) is not { } caller) return default;
+        var identity = caller.Identity;
         IdentityMembership? link;
         OrganisationPlacement? placement;
         await using (var session = control.QuerySession())
         {
             placement = await session.LoadAsync<OrganisationPlacement>(organisation.Value, cancellation);
             if (placement is not { IsActive: true }) return default;
-            account = await session.LoadAsync<IdentityAccount>(identity.Value, cancellation);
             link = await session.LoadAsync<IdentityMembership>(IdentityMembership.KeyOf(identity, organisation), cancellation);
         }
-        if (account is null || link is not { Confirmed: true, Ended: false }) return default;
+        if (link is not { Confirmed: true, Ended: false }) return default;
         await using var tenant = tenants.LightweightSession(organisation.ToTenantId());
         var access = await tenant.Events.FetchLatest<MemberAccess>(link.MembershipKey, cancellation);
-        if (access is not { Linked: true, Ended: false } || access.Identity != account.Identity) return default;
+        if (access is not { Linked: true, Ended: false } || access.Identity != identity) return default;
         var chart = await tenant.Events.FetchLatest<OrganisationChart>(organisation.Value, cancellation);
         if (chart is null) return default;
-        return chart.SignIn.Check(SessionCookie.AuthenticationsOf(user), clock.GetUtcNow()) is { } requirement
+        return chart.SignIn.Check(caller.SignIns, clock.GetUtcNow()) is { } requirement
             ? new(null, requirement, placement.Name)
-            : new(new(account, access, chart), null, placement.Name);
+            : new(new(caller, access, chart), null, placement.Name);
     }
 }

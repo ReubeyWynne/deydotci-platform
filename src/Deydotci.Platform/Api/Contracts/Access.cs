@@ -17,15 +17,12 @@ public sealed record RoleView(string Id, string Name);
 /// when nobody could accept an invitation, because no provider is registered.
 /// </summary>
 public sealed record MembersView(OrganisationContext Context, MemberView[] Rows, Paging Paging, UnitView[] DelegableUnits, RoleView[] Roles,
-    bool CanEndMemberships, bool CanInvite, bool CanAddDirectly);
+    bool CanEndMemberships, bool CanInvite);
 
 public sealed record InviteMember(string Name);
 
 /// <summary>The invitation's secret. The API can't return it again, because it keeps only a hash.</summary>
 public sealed record InvitationIssued(OrganisationContext Context, string Name, string Secret, int ValidDays);
-
-/// <summary>Adds an identity that only the development sign-in can open. The client chooses both IDs once.</summary>
-public sealed record AddDevelopmentMember(string Membership, string Identity, string Name);
 
 /// <summary>
 /// Grants a role on a unit, and on everything beneath it unless <see cref="ThisUnitOnly"/>. The client chooses the grant

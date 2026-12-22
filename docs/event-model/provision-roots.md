@@ -40,7 +40,7 @@ Each step runs on a durable local queue. A step handler does the I/O and replies
 | `accept-provisioning` | Control plane | `StartProvisioning` | `ProvisioningSaga`, `ProvisioningRequest` (accepted), `OrganisationPlacement` (provisioning), `PrepareStorage` |
 | `prepare-storage` | Step | `PrepareStorage` | Database, pool entry, tenant assignment |
 | `provision-organisation` | Command | `ProvisionOrganisation` | `OrganisationProvisioned`, `MembershipStarted`, `AccessGranted` |
-| `join-organisation` | Command | `JoinOrganisation` | `IdentityAccount`, `IdentityMembership` (confirmed) |
+| `join-organisation` | Command | `JoinOrganisation` | `IdentityMembership` (confirmed) |
 | `confirm-membership` | Command | `ConfirmMembership` | `MembershipLinked` |
 | `activate-organisation` | Saga | `ProvisioningStepCompleted` (MembershipConfirmed) | `OrganisationPlacement` (active), `ProvisioningRequest` (completed) |
 | `fail-provisioning` | Saga | `ProvisioningStepFailed` for the awaited step | `ProvisioningRequest` (failed) |

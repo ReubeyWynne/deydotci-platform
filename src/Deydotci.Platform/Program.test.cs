@@ -5,33 +5,29 @@ using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using AngleSharp.Html.Dom;
-using AngleSharp.Html.Parser;
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Api;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace Deydotci.Platform;
 
-public sealed class PlatformFixture : WebApplicationFactory<Program>, IAsyncLifetime
+public sealed class PlatformFixture : PlatformHost, IAsyncLifetime
 {
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
+    protected override string Connection => postgres.GetConnectionString();
+
     public async ValueTask InitializeAsync() => await postgres.StartAsync(TestContext.Current.CancellationToken);
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.UseEnvironment("Development")
-            .UseSetting("ConnectionStrings:Platform", postgres.GetConnectionString())
-            .UseSetting("Auth:DevelopmentSignIn", "true")
-            .UseSetting("Wolverine:Solo", "true")
-            .UseSetting("Logging:LogLevel:Default", "Critical")
-            .WithPagesOnTestServer();
-
-    public Browser NewBrowser() => Browser.For(this);
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("Wolverine:Solo", "true");
+    }
 
     public override async ValueTask DisposeAsync()
     {
@@ -40,83 +36,12 @@ public sealed class PlatformFixture : WebApplicationFactory<Program>, IAsyncLife
     }
 }
 
-public sealed class Browser(HttpClient client, System.Net.CookieContainer cookies) : IDisposable
-{
-    /// <summary>A browser-like client with its own cookies, which doesn't follow redirects.</summary>
-    public static Browser For(WebApplicationFactory<Program> app)
-    {
-        var cookies = new System.Net.CookieContainer();
-        var client = app.CreateDefaultClient(new Microsoft.AspNetCore.Mvc.Testing.Handlers.CookieContainerHandler(cookies));
-        client.DefaultRequestHeaders.Add("Origin", client.BaseAddress!.GetLeftPart(UriPartial.Authority));
-        return new Browser(client, cookies);
-    }
-
-    /// <summary>
-    /// Submits the provisioning form and follows the progress page until the root opens. Returns the root's path.
-    /// </summary>
-    public async Task<string> Provision(IHtmlDocument home, IDictionary<string, string> values)
-    {
-        using var accepted = await Submit(home, "Provision a root organisation", values);
-        var progress = accepted.Headers.Location?.OriginalString ?? "";
-        Assert.True(accepted.StatusCode == HttpStatusCode.Found && progress.StartsWith("/provisioning/"),
-            $"Expected the progress page but got {(int)accepted.StatusCode}: {await accepted.Content.ReadAsStringAsync(Cancel)}");
-        return await Opened(progress);
-    }
-
-    /// <summary>Polls a progress page until it redirects to the root.</summary>
-    public async Task<string> Opened(string progress)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (true)
-        {
-            using var response = await client.GetAsync(progress, Cancel);
-            if (response.StatusCode == HttpStatusCode.Found && response.Headers.Location!.OriginalString.StartsWith("/orgs/"))
-                return response.Headers.Location.OriginalString;
-            Assert.True(response.StatusCode == HttpStatusCode.OK, $"{progress} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(Cancel)}");
-            Assert.True(DateTime.UtcNow < deadline, $"{progress} didn't open within 30 seconds.");
-            await Task.Delay(100, Cancel);
-        }
-    }
-
-    public string Cookie(string name) => cookies.GetCookies(client.BaseAddress!)[name]?.Value ?? "";
-
-    public void SetCookie(string name, string value) => cookies.GetCookies(client.BaseAddress!)[name]!.Value = value;
-
-    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
-
-    public async Task<IHtmlDocument> Page(string path)
-    {
-        using var response = await client.GetAsync(path, Cancel);
-        var html = await response.Content.ReadAsStringAsync(Cancel);
-        Assert.True(response.StatusCode == HttpStatusCode.OK, $"GET {path} answered {(int)response.StatusCode}: {html}");
-        return new HtmlParser().ParseDocument(html);
-    }
-
-    public async Task<HttpResponseMessage> Get(string path) => await client.GetAsync(path, Cancel);
-
-    public async Task<HttpResponseMessage> Post(string path, IDictionary<string, string> fields) =>
-        await client.PostAsync(path, new FormUrlEncodedContent(fields), Cancel);
-
-    /// <summary>Submits a rendered form, with the given values in place of the rendered ones.</summary>
-    public async Task<HttpResponseMessage> Submit(IHtmlDocument page, string label, IDictionary<string, string>? values = null)
-    {
-        var form = page.QuerySelectorAll("form").Single(f => f.GetAttribute("aria-label") == label);
-        var fields = form.QuerySelectorAll("input[name], select[name]").ToDictionary(
-            field => field.GetAttribute("name")!,
-            field => field is IHtmlSelectElement select ? select.Options.FirstOrDefault()?.Value ?? "" : field.GetAttribute("value") ?? "");
-        foreach (var (name, value) in values ?? new Dictionary<string, string>()) fields[name] = value;
-        return await Post(form.GetAttribute("action")!, fields);
-    }
-
-    public void Dispose() => client.Dispose();
-}
-
 /// <summary>
 /// The board examples through the pages, the API and PostgreSQL. Requests hide the handlers, so each test names what it exercises.
 /// Every test provisions its root through the saga, so the class names the provisioning path.
 /// </summary>
-[Verifies(typeof(SessionEndpoints)), Verifies(typeof(ProvisioningEndpoints)), Verifies(typeof(OrganisationEndpoints)), Verifies(typeof(AccessEndpoints)), Verifies(typeof(WorkforceEndpoints)), Verifies(typeof(DevelopmentEndpoints))]
-[Verifies(typeof(MemberLookup), nameof(MemberLookup.FindAsync)), Verifies(typeof(MemberLookup), nameof(MemberLookup.AccountAsync)), Verifies(typeof(MemberLookup), nameof(MemberLookup.MembershipsAsync))]
+[Verifies(typeof(SessionEndpoints)), Verifies(typeof(ProvisioningEndpoints)), Verifies(typeof(OrganisationEndpoints)), Verifies(typeof(AccessEndpoints)), Verifies(typeof(WorkforceEndpoints))]
+[Verifies(typeof(MemberLookup), nameof(MemberLookup.FindAsync)), Verifies(typeof(MemberLookup), nameof(MemberLookup.MembershipsAsync))]
 [Verifies(typeof(MemberAuthorization), nameof(MemberAuthorization.HandleAsync))]
 [Verifies(typeof(Onboarding.ProvisioningSaga), nameof(Onboarding.ProvisioningSaga.Start)), Verifies(typeof(Onboarding.ProvisioningSaga), nameof(Onboarding.ProvisioningSaga.Handle))]
 [Verifies(typeof(Onboarding.ProvisioningStepHandler), nameof(Onboarding.ProvisioningStepHandler.Handle))]
@@ -151,8 +76,8 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         using var founder = app.NewBrowser();
 
         // Provision a shared root organisation and become its founding administrator.
-        var home = await founder.Page("/");
-        var orgPath = await founder.Provision(home, new Dictionary<string, string> { ["name"] = "Acme", ["founder"] = "Ada" });
+        await founder.SignUp("Ada");
+        var orgPath = await founder.Provision(new Dictionary<string, string> { ["name"] = "Acme" });
 
         // Build the chart: North with North East beneath it, and South.
         var page = await founder.Page(orgPath);
@@ -175,8 +100,8 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         // Invite a second administrator and a reader.
         page = await founder.Page(orgPath + "/members");
-        await Ok(AddMember(founder, page, "Nadia"));
-        await Ok(AddMember(founder, page, "Rob"));
+        await AddMember(founder, orgPath, "Nadia");
+        await AddMember(founder, orgPath, "Rob");
         page = await founder.Page(orgPath + "/members");
         var north = OptionValue(page, "Grant access", "unit", "North");
         var south = OptionValue(page, "Grant access", "unit", "South");
@@ -189,7 +114,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         // Example 1: an administrator within North grants workforce read access for North.
         using var delegate_ = app.NewBrowser();
-        await SignInAs(delegate_, "Nadia");
+        await delegate_.SignInAs("Nadia");
         page = await delegate_.Page(orgPath + "/members");
         await Ok(delegate_.Submit(page, "Grant access", new Dictionary<string, string>
         {
@@ -208,7 +133,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         // Example 3: the reader sees North and North East, and nothing from South in lists, totals, exports or URLs.
         using var reader = app.NewBrowser();
-        await SignInAs(reader, "Rob");
+        await reader.SignInAs("Rob");
         page = await reader.Page(orgPath + "/workers");
         Assert.Equal("Records you can read: 2", page.QuerySelector(".total")!.TextContent.Trim());
         var names = page.QuerySelectorAll("table tbody tr td:first-child").Select(cell => cell.TextContent.Trim()).ToArray();
@@ -246,10 +171,9 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     public async Task DedicatedAndSharedRootsKeepTheirDataApart()
     {
         using var founder = app.NewBrowser();
-        var sharedPath = await founder.Provision(await founder.Page("/"),
-            new Dictionary<string, string> { ["name"] = "Shared Root", ["founder"] = "Sky", ["storage"] = "shared" });
-        var dedicatedPath = await founder.Provision(await founder.Page("/"),
-            new Dictionary<string, string> { ["name"] = "Dedicated Root", ["storage"] = "dedicated" });
+        await founder.SignUp("Sky");
+        var sharedPath = await founder.Provision(new Dictionary<string, string> { ["name"] = "Shared Root", ["storage"] = "shared" });
+        var dedicatedPath = await founder.Provision(new Dictionary<string, string> { ["name"] = "Dedicated Root", ["storage"] = "dedicated" });
 
         foreach (var (path, name) in new[] { (sharedPath, "Sasha"), (dedicatedPath, "Dara") })
         {
@@ -279,7 +203,8 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     public async Task NorthAdministratorSeesOnlyMembersAndGrantsWithinNorth()
     {
         using var founder = app.NewBrowser();
-        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Scoped Ltd", ["founder"] = "Ari" });
+        await founder.SignUp("Ari");
+        var orgPath = await founder.Provision(new Dictionary<string, string> { ["name"] = "Scoped Ltd" });
         var page = await founder.Page(orgPath);
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "North" }));
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "South" }));
@@ -290,7 +215,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         }));
         page = await founder.Page(orgPath + "/members");
         foreach (var name in new[] { "Nina", "Sol", "Mae", "Uma" })
-            await Ok(AddMember(founder, page, name));
+            await AddMember(founder, orgPath, name);
 
         page = await founder.Page(orgPath + "/members");
         string Unit(string name) => OptionValue(page, "Grant access", "unit", name);
@@ -307,7 +232,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         await Grant("Mae", "workforce-editor", "South", "subtree");
 
         using var nina = app.NewBrowser();
-        await SignInAs(nina, "Nina");
+        await nina.SignInAs("Nina");
         page = await nina.Page(orgPath + "/members");
 
         Assert.Equal(["Mae", "Uma"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
@@ -325,8 +250,9 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     public async Task ProvisioningFormRetryReturnsTheSameOrganisation()
     {
         using var visitor = app.NewBrowser();
+        await visitor.SignUp("Rhi");
         var home = await visitor.Page("/");
-        var fields = new Dictionary<string, string> { ["name"] = "Retry Form Ltd", ["founder"] = "Rhi" };
+        var fields = new Dictionary<string, string> { ["name"] = "Retry Form Ltd" };
 
         string first, second;
         using (var response = await visitor.Submit(home, "Provision a root organisation", fields)) first = Location(response);
@@ -341,12 +267,13 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         // The same form with other inputs is refused, and creates nothing.
         await Refused(HttpStatusCode.BadRequest, visitor.Submit(home, "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = "Another Ltd", ["founder"] = "Rhi" }));
+            new Dictionary<string, string> { ["name"] = "Another Ltd" }));
 
         // Two concurrent submissions of one form provision one organisation.
         using var racer = app.NewBrowser();
+        await racer.SignUp("Rex");
         home = await racer.Page("/");
-        fields = new Dictionary<string, string> { ["name"] = "Race Ltd", ["founder"] = "Rex" };
+        fields = new Dictionary<string, string> { ["name"] = "Race Ltd" };
         var responses = await Task.WhenAll(
             racer.Submit(home, "Provision a root organisation", fields),
             racer.Submit(home, "Provision a root organisation", fields));
@@ -356,10 +283,9 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     }
 
     [Theory, Verifies(typeof(Onboarding.Provisioning), nameof(Onboarding.Provisioning.Validate)), Verifies(typeof(Shared.DisplayName), nameof(Shared.DisplayName.Validate))]
-    [InlineData("   ", "Val", "dedicated")]
-    [InlineData("Valid Ltd", "", "dedicated")]
-    [InlineData("Valid Ltd", "Val", "3")]
-    public async Task RejectedFormAllocatesNothing(string name, string founder, string storage)
+    [InlineData("   ", "dedicated")]
+    [InlineData("Valid Ltd", "3")]
+    public async Task RejectedFormAllocatesNothing(string name, string storage)
     {
         var cancel = TestContext.Current.CancellationToken;
         var control = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>();
@@ -374,8 +300,9 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         var before = await Counts();
         using var visitor = app.NewBrowser();
+        await visitor.SignUp("Val");
         await Refused(HttpStatusCode.BadRequest, visitor.Submit(await visitor.Page("/"), "Provision a root organisation",
-            new Dictionary<string, string> { ["name"] = name, ["founder"] = founder, ["storage"] = storage }));
+            new Dictionary<string, string> { ["name"] = name, ["storage"] = storage }));
         Assert.Equal(before, await Counts());
     }
 
@@ -383,77 +310,58 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     public async Task ConcurrentJoinsToTwoRootsKeepBothMemberships()
     {
         using var founder = app.NewBrowser();
-        await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "First Root", ["founder"] = "Jo" });
+        await founder.SignUp("Jo");
+        await founder.Provision(new Dictionary<string, string> { ["name"] = "First Root" });
 
-        var homes = await Task.WhenAll(founder.Page("/"), founder.Page("/"));
         await Task.WhenAll(
-            founder.Provision(homes[0], new Dictionary<string, string> { ["name"] = "Second Root" }),
-            founder.Provision(homes[1], new Dictionary<string, string> { ["name"] = "Third Root" }));
+            founder.Provision("Second Root"),
+            founder.Provision("Third Root"));
 
         var names = (await founder.Page("/")).QuerySelectorAll(".list-link").Select(a => a.TextContent.Trim()).Order().ToArray();
         Assert.Equal(["First Root", "Second Root", "Third Root"], names);
     }
 
     [Fact, Verifies(typeof(Identity.ReserveMembershipHandler), nameof(Identity.ReserveMembershipHandler.Handle)), Verifies(typeof(AddMemberHandler), nameof(AddMemberHandler.Handle)), Verifies(typeof(Delegation), nameof(Delegation.AddMember))]
+    [Verifies(typeof(Onboarding.Joins), nameof(Onboarding.Joins.AcceptAsync))]
     public async Task ConflictingJoinOfOneIdentityLeavesNoOrphanedMember()
     {
-        var cancel = TestContext.Current.CancellationToken;
-        using var founder = app.NewBrowser();
-        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Joins Ltd", ["founder"] = "Jem" });
-        var page = await founder.Page(orgPath + "/members");
-        var identity = Guid.NewGuid().ToString("N");
-        Dictionary<string, string> Join(string name) => new()
-        {
-            ["name"] = name, ["membership"] = Guid.NewGuid().ToString("N"), ["identity"] = identity,
-        };
+        var root = await Provision("Joins Ltd", "Jem");
+        var orgPath = "/orgs/" + root.Organisation.ToTenantId();
 
         // The same identity with a second membership is refused before the tenant changes.
-        await Ok(founder.Submit(page, "Add a member", Join("Kit")));
-        await Refused(HttpStatusCode.BadRequest, founder.Submit(page, "Add a member", Join("Kit again")));
-        Assert.Equal(2, await MemberCount(orgPath));
+        var kit = Shared.IdentityId.New();
+        Assert.Equal(Onboarding.JoinStatus.Completed, await Join(root, kit, "Kit"));
+        Assert.Equal(Onboarding.JoinStatus.Rejected, await Join(root, kit, "Kit again"));
+        Assert.Equal(["Jem", "Kit"], await MemberNames(orgPath));
 
         // Of two concurrent joins of a new identity, one wins and the other leaves nothing behind.
-        identity = Guid.NewGuid().ToString("N");
-        var responses = await Task.WhenAll(
-            founder.Submit(page, "Add a member", Join("Lee")),
-            founder.Submit(page, "Add a member", Join("Lee")));
-        Assert.Equal([HttpStatusCode.Found, HttpStatusCode.BadRequest], responses.Select(r => r.StatusCode).Order());
-        foreach (var response in responses) response.Dispose();
-        Assert.Equal(3, await MemberCount(orgPath));
-
-        // Both joined members are linked, so the founder sees each of them once.
-        page = await founder.Page(orgPath + "/members");
-        Assert.Equal(["Kit", "Lee"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()).Order());
+        var lee = Shared.IdentityId.New();
+        var outcomes = await Task.WhenAll(Join(root, lee, "Lee"), Join(root, lee, "Lee"));
+        Assert.Equal([Onboarding.JoinStatus.Completed, Onboarding.JoinStatus.Rejected], outcomes.Order());
+        Assert.Equal(["Jem", "Kit", "Lee"], await MemberNames(orgPath));
     }
 
     [Fact, Verifies(typeof(Shared.DisplayName), nameof(Shared.DisplayName.Validate)), Verifies(typeof(Identity.ReserveMembershipHandler), nameof(Identity.ReserveMembershipHandler.Handle)), Verifies(typeof(AddMemberHandler), nameof(AddMemberHandler.Handle))]
     public async Task RejectedMemberNameReservesNothing()
     {
-        var cancel = TestContext.Current.CancellationToken;
-        using var founder = app.NewBrowser();
-        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Names Ltd", ["founder"] = "Nat" });
-        var page = await founder.Page(orgPath + "/members");
-        var identity = Guid.NewGuid();
-        Dictionary<string, string> Join(string name) => new()
-        {
-            ["name"] = name, ["membership"] = Guid.NewGuid().ToString("N"), ["identity"] = identity.ToString("N"),
-        };
+        var root = await Provision("Names Ltd", "Nat");
+        var orgPath = "/orgs/" + root.Organisation.ToTenantId();
+        var identity = Shared.IdentityId.New();
         async Task<Identity.IdentityMembership[]> Links()
         {
             await using var global = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>().QuerySession();
-            return [.. await global.Query<Identity.IdentityMembership>().Where(link => link.IdentityKey == identity).ToListAsync(cancel)];
+            return [.. await global.Query<Identity.IdentityMembership>().Where(link => link.IdentityKey == identity.Value).ToListAsync(TestContext.Current.CancellationToken)];
         }
 
         // A blank name is refused before the identity is reserved or a membership stream starts.
-        await Refused(HttpStatusCode.BadRequest, founder.Submit(page, "Add a member", Join("   ")));
+        await Assert.ThrowsAsync<Shared.InvalidCommandException>(() => Join(root, identity, "   "));
         Assert.Empty(await Links());
-        Assert.Equal(1, await MemberCount(orgPath));
+        Assert.Equal(["Nat"], await MemberNames(orgPath));
 
-        // The corrected form, with a fresh membership ID, adds exactly one confirmed member.
-        await Ok(founder.Submit(page, "Add a member", Join("Noor")));
+        // The corrected name, with a fresh membership ID, adds exactly one confirmed member.
+        Assert.Equal(Onboarding.JoinStatus.Completed, await Join(root, identity, "Noor"));
         Assert.True(Assert.Single(await Links()).Confirmed);
-        Assert.Equal(2, await MemberCount(orgPath));
-        Assert.Equal(["Noor"], (await founder.Page(orgPath + "/members")).QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
+        Assert.Equal(["Nat", "Noor"], await MemberNames(orgPath));
     }
 
     [Fact, Verifies(typeof(Workforce.ListWorkersHandler), nameof(Workforce.ListWorkersHandler.Handle)), Verifies(typeof(Workforce.ReadWorkerPage), nameof(Workforce.ReadWorkerPage.Fetch)), Verifies(typeof(ListMembersHandler), nameof(ListMembersHandler.Handle))]
@@ -516,9 +424,10 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     public async Task InternalCommandMeetsTheSamePolicy()
     {
         using var founder = app.NewBrowser();
-        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Internal Ltd", ["founder"] = "Ivy" });
+        await founder.SignUp("Ivy");
+        var orgPath = await founder.Provision(new Dictionary<string, string> { ["name"] = "Internal Ltd" });
         var page = await founder.Page(orgPath + "/members");
-        await Ok(AddMember(founder, page, "Mo"));
+        await AddMember(founder, orgPath, "Mo");
 
         var tenant = orgPath["/orgs/".Length..];
         var store = app.Services.GetRequiredService<IDocumentStore>();
@@ -542,13 +451,14 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     {
         var cancel = TestContext.Current.CancellationToken;
         using var founder = app.NewBrowser();
-        var orgPath = await founder.Provision(await founder.Page("/"), new Dictionary<string, string> { ["name"] = "Dates Ltd", ["founder"] = "Dot" });
+        await founder.SignUp("Dot");
+        var orgPath = await founder.Provision(new Dictionary<string, string> { ["name"] = "Dates Ltd" });
         var page = await founder.Page(orgPath);
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "North" }));
         await Ok(founder.Submit(page, "Add a unit", new Dictionary<string, string> { ["name"] = "South" }));
         page = await founder.Page(orgPath + "/members");
-        await Ok(AddMember(founder, page, "Fay"));
-        await Ok(AddMember(founder, page, "Ray"));
+        await AddMember(founder, orgPath, "Fay");
+        await AddMember(founder, orgPath, "Ray");
         page = await founder.Page(orgPath + "/members");
         var north = OptionValue(page, "Grant access", "unit", "North");
         var south = OptionValue(page, "Grant access", "unit", "South");
@@ -575,7 +485,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         // Fay can't use the North authority early, through the form or through an internal message.
         using var delegate_ = app.NewBrowser();
-        await SignInAs(delegate_, "Fay");
+        await delegate_.SignInAs("Fay");
         events = await EventCount(orgPath, "Ray");
         await Refused(HttpStatusCode.Forbidden, delegate_.Post($"{orgPath}/grants",
             Grant(ray, "workforce-reader", north, DateTime.UtcNow.AddDays(40).ToString("yyyy-MM-dd"))));
@@ -660,7 +570,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     /// <summary>Provisions a shared root through its saga, as the HTTP endpoint does, and waits until it is active.</summary>
     private async Task<Onboarding.ProvisionOrganisation> Provision(string name, string founder)
     {
-        var request = Onboarding.ProvisioningRequest.Create(Guid.NewGuid(), "identity:test", Shared.IdentityId.New(), name, founder,
+        var request = Onboarding.ProvisioningRequest.Create(Guid.NewGuid(), Shared.IdentityId.New(), name, founder,
             Tenancy.StorageChoice.Shared);
         using (var scope = app.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<Wolverine.IMessageBus>().InvokeAsync(new Onboarding.StartProvisioning(request),
@@ -687,10 +597,28 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         }
     }
 
-    private async Task<int> MemberCount(string orgPath)
+    /// <summary>Joins an identity to an organisation as an accepted invitation does, and returns how the join ended.</summary>
+    private async Task<Onboarding.JoinStatus> Join(Onboarding.ProvisionOrganisation root, Shared.IdentityId identity, string name)
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        using var scope = app.Services.CreateScope();
+        var joins = scope.ServiceProvider.GetRequiredService<Onboarding.Joins>();
+        var join = await joins.AcceptAsync(Onboarding.MembershipJoin.Create(root.Organisation, root.Name, Shared.MembershipId.New(), identity,
+            root.FounderMembership, name), cancel);
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (join.Status == Onboarding.JoinStatus.Joining)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The join didn't end within 30 seconds.");
+            await Task.Delay(100, cancel);
+            join = (await joins.FindAsync(join.Id, identity, cancel))!;
+        }
+        return join.Status;
+    }
+
+    private async Task<string[]> MemberNames(string orgPath)
     {
         await using var session = app.Services.GetRequiredService<IDocumentStore>().QuerySession(orgPath["/orgs/".Length..]);
-        return (await session.Query<MemberAccess>().ToListAsync(TestContext.Current.CancellationToken)).Count;
+        return [.. (await session.Query<MemberAccess>().ToListAsync(TestContext.Current.CancellationToken)).Select(member => member.DisplayName).Order()];
     }
 
     private string ServerConnection => app.Services.GetRequiredService<Tenancy.TenantDatabaseOptions>().ServerConnectionString;
@@ -708,14 +636,14 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }
 
-    private static string BootstrapCookie(Browser browser) => browser.Cookie("deydotci.bootstrap");
-
-    /// <summary>Submits the add-member form with fresh IDs, as a new rendering of the page would.</summary>
-    private static Task<HttpResponseMessage> AddMember(Browser browser, IHtmlDocument page, string name) =>
-        browser.Submit(page, "Add a member", new Dictionary<string, string>
-        {
-            ["name"] = name, ["membership"] = Guid.NewGuid().ToString("N"), ["identity"] = Guid.NewGuid().ToString("N"),
-        });
+    /// <summary>Invites somebody new, who then creates an account and joins.</summary>
+    private async Task AddMember(Browser inviter, string orgPath, string name)
+    {
+        var invitation = await inviter.Invite(orgPath, name);
+        using var invited = app.NewBrowser();
+        await invited.SignUp(name);
+        Assert.Equal(orgPath, await invited.Join(invitation));
+    }
 
     private static string Location(HttpResponseMessage response)
     {
@@ -743,12 +671,6 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.True(link.Confirmed);
         Assert.True((await global.LoadAsync<Tenancy.OrganisationPlacement>(organisation, cancel))!.IsActive);
         Assert.Single(await global.Query<Tenancy.OrganisationPlacement>().ToListAsync(cancel), p => p.Id == organisation);
-    }
-
-    private async Task SignInAs(Browser browser, string name)
-    {
-        var home = await browser.Page("/");
-        await Ok(browser.Submit(home, $"Sign in as {name}"));
     }
 
     private async Task<int> EventCount(string orgPath, string member)

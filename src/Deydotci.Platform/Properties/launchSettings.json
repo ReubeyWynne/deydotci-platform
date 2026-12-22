@@ -2,7 +2,7 @@
   "profiles": {
     "Development": {
       "commandName": "Project",
-      "applicationUrl": "http://localhost:5100",
+      "applicationUrl": "http://localhost:5120",
       "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
     }
   }

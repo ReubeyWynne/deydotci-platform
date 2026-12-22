@@ -1,6 +1,7 @@
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Api.Contracts;
 using Deydotci.Platform.Identity;
+using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Wolverine;
 using Wolverine.Http;
@@ -10,7 +11,7 @@ namespace Deydotci.Platform.Api;
 public static class AccessEndpoints
 {
     [WolverineGet("/api/orgs/{org}/members", OperationId = "ListMembers"), RequirePermission(Permissions.AccessDelegate)]
-    public static async Task<MembersView> List(int? page, SignedInMember member, IdentityProviders providers, DevelopmentSignInOption development,
+    public static async Task<MembersView> List(int? page, SignedInMember member, IdentityProviders providers,
         IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
         var now = clock.GetUtcNow();
@@ -20,7 +21,7 @@ public static class AccessEndpoints
                 [.. row.Grants.Select(g => g.Grant.ToView(member.Chart, now, g.Revocable))]))],
             new(members.Page, members.PageCount, members.Total),
             member.UnitsWith(PermissionKey.AccessDelegate, now), [.. RoleCatalogue.All.Select(role => new RoleView(role.Id.Value, role.Name))],
-            Delegation.CanEndMemberships(member.Access, member.Chart, now), providers.All.Count > 0, development.On);
+            Delegation.CanEndMemberships(member.Access, member.Chart, now), providers.All.Count > 0);
     }
 
     [WolverinePost("/api/orgs/{org}/invitations", OperationId = "InviteMember"), RequirePermission(Permissions.AccessDelegate)]

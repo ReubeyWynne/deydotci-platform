@@ -14,7 +14,7 @@ On organisation switch, validate the destination membership, permitted provider,
 
 ## Consequences and check
 
-The host federates with each provider itself for now, and issues only its own session cookie. [ADR 010](010-broker.md) compares that with OpenIddict and an operated broker. Account for signing key rotation, revocation, provider migration and recovery.
+The identity host federates with each provider and issues the tokens that the other hosts trust. [ADR 010](010-broker.md) compares that with an operated broker. Account for signing key rotation, revocation, provider migration and recovery.
 
 A sensitive action needs a sign-in from the last ten minutes, which the provider's `auth_time` proves. Linking another provider needs the same.
 

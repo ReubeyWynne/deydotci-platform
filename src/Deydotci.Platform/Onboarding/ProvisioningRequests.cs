@@ -37,12 +37,12 @@ public sealed class ProvisioningRequests(IControlPlaneStore store, IMessageBus b
         }
     }
 
-    /// <summary>The request, when this caller made it.</summary>
-    public async Task<ProvisioningRequest?> FindAsync(Guid request, string? caller, CancellationToken cancellation)
+    /// <summary>The request, when this person made it.</summary>
+    public async Task<ProvisioningRequest?> FindAsync(Guid request, IdentityId? person, CancellationToken cancellation)
     {
-        if (caller is null) return null;
+        if (person is not { } identity) return null;
         await using var session = store.QuerySession();
-        return await session.LoadAsync<ProvisioningRequest>(request, cancellation) is { } record && record.BelongsTo(caller) ? record : null;
+        return await session.LoadAsync<ProvisioningRequest>(request, cancellation) is { } record && record.BelongsTo(identity) ? record : null;
     }
 
     public Task ResumeAsync(Guid request, CancellationToken cancellation) => bus.InvokeAsync(new ResumeProvisioning(request), cancellation);

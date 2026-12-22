@@ -1,6 +1,6 @@
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Api.Contracts;
-using Deydotci.Platform.Identity;
+using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Workforce;
 using Microsoft.AspNetCore.Mvc;
@@ -31,12 +31,12 @@ public static class WorkforceEndpoints
         Results.Text(await bus.InvokeForTenantAsync<string>(member.Tenant, new ExportWorkers(member.Organisation, member.Id), cancellation), "text/csv; charset=utf-8");
 
     [WolverineGet("/api/orgs/{org}/workers/{worker}", OperationId = "GetWorker"), RequirePermission(Permissions.WorkforceRead)]
-    public static async Task<WorkerDetailView> Get(string worker, SignedInMember member, HttpContext http, MemberLookup members, IdentityProviders providers,
+    public static async Task<WorkerDetailView> Get(string worker, SignedInMember member, IdentityProviders providers,
         IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
         var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(member.Tenant, new GetWorker(member.Organisation, member.Id,
-            new(ParseId.Address(worker)), SessionCookie.AuthenticationsOf(http.User)), cancellation) ?? throw Refusals.NotFound();
-        var stepUp = detail.StepUp?.ToStepUp(providers, await members.LinkedProvidersAsync(member.Account.Identity, cancellation));
+            new(ParseId.Address(worker)), member.Caller.SignIns), cancellation) ?? throw Refusals.NotFound();
+        var stepUp = detail.StepUp?.ToStepUp(providers, member.Caller.LinkedProviders);
         return new(member.ToContext(clock.GetUtcNow()), ToView(detail.Row), detail.Explanation, [.. detail.Held.Select(kind => kind.Same<DetailKind>())],
             detail.CanRecord, detail.CanDisclose, stepUp);
     }
@@ -51,17 +51,17 @@ public static class WorkforceEndpoints
     /// holds the refusals.
     /// </summary>
     [WolverinePost("/api/orgs/{org}/workers/{worker}/disclosures", OperationId = "DiscloseDetail"), RequirePermission(Permissions.WorkforceRead)]
-    public static async Task<DisclosedDetail> Disclose(string worker, DiscloseDetail body, SignedInMember member, HttpContext http, MemberLookup members,
+    public static async Task<DisclosedDetail> Disclose(string worker, DiscloseDetail body, SignedInMember member, HttpContext http,
         IdentityProviders providers, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
         http.Response.Headers.CacheControl = "no-store";
         var answer = await bus.InvokeForTenantAsync<Disclosure>(member.Tenant, new DiscloseWorkerDetail(member.Organisation, member.Id,
             ParseId.Of<WorkerId>(worker), DisclosureId.New(), body.Kind.Same<DetailCategory>(), body.Purpose.Same<DisclosurePurpose>(),
-            SessionCookie.AuthenticationsOf(http.User)), cancellation);
+            member.Caller.SignIns), cancellation);
         return answer.Outcome switch
         {
             DisclosureOutcome.Disclosed => new(member.ToContext(clock.GetUtcNow()), answer.Value!.Reveal()),
-            DisclosureOutcome.StepUpRequired => throw Refusals.StepUp(answer.StepUp!, providers, await members.LinkedProvidersAsync(member.Account.Identity, cancellation)),
+            DisclosureOutcome.StepUpRequired => throw Refusals.StepUp(answer.StepUp!, providers, member.Caller.LinkedProviders),
             DisclosureOutcome.AccessDenied => throw new AccessDeniedException(answer.Explanation),
             _ => throw Refusals.NotFound(),
         };

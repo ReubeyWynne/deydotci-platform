@@ -23,7 +23,7 @@ using Xunit;
 
 namespace Deydotci.Platform.Api;
 
-/// <summary>The sign-in host with every log line kept, at the most detailed level.</summary>
+/// <summary>The sign-in hosts with every log line kept, at the most detailed level.</summary>
 public sealed class DisclosureFixture : SignInFixture
 {
     public OpenBaoServer Keys { get; } = new();
@@ -38,9 +38,9 @@ public sealed class DisclosureFixture : SignInFixture
 
     public ConcurrentQueue<string> Log { get; } = [];
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureEveryHost(IWebHostBuilder builder)
     {
-        base.ConfigureWebHost(builder);
+        base.ConfigureEveryHost(builder);
         builder.ConfigureLogging(logging => logging.ClearProviders().AddFilter(null, LogLevel.Trace).AddProvider(new Collector(Log)));
         builder.UseSetting("Logging:LogLevel:Default", "Trace").UseSetting("Keys:Address", Keys.Address);
     }
@@ -57,7 +57,7 @@ public sealed class DisclosureFixture : SignInFixture
 }
 
 /// <summary>The board examples for confidential details, through the pages, PostgreSQL and real sign-ins.</summary>
-[Verifies(typeof(WorkforceEndpoints)), Verifies(typeof(SignInEndpoints), nameof(SignInEndpoints.Link)), Verifies(typeof(SignInEndpoints), nameof(SignInEndpoints.Check))]
+[Verifies(typeof(WorkforceEndpoints))]
 public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<DisclosureFixture>
 {
     private const string Reveal = "Reveal a confidential detail";
@@ -128,11 +128,11 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         using (var revealed = await ben.Site.Submit(await ben.Site.Page(nell), Reveal, Attempt))
         {
             Assert.Equal((HttpStatusCode.OK, true), (revealed.StatusCode, revealed.Headers.CacheControl?.NoStore == true));
-            Assert.Equal(secret, (await Person.Read(revealed)).QuerySelector(".disclosed")!.TextContent);
+            Assert.Equal(secret, (await Browser.Read(revealed)).QuerySelector(".disclosed")!.TextContent);
         }
 
         // Eleven minutes later the page offers a sign-in instead, and the action itself refuses too.
-        app.Age(ben, TimeSpan.FromMinutes(11));
+        await app.Age(ben, TimeSpan.FromMinutes(11));
         page = await ben.Site.Page(nell);
         Assert.DoesNotContain(page.QuerySelectorAll("form"), form => form.GetAttribute("aria-label") == Reveal);
         var again = page.QuerySelector(".step-up a")!.GetAttribute("href")!;
@@ -213,28 +213,28 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         Assert.DoesNotContain(secret, moved.Html);
     }
 
-    [Fact, Verifies(typeof(LinkProviderHandler), nameof(LinkProviderHandler.Handle))]
+    [Fact]
     public async Task AnOldSessionCannotLinkAnAccountThatWouldThenMeetStepUp()
     {
         var harbour = await app.NewAccount("harbour", "Ada");
         using var ada = app.NewPerson();
         await ada.Register("harbour", harbour, "Ada");
-        app.Age(ada, TimeSpan.FromMinutes(11));
+        await app.Age(ada, TimeSpan.FromMinutes(11));
 
         // Someone at Ada's unlocked browser tries both ways to link an account of their own.
         var mallory = await app.NewAccount("meridian", "Mallory");
-        var refused = await Read(ada.Site.Get("/sign-in/meridian?link=true"));
-        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        using var refused = await ada.Follow("/sign-in/meridian?link=true");
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         using (var offered = await ada.Follow("/sign-in/meridian", mallory))
         using (var linked = await ada.Submit(offered, "Link this sign-in"))
             Assert.Equal(HttpStatusCode.Forbidden, linked.StatusCode);
         Assert.Equal("Linked: Harbour", (await ada.Site.Page("/")).QuerySelector(".linked-providers")!.TextContent);
 
-        // Ada signs in again through Harbour, and the link then carries on by itself.
-        var again = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(refused.Html).QuerySelector("a[href^='/sign-in/harbour']")!.GetAttribute("href")!;
-        using (var back = await ada.Follow(again, harbour))
-            Assert.Equal("/sign-in/meridian?link=true", back.Headers.Location?.OriginalString);
-        Assert.Equal(HttpStatusCode.Found, await ada.Status("/sign-in/meridian?link=true"));
+        // After a new sign-in through Harbour, the link carries on by itself and asks for confirmation.
+        var again = (await Browser.Read(refused)).QuerySelector("a[href^='/sign-in/harbour']")!.GetAttribute("href")!;
+        using var confirm = await ada.Follow(new Uri(PlatformHost.IdentityAddress, again).ToString(), harbour, mallory);
+        Assert.Equal(HttpStatusCode.OK, confirm.StatusCode);
+        Assert.Contains("Link Meridian to your account", (await Browser.Read(confirm)).Body!.TextContent);
     }
 
     /// <summary>

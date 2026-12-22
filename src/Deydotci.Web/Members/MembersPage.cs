@@ -19,14 +19,6 @@ public sealed record MembersPage(MembersView View) : Page
         View.CanInvite ? Shell.Section("Invite a member", [
             Forms.Post(new Invite(Org), "Invite a member", [Forms.Input("invite", "Name of the person to invite", "name"), Forms.Submit("Create invitation")]),
         ]) : null,
-        View.CanAddDirectly ? Shell.Section("Add a member", [
-            Forms.Post(new AddMember(Org), "Add a member", [
-                Forms.Input("member", "Display name", "name"),
-                Forms.Hidden("member", "membership", Forms.NewId()),
-                Forms.Hidden("member", "identity", Forms.NewId()),
-                Forms.Submit("Add member"),
-            ]),
-        ], "Only the development sign-in can open this member.") : null,
     ]);
 
     private Widget Member(MemberView member) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [

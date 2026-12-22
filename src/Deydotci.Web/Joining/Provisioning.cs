@@ -14,7 +14,7 @@ public sealed partial record ProvisionOrganisation
             "dedicated" => StorageKind.Dedicated,
             _ => throw new RefusedException("Choose shared or dedicated storage."),
         };
-        var accepted = await api.StartProvisioning(new() { Request = form.Text("request"), Name = form.Text("name"), Founder = form.Text("founder"), Storage = storage }, cancellation);
+        var accepted = await api.StartProvisioning(new() { Request = form.Text("request"), Name = form.Text("name"), Storage = storage }, cancellation);
         return Results.Redirect(new ShowProvisioning(accepted.Id).Url);
     }
 }

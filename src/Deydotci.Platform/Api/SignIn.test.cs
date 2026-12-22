@@ -6,11 +6,13 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using AngleSharp.Html.Dom;
-using AngleSharp.Html.Parser;
+using Deydotci.Identity.Accounts;
+using Deydotci.Identity.SignIn;
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
@@ -20,8 +22,9 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Testcontainers.PostgreSql;
 using Wolverine;
 using Xunit;
@@ -29,12 +32,14 @@ using Xunit;
 namespace Deydotci.Platform.Api;
 
 /// <summary>
-/// The host without the development sign-in, against PostgreSQL and a Keycloak server with two realms. The realms are
+/// The hosts without the development sign-in, against PostgreSQL and a Keycloak server with two realms. The realms are
 /// the ones that local development uses.
 /// </summary>
-public class SignInFixture : WebApplicationFactory<Program>, IAsyncLifetime
+public class SignInFixture : PlatformHost, IAsyncLifetime
 {
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    protected override string Connection => postgres.GetConnectionString();
 
     private readonly IContainer keycloak = new ContainerBuilder("keycloak/keycloak:26.8.4")
         .WithCommand("start-dev", "--import-realm")
@@ -53,24 +58,21 @@ public class SignInFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public virtual async ValueTask InitializeAsync() => await Task.WhenAll(postgres.StartAsync(Cancel), keycloak.StartAsync(Cancel));
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureIdentity(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development")
-            .UseSetting("ConnectionStrings:Platform", postgres.GetConnectionString())
-            .UseSetting("Logging:LogLevel:Default", "Critical")
-            .WithPagesOnTestServer();
+        builder.UseSetting("Auth:DevelopmentSignIn", "false");
         foreach (var realm in new[] { "harbour", "meridian" })
             builder.UseSetting($"Auth:Providers:{realm}:Authority", $"{Provider}/realms/{realm}");
     }
 
-    /// <summary>Adds an account with its own username to a realm. The password is the username.</summary>
+    /// <summary>Adds an account to a realm. Its username starts with the realm's name and is also its password.</summary>
     public async Task<string> NewAccount(string realm, string name, string? email = null)
     {
         // Keycloak's admin tokens last a minute, so each call asks for one.
         using var signIn = await admin.PostAsync($"{Provider}/realms/master/protocol/openid-connect/token", new FormUrlEncodedContent(
             new Dictionary<string, string> { ["grant_type"] = "password", ["client_id"] = "admin-cli", ["username"] = "admin", ["password"] = "admin" }), Cancel);
         var token = (await signIn.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("access_token").GetString();
-        var username = $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}"[..20];
+        var username = $"{realm}-{name.ToLowerInvariant()}-{Guid.NewGuid():N}"[..32];
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{Provider}/admin/realms/{realm}/users")
         {
             Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token) },
@@ -86,22 +88,22 @@ public class SignInFixture : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>
-    /// Makes every sign-in of a person's session older, as if they had left the browser open. It rewrites the platform's
-    /// own cookie with the host's keys.
+    /// Makes every sign-in of a person's session older, as if they had left the browser open. It rewrites the identity
+    /// host's own cookie with that host's keys. The pages then get a token from that session.
     /// </summary>
-    public void Age(Person person, TimeSpan age)
+    public async Task Age(Person person, TimeSpan age)
     {
-        const string scheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
-        var format = Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>()
-            .Get(scheme).TicketDataFormat;
-        var ticket = format.Unprotect(person.Site.Cookie("deydotci"))!;
-        var identity = SessionCookie.IdentityOf(ticket.Principal)!.Value;
-        var aged = SessionCookie.AuthenticationsOf(ticket.Principal).Aggregate(new System.Security.Claims.ClaimsPrincipal(),
-            (principal, sign) => SessionCookie.Principal(principal, identity, sign with { At = sign.At - age }));
-        person.Site.SetCookie("deydotci", format.Protect(new(aged, ticket.Properties, scheme)));
+        const string scheme = CookieAuthenticationDefaults.AuthenticationScheme, cookie = "deydotci.identity";
+        var format = Identity.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(scheme).TicketDataFormat;
+        var ticket = format.Unprotect(person.Site.Cookie(cookie, IdentityAddress))!;
+        var aged = ticket.Principal.Claims.Select(claim => claim.Type != Session.SignInsClaim ? claim
+            : new Claim(claim.Type, (CompletedSignIn.Parse(claim.Value) is var sign ? sign with { At = sign.At - age } : default).ToString()));
+        person.Site.SetCookie(cookie, format.Protect(new(new ClaimsPrincipal(new ClaimsIdentity(aged, scheme)), ticket.Properties, scheme)), IdentityAddress);
+        using var back = await person.Follow("/sign-in");
+        Assert.Equal((HttpStatusCode.Found, "/"), (back.StatusCode, back.Headers.Location?.OriginalString));
     }
 
-    public Person NewPerson() => new(Browser.For(this));
+    public Person NewPerson() => new(NewBrowser());
 
     internal static string RepositoryRoot()
     {
@@ -141,7 +143,7 @@ public sealed class LocalhostCookies() : DelegatingHandler(new HttpClientHandler
     }
 }
 
-/// <summary>One person at one computer: a browser on the platform, and the same browser's cookies at the providers.</summary>
+/// <summary>One person at one computer: a browser at the hosts, and the same browser's cookies at the providers.</summary>
 public sealed class Person(Browser site) : IDisposable
 {
     private readonly HttpClient providers = new(new LocalhostCookies());
@@ -151,31 +153,24 @@ public sealed class Person(Browser site) : IDisposable
     public Browser Site => site;
 
     /// <summary>
-    /// Follows a sign-in link through the provider and back, and returns the platform's answer: a redirect for a known
-    /// account, or the page that asks for confirmation.
+    /// Follows a sign-in link through the hosts and the provider, and returns where it ends: the redirect of the pages for
+    /// a known account, or a page of the identity host. Each provider gets the account from its own realm.
     /// </summary>
-    public async Task<HttpResponseMessage> Follow(string link, string account)
+    public async Task<HttpResponseMessage> Follow(string link, params string[] accounts) =>
+        await site.Arrive(await site.Get(link), address => VisitAsync(address, accounts));
+
+    private async Task<Uri> VisitAsync(Uri next, string[] accounts)
     {
-        Uri next;
-        using (var challenge = await site.Get(link))
-        {
-            Assert.True(challenge.StatusCode == HttpStatusCode.Found, $"{link} answered {(int)challenge.StatusCode}.");
-            next = challenge.Headers.Location!;
-        }
-        // The page's own redirect leads to the host's challenge, which leads to the provider.
-        Assert.StartsWith("/auth/", next.OriginalString);
-        using (var challenge = await site.Get(next.OriginalString))
-            next = challenge.Headers.Location!;
-        Assert.True(next.IsAbsoluteUri, $"The challenge led to {next} and not to a provider.");
-        // The provider may move between pages of its own before it shows the login form or returns to the platform.
-        for (var step = 0; !next.AbsolutePath.StartsWith("/signin-oidc/", StringComparison.Ordinal); step++)
+        // The provider may move between pages of its own before it shows the login form or returns the browser.
+        for (var step = 0; !next.IsDefaultPort; step++)
         {
             Assert.True(step < 5, $"The provider kept the browser at {next}.");
             var answer = await providers.GetAsync(next, Cancel);
             if (answer.StatusCode == HttpStatusCode.OK)
             {
-                var page = await Read(answer);
+                var page = await Browser.Read(answer);
                 answer.Dispose();
+                var account = accounts.Single(account => next.AbsolutePath.StartsWith($"/realms/{account.Split('-')[0]}/", StringComparison.Ordinal));
                 var fields = new Dictionary<string, string> { ["username"] = account, ["password"] = account };
                 answer = await providers.PostAsync(page.QuerySelector("form")!.GetAttribute("action"), new FormUrlEncodedContent(fields), Cancel);
             }
@@ -185,9 +180,7 @@ public sealed class Person(Browser site) : IDisposable
                 next = answer.Headers.Location!;
             }
         }
-        using var callback = await site.Get(next.PathAndQuery);
-        Assert.Equal((HttpStatusCode.Found, "/sign-in/complete"), (callback.StatusCode, callback.Headers.Location?.OriginalString));
-        return await site.Get("/sign-in/complete");
+        return next;
     }
 
     /// <summary>Signs in with an account that nobody has used, and creates an identity for it.</summary>
@@ -212,8 +205,7 @@ public sealed class Person(Browser site) : IDisposable
         Assert.Equal((HttpStatusCode.Found, returnTo), (answer.StatusCode, answer.Headers.Location?.OriginalString));
     }
 
-    public async Task<string> Provision(string name) =>
-        await site.Provision(await site.Page("/"), new Dictionary<string, string> { ["name"] = name });
+    public Task<string> Provision(string name) => site.Provision(name);
 
     /// <summary>Submits a form of a page and returns the status.</summary>
     public async Task<HttpStatusCode> Submit(string page, string form, Dictionary<string, string>? values = null)
@@ -222,34 +214,21 @@ public sealed class Person(Browser site) : IDisposable
         return response.StatusCode;
     }
 
+    /// <summary>Submits a form of the page where a sign-in stopped, and follows the sign-in from there.</summary>
     public async Task<HttpResponseMessage> Submit(HttpResponseMessage page, string form, Dictionary<string, string>? values = null) =>
-        await site.Submit(await Read(page), form, values);
+        await site.Arrive(await site.Submit(await Browser.Read(page), form, values, page.RequestMessage!.RequestUri));
 
-    /// <summary>Creates an invitation and returns its path.</summary>
-    public async Task<string> Invite(string organisation, string name)
-    {
-        using var response = await site.Submit(await site.Page(organisation + "/members"), "Invite a member", new Dictionary<string, string> { ["name"] = name });
-        return new Uri((await Read(response)).QuerySelector(".invitation-link")!.TextContent).AbsolutePath;
-    }
+    public Task<string> Invite(string organisation, string name) => site.Invite(organisation, name);
 
     public async Task<HttpResponseMessage> Accept(string invitation) => await site.Post(invitation + "/accept", new Dictionary<string, string>());
 
-    /// <summary>Accepts an invitation and follows the progress page until the organisation opens. Returns its path.</summary>
-    public async Task<string> Join(string invitation)
-    {
-        using var accepted = await Accept(invitation);
-        Assert.True(accepted.StatusCode == HttpStatusCode.Found, $"The invitation answered {(int)accepted.StatusCode}.");
-        return await site.Opened(accepted.Headers.Location!.OriginalString);
-    }
+    public Task<string> Join(string invitation) => site.Join(invitation);
 
     public async Task<HttpStatusCode> Status(string path)
     {
         using var response = await site.Get(path);
         return response.StatusCode;
     }
-
-    public static async Task<IHtmlDocument> Read(HttpResponseMessage response) =>
-        new HtmlParser().ParseDocument(await response.Content.ReadAsStringAsync(Cancel));
 
     public void Dispose()
     {
@@ -259,10 +238,8 @@ public sealed class Person(Browser site) : IDisposable
 }
 
 /// <summary>The board examples for signing in, linking and switching, through real OpenID Connect redirects.</summary>
-[Verifies(typeof(SignInEndpoints), nameof(SignInEndpoints.MapChallenge)), Verifies(typeof(SignInEndpoints), nameof(SignInEndpoints.Check)), Verifies(typeof(SignInEndpoints), nameof(SignInEndpoints.Complete)), Verifies(typeof(SignInEndpoints), nameof(SignInEndpoints.Register)), Verifies(typeof(SignInEndpoints), nameof(SignInEndpoints.Link))]
-[Verifies(typeof(ProviderSignIn), nameof(ProviderSignIn.AddProviders)), Verifies(typeof(ProviderSignIn), nameof(ProviderSignIn.Challenge)), Verifies(typeof(ProviderSignIn), nameof(ProviderSignIn.PendingAsync))]
-[Verifies(typeof(MemberLookup), nameof(MemberLookup.FindAsync)), Verifies(typeof(MemberLookup), nameof(MemberLookup.LinkedProvidersAsync))]
-[Verifies(typeof(RegisterIdentityHandler), nameof(RegisterIdentityHandler.Handle))]
+[Verifies(typeof(Caller), nameof(Caller.Of)), Verifies(typeof(SessionEndpoints))]
+[Verifies(typeof(MemberLookup), nameof(MemberLookup.FindAsync))]
 public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -271,9 +248,10 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
 
     private async Task<int> Bindings(string provider, string name)
     {
-        await using var session = app.Services.GetRequiredService<IControlPlaneStore>().QuerySession();
-        var identities = (await session.Query<IdentityAccount>().Where(account => account.DisplayName == name).ToListAsync(Cancel)).Select(a => a.Id).ToArray();
-        return (await session.Query<ProviderBinding>().Where(b => b.Provider == provider).ToListAsync(Cancel)).Count(b => identities.Contains(b.IdentityKey));
+        using var scope = app.Identity.CreateScope();
+        var database = scope.ServiceProvider.GetRequiredService<IdentityDatabase>();
+        var accounts = database.Accounts.Where(account => account.DisplayName == name).Select(account => account.Id).ToArray();
+        return database.Bindings.Count(binding => binding.Provider == provider && accounts.Contains(binding.AccountId));
     }
 
     private async Task<MemberAccess[]> Members(string organisation)
@@ -293,7 +271,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using (var first = await ada.Follow("/sign-in/harbour", harbour))
         {
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-            Assert.Contains("first time", (await Person.Read(first)).Body!.TextContent);
+            Assert.Contains("first time", (await Browser.Read(first)).Body!.TextContent);
         }
         Assert.DoesNotContain("Signed in as", (await ada.Site.Page("/")).Body!.TextContent);
         var name = "Ada " + Guid.NewGuid().ToString("N");
@@ -304,11 +282,11 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         // The same email address at another provider is another account that nobody has used.
         using var other = app.NewPerson();
         using var second = await other.Follow("/sign-in/meridian", meridian);
-        Assert.Contains("first time", (await Person.Read(second)).Body!.TextContent);
+        Assert.Contains("first time", (await Browser.Read(second)).Body!.TextContent);
         Assert.Equal(0, await Bindings("meridian", name));
     }
 
-    [Fact, Verifies(typeof(LinkProviderHandler), nameof(LinkProviderHandler.Handle))]
+    [Fact]
     public async Task ALinkedProviderOpensTheSameIdentityAndCannotMoveToAnother()
     {
         var (harbour, meridian) = (await app.NewAccount("harbour", "Ada"), await app.NewAccount("meridian", "Ada"));
@@ -341,14 +319,14 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using (var closed = await visitor.Site.Get($"/orgs/{Guid.NewGuid():N}"))
         {
             Assert.Equal(HttpStatusCode.Unauthorized, closed.StatusCode);
-            Assert.Contains("Sign in first", (await Person.Read(closed)).Body!.TextContent);
+            Assert.Contains("Sign in first", (await Browser.Read(closed)).Body!.TextContent);
         }
-        Assert.Equal(HttpStatusCode.Unauthorized, await visitor.Status("/sign-in/harbour?link=true"));
-        Assert.Equal(HttpStatusCode.NotFound, await visitor.Status("/sign-in/unknown"));
-        Assert.Equal(HttpStatusCode.BadRequest, await visitor.Status("/sign-in/complete"));
-        // The address that starts the redirect answers a request that skipped the page's check with that page.
-        using (var skipped = await visitor.Site.Get("/auth/harbour?link=true"))
-            Assert.Equal((HttpStatusCode.Found, "/sign-in/harbour?link=true"), (skipped.StatusCode, skipped.Headers.Location?.OriginalString));
+        foreach (var (link, expected) in new[]
+        {
+            ("/sign-in/harbour?link=true", HttpStatusCode.Unauthorized), ("/sign-in/unknown", HttpStatusCode.NotFound),
+            (new Uri(PlatformHost.IdentityAddress, "/sign-in/complete").ToString(), HttpStatusCode.BadRequest),
+        })
+            using (var stopped = await visitor.Follow(link)) Assert.Equal((link, expected), (link, stopped.StatusCode));
 
         using var ada = app.NewPerson();
         await ada.Register("harbour", await app.NewAccount("harbour", "Ada"), "Ada");
@@ -386,7 +364,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using (var refused = await again.Site.Get(acme))
         {
             Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
-            var links = (await Person.Read(refused)).QuerySelectorAll("a[href^='/sign-in/']").Select(a => a.GetAttribute("href")).ToArray();
+            var links = (await Browser.Read(refused)).QuerySelectorAll("a[href^='/sign-in/']").Select(a => a.GetAttribute("href")).ToArray();
             Assert.Equal([$"/sign-in/meridian?returnTo={Uri.EscapeDataString(acme)}&fresh=true"], links);
         }
         // Every other entry point refuses too. A page request goes to the explanation.
@@ -507,7 +485,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using (var rejected = await olga.Site.Get(progress))
         {
             Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
-            Assert.Contains("can't add members any more", (await Person.Read(rejected)).Body!.TextContent);
+            Assert.Contains("can't add members any more", (await Browser.Read(rejected)).Body!.TextContent);
         }
         // Only the person who is joining sees the progress page.
         Assert.Equal(HttpStatusCode.NotFound, await ada.Status(progress));

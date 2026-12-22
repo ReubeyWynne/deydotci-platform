@@ -334,13 +334,6 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false
-            },
-            {
-              "name": "CanAddDirectly",
-              "type": "Boolean",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
             }
           ],
           "dependencies": [],
@@ -1416,13 +1409,6 @@
               "idAttribute": false
             },
             {
-              "name": "Founder",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
               "name": "Storage",
               "type": "Custom",
               "cardinality": "Single",
@@ -1532,23 +1518,8 @@
       "aggregates": []
     },
     {
-      "id": "DELETE /api/session",
-      "index": 21,
-      "title": "DELETE /api/session",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [],
-      "events": [],
-      "readmodels": [],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
       "id": "GET /api/session",
-      "index": 22,
+      "index": 21,
       "title": "GET /api/session",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1584,14 +1555,6 @@
               "optional": false,
               "idAttribute": false,
               "schema": "ProviderView"
-            },
-            {
-              "name": "DevelopmentAccounts",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": true,
-              "idAttribute": false,
-              "schema": "AccountView"
             }
           ],
           "dependencies": [],
@@ -1606,122 +1569,8 @@
       "aggregates": []
     },
     {
-      "id": "POST /api/sign-in/complete",
-      "index": 23,
-      "title": "POST /api/sign-in/complete",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [],
-      "events": [],
-      "readmodels": [],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
-      "id": "LinkAccount",
-      "index": 24,
-      "title": "LinkAccount",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "LinkAccount/Command/Deydotci.Platform.Api.Contracts.LinkAccount",
-          "title": "LinkAccount",
-          "type": "COMMAND",
-          "slice": "LinkAccount",
-          "fields": [
-            {
-              "name": "Account",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Identity",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "apiEndpoint": "POST /api/sign-in/link",
-          "dependencies": [],
-          "linkedId": "LinkAccount/Command/Deydotci.Platform.Api.Contracts.LinkAccount",
-          "elementCopy": false
-        }
-      ],
-      "events": [],
-      "readmodels": [],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
-      "id": "RegisterAccount",
-      "index": 25,
-      "title": "RegisterAccount",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "RegisterAccount/Command/Deydotci.Platform.Api.Contracts.RegisterAccount",
-          "title": "RegisterAccount",
-          "type": "COMMAND",
-          "slice": "RegisterAccount",
-          "fields": [
-            {
-              "name": "Account",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Name",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "apiEndpoint": "POST /api/sign-in/register",
-          "dependencies": [],
-          "linkedId": "RegisterAccount/Command/Deydotci.Platform.Api.Contracts.RegisterAccount",
-          "elementCopy": false
-        }
-      ],
-      "events": [],
-      "readmodels": [],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
-      "id": "GET /api/sign-in/{provider}",
-      "index": 26,
-      "title": "GET /api/sign-in/{provider}",
-      "status": "Done",
-      "sliceType": "STATE_VIEW",
-      "commands": [],
-      "events": [],
-      "readmodels": [],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
       "id": "OrganisationChart",
-      "index": 27,
+      "index": 22,
       "title": "OrganisationChart",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -2036,7 +1885,7 @@
     },
     {
       "id": "MemberAccess",
-      "index": 28,
+      "index": 23,
       "title": "MemberAccess",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -2520,7 +2369,7 @@
     },
     {
       "id": "AddMember",
-      "index": 29,
+      "index": 24,
       "title": "AddMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2851,7 +2700,7 @@
     },
     {
       "id": "ConfirmMembership",
-      "index": 30,
+      "index": 25,
       "title": "ConfirmMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2899,7 +2748,7 @@
     },
     {
       "id": "GrantAccess",
-      "index": 31,
+      "index": 26,
       "title": "GrantAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3260,7 +3109,7 @@
     },
     {
       "id": "ListMembers",
-      "index": 32,
+      "index": 27,
       "title": "ListMembers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3495,7 +3344,7 @@
     },
     {
       "id": "RevokeAccess",
-      "index": 33,
+      "index": 28,
       "title": "RevokeAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3802,7 +3651,7 @@
     },
     {
       "id": "RevokeMembership",
-      "index": 34,
+      "index": 29,
       "title": "RevokeMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4093,7 +3942,7 @@
     },
     {
       "id": "ClaimInvitation",
-      "index": 35,
+      "index": 30,
       "title": "ClaimInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4244,7 +4093,7 @@
     },
     {
       "id": "EndIdentityMembership",
-      "index": 36,
+      "index": 31,
       "title": "EndIdentityMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4412,7 +4261,7 @@
     },
     {
       "id": "IssueInvitation",
-      "index": 37,
+      "index": 32,
       "title": "IssueInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4487,7 +4336,7 @@
     },
     {
       "id": "JoinOrganisation",
-      "index": 38,
+      "index": 33,
       "title": "JoinOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4505,13 +4354,6 @@
               "optional": false,
               "idAttribute": false,
               "schema": "IdentityId"
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
             },
             {
               "name": "Organisation",
@@ -4548,12 +4390,6 @@
           ],
           "dependencies": [
             {
-              "id": "JoinOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
-              "type": "INBOUND",
-              "title": "IdentityAccount",
-              "elementType": "READMODEL"
-            },
-            {
               "id": "JoinOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
               "type": "INBOUND",
               "title": "IdentityMembership",
@@ -4566,46 +4402,6 @@
       ],
       "events": [],
       "readmodels": [
-        {
-          "id": "JoinOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
-          "title": "IdentityAccount",
-          "type": "READMODEL",
-          "slice": "JoinOrganisation",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "JoinOrganisation/Command/Deydotci.Platform.Identity.JoinOrganisation",
-              "type": "OUTBOUND",
-              "title": "JoinOrganisation",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "JoinOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
-          "elementCopy": false
-        },
         {
           "id": "JoinOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityMembership",
           "title": "IdentityMembership",
@@ -4714,321 +4510,8 @@
       "aggregates": []
     },
     {
-      "id": "LinkProvider",
-      "index": 39,
-      "title": "LinkProvider",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "LinkProvider/Command/Deydotci.Platform.Identity.LinkProvider",
-          "title": "LinkProvider",
-          "type": "COMMAND",
-          "slice": "LinkProvider",
-          "fields": [
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            },
-            {
-              "name": "Account",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "ProviderAccount"
-            },
-            {
-              "name": "Session",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "SessionAuthentication"
-            },
-            {
-              "name": "Binding",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "LinkProvider/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
-              "type": "INBOUND",
-              "title": "IdentityAccount",
-              "elementType": "READMODEL"
-            },
-            {
-              "id": "LinkProvider/ReadModel/Deydotci.Platform.Identity.ProviderBinding",
-              "type": "INBOUND",
-              "title": "ProviderBinding",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "LinkProvider/Command/Deydotci.Platform.Identity.LinkProvider",
-          "elementCopy": false
-        }
-      ],
-      "events": [],
-      "readmodels": [
-        {
-          "id": "LinkProvider/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
-          "title": "IdentityAccount",
-          "type": "READMODEL",
-          "slice": "LinkProvider",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "LinkProvider/Command/Deydotci.Platform.Identity.LinkProvider",
-              "type": "OUTBOUND",
-              "title": "LinkProvider",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "JoinOrganisation/ReadModel/Deydotci.Platform.Identity.IdentityAccount",
-          "elementCopy": true
-        },
-        {
-          "id": "LinkProvider/ReadModel/Deydotci.Platform.Identity.ProviderBinding",
-          "title": "ProviderBinding",
-          "type": "READMODEL",
-          "slice": "LinkProvider",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true
-            },
-            {
-              "name": "IdentityKey",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Provider",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Issuer",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Subject",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "VerifiedAt",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "LinkProvider/Command/Deydotci.Platform.Identity.LinkProvider",
-              "type": "OUTBOUND",
-              "title": "LinkProvider",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "LinkProvider/ReadModel/Deydotci.Platform.Identity.ProviderBinding",
-          "elementCopy": false
-        }
-      ],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
-      "id": "RegisterIdentity",
-      "index": 40,
-      "title": "RegisterIdentity",
-      "status": "Done",
-      "sliceType": "STATE_CHANGE",
-      "commands": [
-        {
-          "id": "RegisterIdentity/Command/Deydotci.Platform.Identity.RegisterIdentity",
-          "title": "RegisterIdentity",
-          "type": "COMMAND",
-          "slice": "RegisterIdentity",
-          "fields": [
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            },
-            {
-              "name": "DisplayName",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Account",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "ProviderAccount"
-            },
-            {
-              "name": "Binding",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "RegisterIdentity/ReadModel/Deydotci.Platform.Identity.ProviderBinding",
-              "type": "INBOUND",
-              "title": "ProviderBinding",
-              "elementType": "READMODEL"
-            }
-          ],
-          "linkedId": "RegisterIdentity/Command/Deydotci.Platform.Identity.RegisterIdentity",
-          "elementCopy": false
-        }
-      ],
-      "events": [],
-      "readmodels": [
-        {
-          "id": "RegisterIdentity/ReadModel/Deydotci.Platform.Identity.ProviderBinding",
-          "title": "ProviderBinding",
-          "type": "READMODEL",
-          "slice": "RegisterIdentity",
-          "fields": [
-            {
-              "name": "Id",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": true
-            },
-            {
-              "name": "IdentityKey",
-              "type": "UUID",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Provider",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Issuer",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Subject",
-              "type": "String",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "VerifiedAt",
-              "type": "DateTime",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false
-            },
-            {
-              "name": "Identity",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "IdentityId"
-            }
-          ],
-          "dependencies": [
-            {
-              "id": "RegisterIdentity/Command/Deydotci.Platform.Identity.RegisterIdentity",
-              "type": "OUTBOUND",
-              "title": "RegisterIdentity",
-              "elementType": "COMMAND"
-            }
-          ],
-          "linkedId": "LinkProvider/ReadModel/Deydotci.Platform.Identity.ProviderBinding",
-          "elementCopy": true
-        }
-      ],
-      "screens": [],
-      "processors": [],
-      "tables": [],
-      "specifications": [],
-      "aggregates": []
-    },
-    {
       "id": "ReserveMembership",
-      "index": 41,
+      "index": 34,
       "title": "ReserveMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5203,7 +4686,7 @@
     },
     {
       "id": "CommitFoundingAccess",
-      "index": 42,
+      "index": 35,
       "title": "CommitFoundingAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5303,7 +4786,7 @@
     },
     {
       "id": "ConfirmFounderMembership",
-      "index": 43,
+      "index": 36,
       "title": "ConfirmFounderMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5358,7 +4841,7 @@
     },
     {
       "id": "ConfirmMember",
-      "index": 44,
+      "index": 37,
       "title": "ConfirmMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5428,7 +4911,7 @@
     },
     {
       "id": "JoinStepCompleted",
-      "index": 45,
+      "index": 38,
       "title": "JoinStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5484,7 +4967,7 @@
     },
     {
       "id": "JoinStepRejected",
-      "index": 46,
+      "index": 39,
       "title": "JoinStepRejected",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5662,7 +5145,7 @@
     },
     {
       "id": "LinkFounder",
-      "index": 47,
+      "index": 40,
       "title": "LinkFounder",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5695,13 +5178,6 @@
                   "optional": false,
                   "idAttribute": false,
                   "schema": "IdentityId"
-                },
-                {
-                  "name": "DisplayName",
-                  "type": "String",
-                  "cardinality": "Single",
-                  "optional": false,
-                  "idAttribute": false
                 },
                 {
                   "name": "Organisation",
@@ -5753,7 +5229,7 @@
     },
     {
       "id": "LinkMember",
-      "index": 48,
+      "index": 41,
       "title": "LinkMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5786,13 +5262,6 @@
                   "optional": false,
                   "idAttribute": false,
                   "schema": "IdentityId"
-                },
-                {
-                  "name": "DisplayName",
-                  "type": "String",
-                  "cardinality": "Single",
-                  "optional": false,
-                  "idAttribute": false
                 },
                 {
                   "name": "Organisation",
@@ -5844,7 +5313,7 @@
     },
     {
       "id": "PrepareStorage",
-      "index": 49,
+      "index": 42,
       "title": "PrepareStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5914,7 +5383,7 @@
     },
     {
       "id": "ProvisionOrganisation",
-      "index": 50,
+      "index": 43,
       "title": "ProvisionOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6395,7 +5864,7 @@
     },
     {
       "id": "ProvisioningStepCompleted",
-      "index": 51,
+      "index": 44,
       "title": "ProvisioningStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6451,7 +5920,7 @@
     },
     {
       "id": "ProvisioningStepFailed",
-      "index": 52,
+      "index": 45,
       "title": "ProvisioningStepFailed",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6514,7 +5983,7 @@
     },
     {
       "id": "ReserveIdentity",
-      "index": 53,
+      "index": 46,
       "title": "ReserveIdentity",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6605,7 +6074,7 @@
     },
     {
       "id": "ResumeJoin",
-      "index": 54,
+      "index": 47,
       "title": "ResumeJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6639,7 +6108,7 @@
     },
     {
       "id": "ResumeProvisioning",
-      "index": 55,
+      "index": 48,
       "title": "ResumeProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6673,7 +6142,7 @@
     },
     {
       "id": "StartJoin",
-      "index": 56,
+      "index": 49,
       "title": "StartJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6715,7 +6184,7 @@
     },
     {
       "id": "StartMembership",
-      "index": 57,
+      "index": 50,
       "title": "StartMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6801,7 +6270,7 @@
     },
     {
       "id": "StartProvisioning",
-      "index": 58,
+      "index": 51,
       "title": "StartProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6843,7 +6312,7 @@
     },
     {
       "id": "DiscloseWorkerDetail",
-      "index": 59,
+      "index": 52,
       "title": "DiscloseWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7211,7 +6680,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 60,
+      "index": 53,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7432,7 +6901,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 61,
+      "index": 54,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7776,7 +7245,7 @@
     },
     {
       "id": "ListDisclosures",
-      "index": 62,
+      "index": 55,
       "title": "ListDisclosures",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8011,7 +7480,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 63,
+      "index": 56,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8246,7 +7715,7 @@
     },
     {
       "id": "RecordWorkerDetail",
-      "index": 64,
+      "index": 57,
       "title": "RecordWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",

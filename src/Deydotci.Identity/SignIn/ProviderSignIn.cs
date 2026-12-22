@@ -1,14 +1,13 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
-using Deydotci.Platform.Identity;
-using Deydotci.Platform.Shared;
+using Deydotci.Identity.Accounts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
-namespace Deydotci.Platform.Api;
+namespace Deydotci.Identity.SignIn;
 
 /// <summary>One provider's settings, from <c>Auth:Providers:{key}</c>.</summary>
 public sealed class ProviderSettings
@@ -25,22 +24,37 @@ public sealed class ProviderSettings
     public bool RequireHttpsMetadata { get; set; } = true;
 }
 
-/// <summary>A verified sign-in at a provider that isn't yet, or not yet again, a session of the platform.</summary>
-public sealed record VerifiedSignIn(ProviderAccount Account, string? Name, DateTimeOffset? At, string ReturnTo, IdentityId? LinkTo)
+/// <summary>One OpenID Connect provider that this host trusts. <see cref="Key"/> is stable: addresses, tokens and organisations' policies refer to it.</summary>
+public sealed record Provider(string Key, string Name);
+
+/// <summary>The registered providers. The host reads them from configuration at start-up.</summary>
+public sealed class Providers(IEnumerable<Provider> providers)
 {
-    public SessionAuthentication Authentication => new(Account.Provider, At);
+    public IReadOnlyList<Provider> All { get; } = [.. providers];
+
+    public Provider Find(string key) => All.FirstOrDefault(provider => provider.Key == key)
+        ?? throw new RefusedException(StatusCodes.Status404NotFound, "Nobody can sign in with this provider.");
+}
+
+/// <summary>A verified sign-in at a provider that isn't yet, or not yet again, a session here.</summary>
+public sealed record VerifiedSignIn(ProviderAccount Account, string? Name, DateTimeOffset? At, string ReturnTo, Guid? LinkTo)
+{
+    public CompletedSignIn SignIn => new(Account.Provider, At);
+
+    /// <summary>Identifies the provider account in a form, so that a submitted form can't confirm another one.</summary>
+    public string Key => Account.Key.ToString("N");
 }
 
 /// <summary>
 /// Signs people in through each registered OpenID Connect provider. The provider's answer first goes into a cookie of
-/// its own that lasts ten minutes. <see cref="SignInEndpoints"/> then decides whether it opens a session.
+/// its own that lasts ten minutes. <see cref="CompleteSignIn"/> then decides whether it opens a session.
 /// </summary>
 public static partial class ProviderSignIn
 {
-    /// <summary>The short-lived cookie between the provider's answer and the platform's own session.</summary>
-    public const string PendingScheme = "deydotci.pending";
+    /// <summary>The short-lived cookie between the provider's answer and this host's own session.</summary>
+    public const string PendingScheme = "deydotci.identity.pending";
 
-    private const string Issuer = "issuer", Provider = "provider", ReturnTo = "return", LinkTo = "link";
+    private const string Issuer = "issuer", ProviderKey = "provider", ReturnTo = "return", LinkTo = "link";
 
     public static string SchemeOf(string provider) => "oidc-" + provider;
 
@@ -48,7 +62,7 @@ public static partial class ProviderSignIn
     {
         var settings = configuration.GetSection("Auth:Providers").GetChildren()
             .Select(section => (section.Key, Value: section.Get<ProviderSettings>() ?? new())).ToArray();
-        authentication.Services.AddSingleton(new IdentityProviders(settings.Select(s => new IdentityProvider(s.Key, s.Value.Name))));
+        authentication.Services.AddSingleton(new Providers(settings.Select(s => new Provider(s.Key, s.Value.Name))));
         authentication.AddCookie(PendingScheme, options =>
         {
             options.Cookie.Name = PendingScheme;
@@ -58,9 +72,9 @@ public static partial class ProviderSignIn
         });
         foreach (var (key, provider) in settings)
         {
-            // The last four are the pages' own paths under /sign-in.
-            if (!KeyPattern().IsMatch(key) || key is SessionAuthentication.Development or "complete" or "failed" or "link" or "register")
-                throw new InvalidOperationException($"'{key}' can't be a provider key. Use lower-case letters, digits and hyphens, and avoid the platform's own words.");
+            // These are this host's own paths under /sign-in.
+            if (!KeyPattern().IsMatch(key) || key is CompletedSignIn.Development or "complete" or "failed" or "link" or "register")
+                throw new InvalidOperationException($"'{key}' can't be a provider key. Use lower-case letters, digits and hyphens, and avoid this host's own words.");
             if (provider is { Name: "" } or { Authority: "" } or { ClientId: "" })
                 throw new InvalidOperationException($"The provider '{key}' needs a Name, an Authority and a ClientId.");
             authentication.AddOpenIdConnect(SchemeOf(key), provider.Name, options => Configure(options, key, provider));
@@ -85,15 +99,15 @@ public static partial class ProviderSignIn
         options.NonceCookie.SameSite = SameSiteMode.Lax;
         options.NonceCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.MapInboundClaims = false;
-        // The platform never asks for an email address, so no code can match accounts on one.
+        // This host never asks for an email address, so no code can match accounts on one.
         options.Scope.Clear();
         options.Scope.Add("openid");
         options.Scope.Add("profile");
         options.Events.OnTokenValidated = context =>
         {
-            // Keep the validated issuer, and drop every claim that the platform doesn't use.
+            // Keep the validated issuer, and drop every claim that nothing uses.
             context.Properties!.Items[Issuer] = context.SecurityToken.Issuer;
-            context.Properties.Items[Provider] = key;
+            context.Properties.Items[ProviderKey] = key;
             var kept = context.Principal!.Claims.Where(claim => claim.Type is "sub" or "name" or "auth_time");
             context.Principal = new ClaimsPrincipal(new ClaimsIdentity(kept, context.Scheme.Name));
             return Task.CompletedTask;
@@ -110,11 +124,11 @@ public static partial class ProviderSignIn
     /// Sends the browser to a provider. <paramref name="fresh"/> asks the provider to authenticate the person again,
     /// instead of reusing its own session. A link always asks, so that the person sees which account they link.
     /// </summary>
-    public static IResult Challenge(string provider, string? returnTo, bool fresh, IdentityId? linkTo)
+    public static IResult Challenge(string provider, string? returnTo, bool fresh, Guid? linkTo)
     {
         var properties = new OpenIdConnectChallengeProperties { RedirectUri = "/sign-in/complete" };
         properties.Items[ReturnTo] = LocalPath(returnTo);
-        if (linkTo is { } identity) properties.Items[LinkTo] = identity.Value.ToString("N");
+        if (linkTo is { } account) properties.Items[LinkTo] = account.ToString("N");
         if (fresh || linkTo is not null)
         {
             properties.Prompt = OpenIdConnectPrompt.Login;
@@ -130,12 +144,12 @@ public static partial class ProviderSignIn
         var result = await http.AuthenticateAsync(PendingScheme);
         if (!result.Succeeded || result.Properties is not { } properties) return null;
         if (result.Principal.FindFirstValue("sub") is not { Length: > 0 } subject) return null;
-        if (properties.GetString(Issuer) is not { Length: > 0 } issuer || properties.GetString(Provider) is not { } provider) return null;
+        if (properties.GetString(Issuer) is not { Length: > 0 } issuer || properties.GetString(ProviderKey) is not { } provider) return null;
         DateTimeOffset? at = long.TryParse(result.Principal.FindFirstValue("auth_time"), CultureInfo.InvariantCulture, out var seconds)
             ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
         // A provider's clock may run ahead. A time in the future would otherwise extend the sign-in's age limit.
         if (at > now) at = now;
-        IdentityId? link = Guid.TryParseExact(properties.GetString(LinkTo), "N", out var id) ? new IdentityId(id) : null;
+        Guid? link = Guid.TryParseExact(properties.GetString(LinkTo), "N", out var id) ? id : null;
         return new(new(provider, issuer, subject), result.Principal.FindFirstValue("name"), at, LocalPath(properties.GetString(ReturnTo)), link);
     }
 

@@ -40,13 +40,13 @@ public class ProvisioningTests
     }
 
     [Fact]
-    public void RequestMatchesOnlyARetryByTheSameCaller()
+    public void RequestMatchesOnlyARetryByTheSamePerson()
     {
-        var id = Guid.NewGuid();
-        var first = ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme", "Ada", StorageChoice.Shared);
-        Assert.True(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), " Acme ", "Ada", StorageChoice.Shared)));
-        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:b", IdentityId.New(), "Acme", "Ada", StorageChoice.Shared)));
-        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme Two", "Ada", StorageChoice.Shared)));
-        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme", "Ada", StorageChoice.Dedicated)));
+        var (id, ada) = (Guid.NewGuid(), IdentityId.New());
+        var first = ProvisioningRequest.Create(id, ada, "Acme", "Ada", StorageChoice.Shared);
+        Assert.True(first.IsRetryOf(ProvisioningRequest.Create(id, ada, " Acme ", "Ada", StorageChoice.Shared)));
+        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, IdentityId.New(), "Acme", "Ada", StorageChoice.Shared)));
+        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, ada, "Acme Two", "Ada", StorageChoice.Shared)));
+        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, ada, "Acme", "Ada", StorageChoice.Dedicated)));
     }
 }

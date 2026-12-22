@@ -4,8 +4,9 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 
 | Project | What it holds |
 |---|---|
-| `src/Deydotci.Platform` | The host: the business modules, the Wolverine.HTTP API under `/api`, the session and the redirects to sign-in providers |
-| `src/Deydotci.Web` | The Hyper pages. They reach the platform only through a client that is generated from the API's OpenAPI document |
+| `src/Deydotci.Platform` | The API host: the business modules and the Wolverine.HTTP API under `/api`. It accepts only access tokens |
+| `src/Deydotci.Web` | The host of the Hyper pages, published as a Native AOT executable. It keeps each person's tokens in an encrypted cookie and has no database. It reaches the platform only through a client that is generated from the API's OpenAPI document |
+| `src/Deydotci.Identity` | The identity host: accounts, links to sign-in providers, and the tokens that OpenIddict issues. It has a database of its own |
 | `src/Deydotci.AppHost` | The Aspire setup for local development, and the browser tests |
 
 - [The board for the first slice](docs/event-model/delegate-access.md)
@@ -26,9 +27,9 @@ dotnet tool restore
 dotnet run --project src/Deydotci.AppHost
 ```
 
-[Aspire](https://aspire.dev) starts PostgreSQL, Keycloak and OpenBao, and then the platform. `src/Deydotci.AppHost/Program.cs` describes them. The terminal shows a link to the dashboard, which has every log and can restart one part alone. Pressing Ctrl+C stops everything. The data stays in the Docker volumes `deydotci-postgres` and `deydotci-openbao`. Delete both or neither, because the database holds details that only the keys in OpenBao can open.
+[Aspire](https://aspire.dev) starts PostgreSQL, Keycloak and OpenBao, and then the three hosts. `src/Deydotci.AppHost/Program.cs` describes them. The terminal shows a link to the dashboard, which has every log and can restart one part alone. Pressing Ctrl+C stops everything. The data stays in the Docker volumes `deydotci-postgres` and `deydotci-openbao`. Delete both or neither, because the database holds details that only the keys in OpenBao can open.
 
-Open http://localhost:5100. Provision an organisation with shared or dedicated storage, then add units, members and grants. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the platform from the image that the `Dockerfile` builds, set `Platform__Container=true` first.
+Open http://localhost:5100. The identity host runs on port 5110 and the API on port 5120. Provision an organisation with shared or dedicated storage, then add units, members and grants. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the hosts from the images that the `Dockerfile` builds, set `Platform__Container=true` first.
 
 Two Keycloak realms on http://localhost:5180 stand in for two customers' providers. Each password is the same as the username.
 
@@ -39,7 +40,7 @@ Two Keycloak realms on http://localhost:5180 stand in for two customers' provide
 
 The two `ada` accounts share an email address, and the platform still treats them as strangers until you link them. To try the whole flow, sign in as `ada` at Harbour, provision an organisation, invite a member and open the invitation link in a private window as `ben`.
 
-Register a real provider with these settings, and give it the callback address `https://{host}/signin-oidc/{key}`:
+Register a real provider with these settings of the identity host, and give it the callback address `https://{identity host}/signin-oidc/{key}`:
 
 ```sh
 Auth__Providers__acme__Name="Acme"
@@ -49,6 +50,21 @@ Auth__Providers__acme__ClientSecret="..."
 ```
 
 The pages are native HTML forms, so they work while Datastar's CDN is unreachable.
+
+## Settings outside local development
+
+| Host | Setting | Value |
+|---|---|---|
+| Identity | `ConnectionStrings__Identity` | Its own PostgreSQL database, which no other host may open |
+| Identity | `Issuer` | Its public HTTPS address |
+| Identity | `Web__Address`, `Web__Secret` | The public address of the pages, and the secret that they share |
+| Identity | `Certificates__Signing__0`, `Certificates__Encryption__0`, `Certificates__Password` | PKCS #12 files. To replace one, add the new file, restart, and remove the old one after the longest token lifetime of 12 hours |
+| Platform | `ConnectionStrings__Platform` | The control plane's database |
+| Platform | `Identity__Issuer`, `Providers__{key}` | The identity host's address, and the name of each provider that a policy can require |
+| Web | `Api__Address` | The API's address, which the browser never needs |
+| Web | `Identity__Issuer`, `Identity__Secret` | The identity host's address and the shared secret |
+
+Set `Identity__MetadataAddress` when a host can't reach the identity host through its public address. Requests to the pages carry about 5 KB of cookies, so a proxy in front of them must accept headers of that size.
 
 ## Test it
 
@@ -65,20 +81,22 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Tenancy/Placement.test.cs`, `Onboarding/Provisioning.test.cs`, `Onboarding/ProvisioningProgress.test.cs` | Pure placement and provisioning decisions, and how the saga advances |
 | `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, racing replies, and a control plane that goes away |
 | `Program.test.cs` | The board examples through the pages, the API and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
-| `Organisations/SignInPolicy.test.cs`, `Identity/ProviderBinding.test.cs`, `Identity/Invitation.test.cs`, `Access/MembershipRevocation.test.cs` | Pure decisions: sign-in policies, provider links, invitations and revoked memberships |
+| `Hosts.test.cs` | No checks of its own. It runs the three hosts in one process for the checks that go through the pages |
+| `Organisations/SignInPolicy.test.cs`, `Identity/Invitation.test.cs`, `Access/MembershipRevocation.test.cs` | Pure decisions: sign-in policies, invitations and revoked memberships |
+| `Deydotci.Identity/Accounts/AccountRules.test.cs`, `Deydotci.Identity/SignIn/Session.test.cs` | Pure decisions: provider links, and the sign-ins that a session keeps |
 | `Onboarding/JoiningProgress.test.cs`, `Onboarding/JoiningRecovery.test.cs` | How a join advances, a host that stops part of the way through, lost replies, lost authority and late messages |
 | `Api/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations and revocation |
 | `Workforce/Disclosure.test.cs` | Pure decisions: who may record or reveal a confidential detail, and what the audit holds |
 | `Api/WorkerDisclosure.test.cs` | The disclosure board through PostgreSQL and Keycloak: step-up, refusals, the audit, and a search of every log line and table for the revealed value |
 | `Protection/ValueProtector.test.cs` | Encryption against a real OpenBao: moved or changed values, a restart, an outage and the platform's limited rights |
-| `Api/BrowserCookies.test.cs` | The session's way from the browser through a page to the API and back, and requests from another site |
+| `Api/Session.test.cs` | Tokens: renewal, sign-out, an identity host that is down, requests from another site, and what the API and the identity host refuse |
 | `Api/ApiDocument.test.cs`, `Api/Views.test.cs` | The committed OpenAPI document matches the API, and the contracts name the same choices as the domain |
-| `Modules.test.cs` | Module boundaries, and that the pages never reference the host, nor the host's code Hyper |
+| `Modules.test.cs` | Module boundaries, and that no host references another one |
 | `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, and step-up before a detail is revealed |
 
 The integration checks start disposable PostgreSQL, Keycloak and OpenBao containers through Testcontainers, so Docker must be running.
 
-The browser tests start the AppHost with free ports and no stored data, so they can run beside your own copy. Playwright downloads Chromium on the first run, unless `BROWSER_PATH` names an installed one. A failed test saves its pages and every log to `TestResults/browser`. CI sets `Platform__Container=true`, so there the tests drive the built image.
+The browser tests start the AppHost with free ports and no stored data, so they can run beside your own copy. Playwright downloads Chromium on the first run, unless `BROWSER_PATH` names an installed one. A failed test saves its pages and every log to `TestResults/browser`. CI sets `Platform__Container=true`, so there the tests drive the built images.
 
 ```sh
 dotnet inlay test --project Deydotci.AppHost    # the browser tests alone
@@ -87,15 +105,15 @@ dotnet inlay test --project Deydotci.Platform   # everything else
 
 ## API
 
-The pages call the API over HTTP, even though one host serves both for now. The host finds its own address. Set `Api__Address` when that address doesn't work from inside the host. If you restrict `AllowedHosts`, keep `localhost` in the list, because the pages' requests arrive under that name.
-
-A development host describes the API at `/api/openapi.json`. The endpoints and the types in `Api/Contracts` are the only source. When you change one, write the new document and commit it:
+Only the pages call the API. Each request carries the person's access token, which lasts five minutes. A development host describes the API at `/api/openapi.json`. The endpoints and the types in `Api/Contracts` are the only source. When you change one, write the new document and commit it:
 
 ```sh
-UPDATE_API_DOCUMENT=1 dotnet inlay test --check ApiDocumentTests.TheCommittedDocumentDescribesTheApi
+scripts/api-document.sh
 ```
 
-The next build generates the client of the pages from that document, with the source generator of [Refitter](https://github.com/christianhelle/refitter). `src/Deydotci.Web/Client/platform.refitter` holds its settings. A page that uses something that the API no longer offers then fails to compile. The host references the pages, so write the document before you change them.
+The script needs only the API to compile. A test fails while the committed document differs from the API.
+
+The next build generates the client of the pages from that document, with the source generator of [Refitter](https://github.com/christianhelle/refitter). `src/Deydotci.Web/Client/platform.refitter` holds its settings. A page that uses something that the API no longer offers then fails to compile.
 
 ## Event Model
 

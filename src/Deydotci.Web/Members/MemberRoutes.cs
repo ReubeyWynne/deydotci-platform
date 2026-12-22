@@ -11,17 +11,6 @@ public sealed partial record ListMembers(string Org, int? Page = null)
         new MembersPage(await api.ListMembers(route.Org, route.Page, cancellation));
 }
 
-/// <summary>Adds an identity that only the development sign-in can open.</summary>
-[Route("POST /orgs/{Org}/members")]
-public sealed partial record AddMember(string Org)
-{
-    public static async Task<IResult> Handle(AddMember route, FormInput form, IPlatformApi api, CancellationToken cancellation)
-    {
-        await api.AddMemberForDevelopment(route.Org, new() { Membership = form.Id("membership"), Identity = form.Id("identity"), Name = form.Text("name") }, cancellation);
-        return Results.Redirect(new ListMembers(route.Org).Url);
-    }
-}
-
 [Route("POST /orgs/{Org}/members/revoke")]
 public sealed partial record EndMembership(string Org)
 {

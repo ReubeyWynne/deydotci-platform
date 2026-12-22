@@ -5,16 +5,6 @@ using Deydotci.Platform.Shared;
 namespace Deydotci.Platform.Identity;
 
 /// <summary>
-/// The control plane's record of one global identity. It is shared across tenants and carries no permissions,
-/// employee data or memberships, so nothing rewrites it when the identity joins an organisation.
-/// Each sign-in that proves it is a <see cref="ProviderBinding"/> of its own.
-/// </summary>
-public record IdentityAccount(Guid Id, string DisplayName)
-{
-    public IdentityId Identity => new(Id);
-}
-
-/// <summary>
 /// The link from one identity to its membership in one root organisation. Each link is its own document, keyed by
 /// <see cref="KeyOf"/>, so joins to two organisations write two documents and can't overwrite each other.
 /// </summary>

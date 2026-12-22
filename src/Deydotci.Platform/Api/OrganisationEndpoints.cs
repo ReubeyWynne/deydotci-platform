@@ -1,6 +1,6 @@
 using Deydotci.Platform.Access;
 using Deydotci.Platform.Api.Contracts;
-using Deydotci.Platform.Identity;
+using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Wolverine;
 using Wolverine.Http;
@@ -27,7 +27,7 @@ public static class OrganisationEndpoints
             ParseId.Of<OrganisationUnitId>(body.Parent), body.Name), cancellation);
 
     [WolverinePut("/api/orgs/{org}/sign-in-policy", OperationId = "SetSignInPolicy"), RequirePermission(Permissions.OrganisationManage)]
-    public static Task SetSignInPolicy(SetSignInPolicy body, SignedInMember member, HttpContext http, IMessageBus bus, CancellationToken cancellation) =>
+    public static Task SetSignInPolicy(SetSignInPolicy body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new Onboarding.SetSignInPolicy(member.Organisation, member.Id, body.Providers, body.MaxAgeMinutes,
-            SessionCookie.AuthenticationsOf(http.User)), cancellation);
+            member.Caller.SignIns), cancellation);
 }
