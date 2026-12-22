@@ -1,7 +1,9 @@
+using Deydotci.SessionKeys;
 using Deydotci.Web.Client;
 using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
 using Hyper.Generated;
+using Microsoft.AspNetCore.DataProtection;
 using Refit;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -9,6 +11,9 @@ builder.WebHost.UseKestrelHttpsConfiguration();
 var development = builder.Environment.IsDevelopment();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSession(builder.Configuration, development);
+// This host has no database, so a folder holds its keys. Copies of the host share the folder.
+builder.Services.AddSessionKeys(builder.Configuration, "deydotci-web", required: !development, keys => keys.PersistKeysToFileSystem(
+    new(builder.Configuration["SessionKeys:Folder"] is { Length: > 0 } folder ? folder : throw new InvalidOperationException("Set SessionKeys:Folder."))));
 builder.Services.AddHyper(options =>
 {
     options.UseHyperUI();
@@ -27,6 +32,7 @@ builder.Services.AddRefitGeneratedClient<IPlatformApi>(PlatformApiSerializerCont
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, UseProxy = false });
 
 var app = builder.Build();
+app.Services.CheckSessionKeys();
 app.UseScriptNonces();
 app.UseHyperCsrf();
 app.UseAuthentication();

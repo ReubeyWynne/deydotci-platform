@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Deydotci.Identity.Accounts;
@@ -20,11 +21,14 @@ public sealed record ProviderAccount(string Provider, string Issuer, string Subj
 /// </summary>
 public sealed record ProviderBinding(Guid Id, Guid AccountId, string Provider, string Issuer, string Subject, DateTimeOffset VerifiedAt);
 
-/// <summary>The accounts, their providers, and OpenIddict's clients and tokens. No other host reads this database.</summary>
-public sealed class IdentityDatabase(DbContextOptions<IdentityDatabase> options) : DbContext(options)
+/// <summary>
+/// The accounts, their providers, OpenIddict's clients and tokens, and the encrypted keys of this host's cookies. No other host reads this database.
+/// </summary>
+public sealed class IdentityDatabase(DbContextOptions<IdentityDatabase> options) : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<ProviderBinding> Bindings => Set<ProviderBinding>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {

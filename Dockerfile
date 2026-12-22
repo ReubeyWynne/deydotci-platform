@@ -34,6 +34,9 @@ ENTRYPOINT ["dotnet", "Deydotci.Platform.dll"]
 FROM mcr.microsoft.com/dotnet/runtime-deps:11.0 AS web
 WORKDIR /app
 COPY --from=build-web /app .
+# Mount storage here that outlives the container. A new volume takes its owner from this folder.
+RUN mkdir /session-keys && chown app:app /session-keys
+ENV SessionKeys__Folder=/session-keys
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 USER app

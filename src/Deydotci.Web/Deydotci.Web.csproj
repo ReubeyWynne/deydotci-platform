@@ -22,6 +22,9 @@
     <AdditionalFiles Include="../../docs/api/openapi.json" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Deydotci.SessionKeys/Deydotci.SessionKeys.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Deydotci.Web.Client" />
     <Using Include="Hyper" />
     <Using Include="Hyper.UI" />

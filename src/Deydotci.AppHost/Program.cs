@@ -48,15 +48,23 @@ if (builder.Configuration.GetValue<bool>("Platform:Container"))
     // One container can't reach another through the address that browsers use.
     foreach (var host in new[] { platform, web })
         host.WithEnvironment("Identity__MetadataAddress", ReferenceExpression.Create($"{identity.GetEndpoint("http")}/.well-known/openid-configuration"));
+    foreach (var host in new[] { identity, web })
+        host.WithBindMount(SessionKey(host.Resource.Name), "/run/secrets/session.key", isReadOnly: true).WithEnvironment("SessionKeys__Files__0", "/run/secrets/session.key");
+    web.WithVolume("deydotci-web-keys", "/session-keys");
 }
 else
 {
-    Configure(builder.AddDotnetProject("identity", "../Deydotci.Identity/Deydotci.Identity.csproj"),
-        builder.AddDotnetProject("platform", "../Deydotci.Platform/Deydotci.Platform.csproj"),
-        builder.AddDotnetProject("web", "../Deydotci.Web/Deydotci.Web.csproj"));
+    var identity = builder.AddDotnetProject("identity", "../Deydotci.Identity/Deydotci.Identity.csproj");
+    var web = builder.AddDotnetProject("web", "../Deydotci.Web/Deydotci.Web.csproj");
+    Configure(identity, builder.AddDotnetProject("platform", "../Deydotci.Platform/Deydotci.Platform.csproj"), web);
+    foreach (var host in new[] { identity, web }) host.WithEnvironment("SessionKeys__Files__0", SessionKey(host.Resource.Name));
+    web.WithEnvironment("SessionKeys__Folder", Path.Combine(builder.AppHostDirectory, "obj", "session-keys"));
 }
 
 builder.Build().Run();
+
+// The files are public, so they are for development only. docs/operations/session-keys.md covers real hosts.
+string SessionKey(string host) => Path.Combine(dev, "session-keys", host + ".key");
 
 void Configure<T>(IResourceBuilder<T> identity, IResourceBuilder<T> platform, IResourceBuilder<T> web) where T : class, IResourceWithEnvironment, IResourceWithWaitSupport, IResourceWithEndpoints
 {

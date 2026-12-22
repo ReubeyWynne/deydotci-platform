@@ -7,6 +7,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 | `src/Deydotci.Platform` | The API host: the business modules and the Wolverine.HTTP API under `/api`. It accepts only access tokens |
 | `src/Deydotci.Web` | The host of the Hyper pages, published as a Native AOT executable. It keeps each person's tokens in an encrypted cookie and has no database. It reaches the platform only through a client that is generated from the API's OpenAPI document |
 | `src/Deydotci.Identity` | The identity host: accounts, links to sign-in providers, and the tokens that OpenIddict issues. It has a database of its own |
+| `src/Deydotci.SessionKeys` | A small library for the two hosts with cookies. It encrypts the keys of those cookies with a key file, so that a restart signs nobody out |
 | `src/Deydotci.AppHost` | The Aspire setup for local development, and the browser tests |
 
 - [The board for the first slice](docs/event-model/delegate-access.md)
@@ -14,6 +15,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 - [The board for sign-in, linking and switching](docs/event-model/sign-in.md)
 - [The board for confidential details](docs/event-model/disclose-details.md)
 - [Restart and recover OpenBao](docs/operations/openbao.md)
+- [Keep people signed in across restarts](docs/operations/session-keys.md)
 - [The API as an OpenAPI document](docs/api/openapi.json)
 - [Decisions for milestone 0](docs/decisions.md)
 - [Architecture decision records](docs/adr/README.md)
@@ -27,7 +29,7 @@ dotnet tool restore
 dotnet run --project src/Deydotci.AppHost
 ```
 
-[Aspire](https://aspire.dev) starts PostgreSQL, Keycloak and OpenBao, and then the three hosts. `src/Deydotci.AppHost/Program.cs` describes them. The terminal shows a link to the dashboard, which has every log and can restart one part alone. Pressing Ctrl+C stops everything. The data stays in the Docker volumes `deydotci-postgres` and `deydotci-openbao`. Delete both or neither, because the database holds details that only the keys in OpenBao can open.
+[Aspire](https://aspire.dev) starts PostgreSQL, Keycloak and OpenBao, and then the three hosts. `src/Deydotci.AppHost/Program.cs` describes them. The terminal shows a link to the dashboard, which has every log and can restart one part alone. Pressing Ctrl+C stops everything. The data stays in the Docker volumes `deydotci-postgres` and `deydotci-openbao`. Delete both or neither, because the database holds details that only the keys in OpenBao can open. When the hosts run from images, the volume `deydotci-web-keys` keeps the pages' sessions, and you can delete it alone.
 
 Open http://localhost:5100. The identity host runs on port 5110 and the API on port 5120. Provision an organisation with shared or dedicated storage, then add units, members and grants. A dedicated organisation gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the hosts from the images that the `Dockerfile` builds, set `Platform__Container=true` first.
 
@@ -59,6 +61,8 @@ The pages are native HTML forms, so they work while Datastar's CDN is unreachabl
 | Identity | `Issuer` | Its public HTTPS address |
 | Identity | `Web__Address`, `Web__Secret` | The public address of the pages, and the secret that they share |
 | Identity | `Certificates__Signing__0`, `Certificates__Encryption__0`, `Certificates__Password` | PKCS #12 files. To replace one, add the new file, restart, and remove the old one after the longest token lifetime of 12 hours |
+| Identity, Web | `SessionKeys__Files__0` | [A key file](docs/operations/session-keys.md) for each host, which keeps people signed in across restarts |
+| Web | `SessionKeys__Folder` | Where the pages store their encrypted session keys. The image uses `/session-keys`, so mount lasting storage there |
 | Platform | `ConnectionStrings__Platform` | The control plane's database |
 | Platform | `Identity__Issuer`, `Providers__{key}` | The identity host's address, and the name of each provider that a policy can require |
 | Web | `Api__Address` | The API's address, which the browser never needs |
@@ -90,9 +94,10 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Api/WorkerDisclosure.test.cs` | The disclosure board through PostgreSQL and Keycloak: step-up, refusals, the audit, and a search of every log line and table for the revealed value |
 | `Protection/ValueProtector.test.cs` | Encryption against a real OpenBao: moved or changed values, a restart, an outage and the platform's limited rights |
 | `Api/Session.test.cs` | Tokens: renewal, sign-out, an identity host that is down, requests from another site, and what the API and the identity host refuse |
+| `Api/SessionKeys.test.cs`, `Deydotci.SessionKeys/KeyFiles.test.cs` | Both sessions after a restart, replaced, damaged and missing key files, and a store that can't be written |
 | `Api/ApiDocument.test.cs`, `Api/Views.test.cs` | The committed OpenAPI document matches the API, and the contracts name the same choices as the domain |
-| `Modules.test.cs` | Module boundaries, and that no host references another one |
-| `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, and step-up before a detail is revealed |
+| `Modules.test.cs` | Module boundaries, and that hosts share only the library for session keys |
+| `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, step-up before a detail is revealed, and a restart that signs nobody out |
 
 The integration checks start disposable PostgreSQL, Keycloak and OpenBao containers through Testcontainers, so Docker must be running.
 
@@ -100,7 +105,7 @@ The browser tests start the AppHost with free ports and no stored data, so they 
 
 ```sh
 dotnet inlay test --project Deydotci.AppHost    # the browser tests alone
-dotnet inlay test --project Deydotci.Platform   # everything else
+dotnet inlay test --project Deydotci.Platform   # the hosts and their rules
 ```
 
 ## API
