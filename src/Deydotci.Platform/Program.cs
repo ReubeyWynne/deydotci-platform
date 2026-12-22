@@ -69,10 +69,6 @@ builder.Services.AddMartenStore<IControlPlaneStore>(options =>
 }).IntegrateWithWolverine();
 builder.Services.AddSingleton<TenantDatabases>();
 builder.Services.AddSingleton<ProvisioningProbe>();
-builder.Services.AddSingleton(new ProvisioningReconcilerOptions(
-    builder.Configuration.GetValue("Provisioning:ReconcileEvery", TimeSpan.FromMinutes(1)),
-    builder.Configuration.GetValue("Provisioning:StalledAfter", TimeSpan.FromMinutes(2))));
-builder.Services.AddHostedService<ProvisioningReconciler>();
 
 builder.Host.UseWolverine(options =>
 {
@@ -83,7 +79,7 @@ builder.Host.UseWolverine(options =>
     options.Durability.PersistOutgoingMessagesBeforeCompletion = true;
     // One node owns every stored message, so a restarted host recovers them at once. A cluster uses Balanced.
     if (builder.Configuration.GetValue<bool>("Wolverine:Solo")) options.Durability.Mode = DurabilityMode.Solo;
-    // A provisioning step that still fails on its last retry stalls its request, and the reconciler resumes it.
+    // A provisioning step that still fails on its last retry is dead-lettered, and its saga hears about it as a Fault<T>.
     options.OnException<NpgsqlException>().RetryWithCooldown(ProvisioningRetries.Cooldowns);
 });
 

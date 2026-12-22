@@ -44,8 +44,8 @@ Each step runs on a durable local queue. A step handler does the I/O and replies
 | `confirm-membership` | Command | `ConfirmMembership` | `MembershipLinked` |
 | `activate-organisation` | Saga | `ProvisioningStepCompleted` (MembershipConfirmed) | `OrganisationPlacement` (active), `ProvisioningRequest` (completed) |
 | `fail-provisioning` | Saga | `ProvisioningStepFailed` for the awaited step | `ProvisioningRequest` (failed) |
-| `stall-provisioning` | Saga | `ProvisioningStepStalled` for the awaited step | `ProvisioningRequest` (stalled) |
-| `resume-provisioning` | Saga | `ResumeProvisioning`, from the founder's retry or the reconciler | The awaited step again, `ProvisioningRequest` (accepted) |
+| `pause-provisioning` | Saga | `Fault<T>` of the awaited step, after its retries run out | `ProvisioningRequest` (stalled) |
+| `resume-provisioning` | Saga | `ResumeProvisioning`, from the founder's retry | The awaited step again, `ProvisioningRequest` (accepted) |
 
 ## Recovery path
 
@@ -58,16 +58,17 @@ A host can stop at any point. Every unfinished step is still a stored message, s
 5. The saga sends `ConfirmFounderMembership`, which records `MembershipLinked` once.
 6. On `MembershipConfirmed`, the saga activates the root. The founder's progress page now redirects to it.
 
-A step whose work committed before the stop finds that work done and confirms again. The saga ignores a confirmation, a failure or a stall that is a duplicate, that arrives before its prerequisite, or that names another root or founder. Only a reply about the step that the saga waits for moves it.
+A step whose work committed before the stop finds that work done and confirms again. The saga ignores a confirmation, a failure or a fault that is a duplicate, that arrives before its prerequisite, or that names another root or founder. Only a reply about the step that the saga waits for moves it. A late fault therefore can't undo a step that has already succeeded.
 
-A broken rule fails the saga. The request is marked failed, the progress page says so, and the root stays inactive and hidden.
+The saga is revisioned, so Marten checks its version on save. When two replies race for one saga, the loser retries, reloads the saga and sees the winner's change. Only one of them moves the saga and sends the next step.
 
-A transient database failure is retried three times with a cooldown. If the last attempt fails too, the step replies `ProvisioningStepStalled` instead of leaving the request waiting with no outcome. The saga stays open, the request shows a stalled status, and the progress page offers a "Try again" button. Two things resume a stalled request, and each sends the awaited step again with the same IDs:
+A broken rule fails the saga. The step replies `ProvisioningStepFailed`, the request is marked failed, the progress page says so, and the root stays inactive and hidden.
 
-1. The founder presses "Try again" on the progress page.
-2. The `ProvisioningReconciler` finds a saga that hasn't changed for two minutes and resumes it. It also catches a step that went to the error queue for any other reason.
+Any other failure in a step is retried three times with a cooldown. When the retries run out, Wolverine dead-letters the step and sends the saga a `Fault<T>` for it, because the saga declares a handler for each step's fault. The saga stays open and the root stays hidden. The request shows a stalled status with a safe reason, never the raw error. The progress page offers a "Try again" button, which sends the awaited step again with the same IDs.
 
-The control plane holds the sagas, the request records and the durable inbox. While it is unavailable, the form can't accept a request, and an unfinished step stays in the inbox. The reconciler's query fails and runs again a minute later. Once the control plane is back, the inbox recovers the step and the reconciler resumes any saga that stalled.
+Wolverine 7.2 puts the saga ID only on messages that the saga's own handlers send. A fault of the first step, which `Start` returns, couldn't find the saga, so that step names the saga ID itself.
+
+The control plane holds the sagas, the request records and the durable inbox. While it is unavailable, the form can't accept a request. A step that runs out of retries then can't be dead-lettered either, so Wolverine schedules it to run again 30 seconds later. Once the control plane is back, the step runs and the request finishes by itself. No separate reconciler is needed.
 
 ## Examples
 
@@ -80,7 +81,10 @@ The control plane holds the sagas, the request records and the durable inbox. Wh
 | A request was accepted or has completed | Submit the same form again | Return the same progress page, which opens the same root. | `ProgramTests` |
 | The saga waits for one stage | A duplicate, early or foreign confirmation arrives | Change nothing. | `ProvisioningProgressTests` |
 | The saga waits for one stage | A stale, premature or foreign failure arrives | Change nothing. Only the matching failure ends the saga and marks the request failed. | `ProvisioningProgressTests` |
-| Storage preparation fails on every attempt | Retries run out | Mark the request stalled and keep the root hidden. Once the database is back, the founder's retry or the reconciler finishes it once. Runs for shared and dedicated roots. | `ProvisioningRecoveryTests` |
+| Storage preparation or the founder's link fails on every attempt | Retries run out | The saga hears the fault. Mark the request stalled with a safe reason and keep the root hidden. Once the database is back, the founder's retry finishes it once. Covers the first step, which `Start` sends, and a later one. | `ProvisioningRecoveryTests` |
+| Founding access has committed | A late fault of storage preparation arrives | Change nothing. | `ProvisioningProgressTests` |
+| Eight copies of one confirmation | Arrive at once | Move the saga once and send one next step. | `ProvisioningRecoveryTests` |
+| The control plane goes away before the founder's link, for longer than every retry | It comes back | The step runs again, and the request finishes by itself, once. | `ProvisioningRecoveryTests` |
 | A saga is moving or has ended | Resume it several times | Duplicate nothing. | `ProvisioningRecoveryTests` |
 | A placement exists with shared storage | Retry with dedicated storage | Reject the retry, because the first choice may already hold data. | `PlacementTests`, `ProvisioningTests` |
 

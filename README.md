@@ -34,7 +34,7 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Organisations/OrganisationChart.test.cs`, `Access/Delegation.test.cs` | Pure decisions: chart rules, scopes, delegation, revocation and expiry |
 | `Access/Specs/DelegatingAccess.test.cs` | The first two board examples as Bobcat specifications, through Wolverine and PostgreSQL |
 | `Tenancy/Placement.test.cs`, `Onboarding/Provisioning.test.cs`, `Onboarding/ProvisioningProgress.test.cs` | Pure placement and provisioning decisions, and how the saga advances |
-| `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, and how each one resumes |
+| `Onboarding/ProvisioningRecovery.test.cs` | A host that stops part of the way through provisioning, a step that runs out of retries, racing replies, and a control plane that goes away |
 | `Program.test.cs` | The board examples through the pages and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
 | `Modules.test.cs` | Module boundaries |
 

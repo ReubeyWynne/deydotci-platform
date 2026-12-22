@@ -6,7 +6,9 @@ using JasperFx;
 using JasperFx.Events;
 using Marten;
 using Wolverine;
+using Wolverine.ErrorHandling;
 using Wolverine.Marten;
+using Wolverine.Runtime.Handlers;
 using Wolverine.Persistence.Sagas;
 
 namespace Deydotci.Platform.Onboarding;
@@ -43,26 +45,26 @@ public record ProvisioningStepCompleted([property: SagaIdentity] Guid Request, P
 public record ProvisioningStepFailed([property: SagaIdentity] Guid Request, ProvisioningStage Stage, Guid Organisation, Guid Founder, string Reason);
 
 /// <summary>
-/// A step kept meeting a transient failure, such as an unavailable database, until its retries ran out. The request
-/// can resume once the cause is gone.
-/// </summary>
-public record ProvisioningStepStalled([property: SagaIdentity] Guid Request, ProvisioningStage Stage, Guid Organisation, Guid Founder, string Reason);
-
-/// <summary>
-/// Sends the step that the saga waits for again, with the same IDs. The founder's retry button and the reconciler send
-/// it. Each step is safe to repeat, so a resume of a saga that is still moving changes nothing.
+/// Sends the step that the saga waits for again, with the same IDs. The founder's retry button sends it. Each step is safe to repeat, so a resume of a saga that is still moving changes nothing.
 /// </summary>
 public record ResumeProvisioning([property: SagaIdentity] Guid Request);
 
-/// <summary>The retries of a provisioning step that meets a transient failure, before the request is marked stalled.</summary>
+/// <summary>
+/// The retries of a provisioning step that meets a transient failure. When they run out, Wolverine dead-letters the
+/// step and sends the saga a <see cref="Fault{T}"/> for it.
+/// </summary>
 public static class ProvisioningRetries
 {
     public static readonly TimeSpan[] Cooldowns =
         [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2)];
 
-    /// <summary>Wolverine counts the first try as attempt 1, so the last retry is this attempt.</summary>
-    public static int LastAttempt => Cooldowns.Length + 1;
+    /// <summary>The retries of a saga message that lost a race with another message for the same saga.</summary>
+    public static readonly TimeSpan[] ConflictCooldowns =
+        [TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(250)];
 }
+
+/// <summary>The step that a fault concerns.</summary>
+public record StepFault(Guid Request, ProvisioningStage Stage, Guid Organisation, Guid Founder);
 
 /// <summary>Pure decisions about how a provisioning saga advances.</summary>
 public static class ProvisioningProgress
@@ -83,9 +85,22 @@ public static class ProvisioningProgress
     public static bool Fails(ProvisioningStage current, ProvisioningRequest request, ProvisioningStepFailed failure) =>
         Expects(current, request, failure.Request, failure.Stage, failure.Organisation, failure.Founder);
 
-    /// <summary>Whether a stall concerns the step that the saga waits for. The same guard as for failures applies.</summary>
-    public static bool Stalls(ProvisioningStage current, ProvisioningRequest request, ProvisioningStepStalled stall) =>
-        Expects(current, request, stall.Request, stall.Stage, stall.Organisation, stall.Founder);
+    /// <summary>
+    /// Whether a dead-lettered step pauses the saga. The same guard applies: a late fault from a step that has already
+    /// succeeded changes nothing.
+    /// </summary>
+    public static bool Faults(ProvisioningStage current, ProvisioningRequest request, StepFault fault) =>
+        Expects(current, request, fault.Request, fault.Stage, fault.Organisation, fault.Founder);
+
+    /// <summary>What a dead-lettered step message says about its request, its stage and who it was for.</summary>
+    public static StepFault Describe(object step) => step switch
+    {
+        PrepareStorage m => new(m.Request, ProvisioningStage.StoragePrepared, m.Organisation, m.Founder),
+        CommitFoundingAccess m => new(m.Request, ProvisioningStage.FoundingAccessCommitted, m.Command.Organisation.Value, m.Command.Founder.Value),
+        LinkFounder m => new(m.Request, ProvisioningStage.IdentityLinked, m.Join.Organisation.Value, m.Join.Identity.Value),
+        ConfirmFounderMembership m => new(m.Request, ProvisioningStage.MembershipConfirmed, m.Organisation, m.Founder),
+        _ => throw new ArgumentOutOfRangeException(nameof(step), step.GetType().Name, "Not a provisioning step."),
+    };
 
     /// <summary>Whether a step's reply is the one the saga waits for: the next stage, for this request, root and founder.</summary>
     private static bool Expects(ProvisioningStage current, ProvisioningRequest request, Guid id, ProvisioningStage stage,
@@ -112,8 +127,16 @@ public static class ProvisioningProgress
 /// </summary>
 // The store is named on each handler method rather than the class. Wolverine 7.2 applies a class attribute once for
 // each method in a chain, and a chain with Handle and NotFound then declares the store's session factory twice.
-public class ProvisioningSaga : Saga
+// IRevisioned makes Marten check the saga's version on save, so two replies that race for one saga can't both move it.
+public class ProvisioningSaga : Saga, IRevisioned
 {
+    /// <summary>The safe text that the progress page shows when a step runs out of retries.</summary>
+    public const string PausedReason = "We couldn't reach the database. Try again in a moment.";
+
+    /// <summary>The loser of a race reloads the saga and decides again, so it sees the winner's change.</summary>
+    public static void Configure(HandlerChain chain) =>
+        chain.OnException<ConcurrencyException>().RetryWithCooldown(ProvisioningRetries.ConflictCooldowns);
+
     public Guid Id { get; set; }
     public ProvisioningRequest Request { get; set; } = null!;
     public OrganisationPlacement Placement { get; set; } = null!;
@@ -121,13 +144,18 @@ public class ProvisioningSaga : Saga
     public bool Stalled { get; set; }
 
     [MartenStore(typeof(IControlPlaneStore))]
-    public static (ProvisioningSaga, IMartenOp, IMartenOp, PrepareStorage) Start(StartProvisioning command, TimeProvider clock)
+    /// <remarks>
+    /// Wolverine 7.2 doesn't put the saga ID on a message that Start returns, so a fault of that message can't find
+    /// the saga. The first step therefore names the saga ID itself. Later steps get it from the saga's own handlers.
+    /// </remarks>
+    public static (ProvisioningSaga, IMartenOp, IMartenOp, DeliveryMessage<PrepareStorage>) Start(StartProvisioning command, TimeProvider clock)
     {
         var request = command.Request;
         var placement = Tenancy.Placement.Decide(null, request.Root, request.Name, request.Storage, clock.GetUtcNow());
         var saga = new ProvisioningSaga { Id = request.Id, Request = request, Placement = placement };
         return (saga, MartenOps.Insert(request), MartenOps.Insert(placement),
-            (PrepareStorage)ProvisioningProgress.NextStep(ProvisioningStage.Accepted, request, placement.DatabaseId)!);
+            ((PrepareStorage)ProvisioningProgress.NextStep(ProvisioningStage.Accepted, request, placement.DatabaseId)!)
+                .WithDeliveryOptions(new DeliveryOptions { SagaId = request.Id.ToString() }));
     }
 
     [MartenStore(typeof(IControlPlaneStore))]
@@ -162,16 +190,26 @@ public class ProvisioningSaga : Saga
         return MartenOps.Store(Request with { Status = ProvisioningStatus.Failed, Failure = failure.Reason });
     }
 
-    /// <summary>
-    /// The saga stays open and the root stays hidden. The request record shows a stalled status, which the founder's
-    /// retry or the reconciler clears by resuming.
-    /// </summary>
+    // Declaring these has Wolverine ask for a Fault<T> of every step that the saga sends, including the first step
+    // from Start, when the step runs out of retries and is dead-lettered. The saga stays open and the root stays
+    // hidden. The request record shows a safe stalled status, and the founder's retry resumes it.
     [MartenStore(typeof(IControlPlaneStore))]
-    public IMartenOp Handle(ProvisioningStepStalled stall)
+    public IMartenOp Handle(Fault<PrepareStorage> fault) => Pause(fault.Message);
+
+    [MartenStore(typeof(IControlPlaneStore))]
+    public IMartenOp Handle(Fault<CommitFoundingAccess> fault) => Pause(fault.Message);
+
+    [MartenStore(typeof(IControlPlaneStore))]
+    public IMartenOp Handle(Fault<LinkFounder> fault) => Pause(fault.Message);
+
+    [MartenStore(typeof(IControlPlaneStore))]
+    public IMartenOp Handle(Fault<ConfirmFounderMembership> fault) => Pause(fault.Message);
+
+    private IMartenOp Pause(object step)
     {
-        if (!ProvisioningProgress.Stalls(Stage, Request, stall)) return MartenOps.Nothing();
+        if (!ProvisioningProgress.Faults(Stage, Request, ProvisioningProgress.Describe(step))) return MartenOps.Nothing();
         Stalled = true;
-        return MartenOps.Store(Request with { Status = ProvisioningStatus.Stalled, Failure = stall.Reason });
+        return MartenOps.Store(Request with { Status = ProvisioningStatus.Stalled, Failure = PausedReason });
     }
 
     /// <summary>Sends the awaited step again with the same IDs, and shows the request as in progress.</summary>
@@ -188,7 +226,13 @@ public class ProvisioningSaga : Saga
 
     public static void NotFound(ProvisioningStepFailed failure) { }
 
-    public static void NotFound(ProvisioningStepStalled stall) { }
+    public static void NotFound(Fault<PrepareStorage> fault) { }
+
+    public static void NotFound(Fault<CommitFoundingAccess> fault) { }
+
+    public static void NotFound(Fault<LinkFounder> fault) { }
+
+    public static void NotFound(Fault<ConfirmFounderMembership> fault) { }
 
     /// <summary>A resume of a saga that has ended changes nothing. The request record already shows the outcome.</summary>
     public static void NotFound(ResumeProvisioning resume) { }
@@ -206,41 +250,41 @@ public class ProvisioningProbe
 /// </summary>
 public static class ProvisioningStepHandler
 {
-    public static Task<object> Handle(PrepareStorage step, TenantDatabases databases, ProvisioningProbe probe, Envelope envelope,
+    public static Task<object> Handle(PrepareStorage step, TenantDatabases databases, ProvisioningProbe probe,
         CancellationToken cancellation) =>
-        Confirm(envelope, step.Request, ProvisioningStage.StoragePrepared, step.Organisation, step.Founder, async () =>
+        Confirm(step.Request, ProvisioningStage.StoragePrepared, step.Organisation, step.Founder, async () =>
         {
             await probe.BeforeAsync(ProvisioningStage.StoragePrepared, cancellation);
             await databases.PrepareAsync(new(step.Organisation), step.Storage, step.DatabaseId, cancellation);
         });
 
-    public static Task<object> Handle(CommitFoundingAccess step, IMessageBus bus, ProvisioningProbe probe, Envelope envelope,
+    public static Task<object> Handle(CommitFoundingAccess step, IMessageBus bus, ProvisioningProbe probe,
         CancellationToken cancellation)
     {
         var command = step.Command;
-        return Confirm(envelope, step.Request, ProvisioningStage.FoundingAccessCommitted, command.Organisation.Value, command.Founder.Value, async () =>
+        return Confirm(step.Request, ProvisioningStage.FoundingAccessCommitted, command.Organisation.Value, command.Founder.Value, async () =>
         {
             await probe.BeforeAsync(ProvisioningStage.FoundingAccessCommitted, cancellation);
             await Repeat(() => bus.InvokeForTenantAsync(command.Organisation.ToTenantId(), command, cancellation));
         });
     }
 
-    public static Task<object> Handle(LinkFounder step, IMessageBus bus, ProvisioningProbe probe, Envelope envelope,
+    public static Task<object> Handle(LinkFounder step, IMessageBus bus, ProvisioningProbe probe,
         CancellationToken cancellation)
     {
         var join = step.Join;
-        return Confirm(envelope, step.Request, ProvisioningStage.IdentityLinked, join.Organisation.Value, join.Identity.Value, async () =>
+        return Confirm(step.Request, ProvisioningStage.IdentityLinked, join.Organisation.Value, join.Identity.Value, async () =>
         {
             await probe.BeforeAsync(ProvisioningStage.IdentityLinked, cancellation);
             await Repeat(() => bus.InvokeAsync(join, cancellation));
         });
     }
 
-    public static Task<object> Handle(ConfirmFounderMembership step, IMessageBus bus, ProvisioningProbe probe, Envelope envelope,
+    public static Task<object> Handle(ConfirmFounderMembership step, IMessageBus bus, ProvisioningProbe probe,
         CancellationToken cancellation)
     {
         var organisation = new RootOrganisationId(step.Organisation);
-        return Confirm(envelope, step.Request, ProvisioningStage.MembershipConfirmed, step.Organisation, step.Founder, async () =>
+        return Confirm(step.Request, ProvisioningStage.MembershipConfirmed, step.Organisation, step.Founder, async () =>
         {
             await probe.BeforeAsync(ProvisioningStage.MembershipConfirmed, cancellation);
             await bus.InvokeForTenantAsync(organisation.ToTenantId(), new ConfirmMembership(organisation, new(step.Membership)), cancellation);
@@ -248,10 +292,10 @@ public static class ProvisioningStepHandler
     }
 
     /// <summary>
-    /// Replies to the saga. A broken rule fails the saga. A transient database failure reaches Wolverine's retries, and
-    /// on the last attempt it stalls the request instead of leaving it waiting with no visible outcome.
+    /// Replies to the saga. A broken rule fails the saga at once. Any other exception reaches Wolverine's retries, and
+    /// once they run out, the saga hears about it through a <see cref="Fault{T}"/>.
     /// </summary>
-    private static async Task<object> Confirm(Envelope envelope, Guid request, ProvisioningStage stage, Guid organisation, Guid founder,
+    private static async Task<object> Confirm(Guid request, ProvisioningStage stage, Guid organisation, Guid founder,
         Func<Task> work)
     {
         try
@@ -263,14 +307,7 @@ public static class ProvisioningStepHandler
         {
             return new ProvisioningStepFailed(request, stage, organisation, founder, ex.Message);
         }
-        catch (Exception ex) when (IsTransient(ex) && envelope.Attempts >= ProvisioningRetries.LastAttempt)
-        {
-            return new ProvisioningStepStalled(request, stage, organisation, founder, "The database was unavailable. Provisioning will try again.");
-        }
     }
-
-    private static bool IsTransient(Exception ex) => ex is Npgsql.NpgsqlException or TimeoutException
-        || ex is AggregateException aggregate && aggregate.InnerExceptions.All(IsTransient);
 
     /// <summary>When a concurrent run committed first, running again finds that commit and changes nothing.</summary>
     private static async Task Repeat(Func<Task> work)

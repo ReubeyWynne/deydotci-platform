@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
 using Xunit;
@@ -98,15 +99,43 @@ public class ProvisioningProgressTests
             Assert.IsType<Wolverine.Marten.NoOp>(op);
     }
 
-    [Fact]
-    public void OnlyAStallOfTheAwaitedStepPausesTheSaga()
+    private static Wolverine.Fault<T> Fault<T>(T step) where T : class =>
+        new(step, new Wolverine.ExceptionInfo("Npgsql.NpgsqlException", "connection refused", null, []), 4, DateTimeOffset.UnixEpoch,
+            null, Guid.Empty, null, null, new Dictionary<string, string?>());
+
+    private static ProvisioningSaga Saga(ProvisioningStage stage) => new()
     {
-        ProvisioningStepStalled Stalled(ProvisioningStage stage) =>
-            new(Request.Id, stage, Request.Organisation, Request.Founder, "The database was unavailable.");
-        var current = ProvisioningStage.Accepted;
-        Assert.True(ProvisioningProgress.Stalls(current, Request, Stalled(ProvisioningStage.StoragePrepared)));
-        Assert.False(ProvisioningProgress.Stalls(current, Request, Stalled(ProvisioningStage.FoundingAccessCommitted)));
-        Assert.False(ProvisioningProgress.Stalls(ProvisioningStage.StoragePrepared, Request, Stalled(ProvisioningStage.StoragePrepared)));
+        Id = Request.Id, Request = Request, Stage = stage,
+        Placement = Placement.Decide(null, Request.Root, Request.Name, Request.Storage, DateTimeOffset.UnixEpoch),
+    };
+
+    [Fact]
+    public void LateFaultCantUndoAStepThatSucceeded()
+    {
+        // Founding access has committed, so storage preparation succeeded. A delayed fault from it changes nothing.
+        var saga = Saga(ProvisioningStage.FoundingAccessCommitted);
+        var prepare = (PrepareStorage)ProvisioningProgress.NextStep(ProvisioningStage.Accepted, Request, "shared")!;
+
+        Assert.IsType<Wolverine.Marten.NoOp>(saga.Handle(Fault(prepare)));
+        Assert.False(saga.Stalled);
+        Assert.False(saga.IsCompleted());
+    }
+
+    [Fact]
+    public void FaultOfTheAwaitedStepPausesTheRequestWithASafeReason()
+    {
+        var saga = Saga(ProvisioningStage.FoundingAccessCommitted);
+        var link = (LinkFounder)ProvisioningProgress.NextStep(ProvisioningStage.FoundingAccessCommitted, Request, "shared")!;
+
+        var stored = Assert.IsType<ProvisioningRequest>(Assert.IsType<Wolverine.Marten.StoreDoc<ProvisioningRequest>>(saga.Handle(Fault(link))).Document);
+
+        Assert.True(saga.Stalled);
+        Assert.False(saga.IsCompleted());
+        Assert.Equal(ProvisioningStatus.Stalled, stored.Status);
+        Assert.Equal(ProvisioningSaga.PausedReason, stored.Failure);
+        // A fault of a step for another founder changes nothing.
+        var other = Saga(ProvisioningStage.FoundingAccessCommitted);
+        Assert.IsType<Wolverine.Marten.NoOp>(other.Handle(Fault(link with { Join = link.Join with { Identity = IdentityId.New() } })));
     }
 
     [Theory]
