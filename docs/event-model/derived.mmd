@@ -6,123 +6,124 @@ eventmodeling
     %% AddMember (Command)
     rf 01 cmd AddMember
     tf 02 evt MemberAccess.MembershipStarted
+    rf 03 evt MembershipDecision ->> 01
 
     %% ConfirmMembership (Command)
-    rf 03 cmd MemberAccess.ConfirmMembership
+    rf 04 cmd MemberAccess.ConfirmMembership
 
     %% GrantAccess (Command)
-    rf 04 cmd MemberAccess.GrantAccess
-    tf 05 evt MemberAccess.AccessGranted
+    rf 05 cmd MemberAccess.GrantAccess
+    tf 06 evt MemberAccess.AccessGranted
 
     %% RevokeAccess (Command)
-    rf 06 cmd MemberAccess.RevokeAccess
-    tf 07 evt MemberAccess.AccessRevoked
+    rf 07 cmd MemberAccess.RevokeAccess
+    tf 08 evt MemberAccess.AccessRevoked
 
     %% RevokeMembership (Command)
-    rf 08 cmd MemberAccess.RevokeMembership
-    tf 09 evt MemberAccess.MembershipRevoked
+    rf 09 cmd MemberAccess.RevokeMembership
+    tf 10 evt MemberAccess.MembershipRevoked
 
     %% ClaimInvitation (Command)
-    rf 10 cmd ClaimInvitation
+    rf 11 cmd ClaimInvitation
 
     %% EndIdentityMembership (Command)
-    rf 11 cmd EndIdentityMembership
+    rf 12 cmd EndIdentityMembership
 
     %% IssueInvitation (Command)
-    rf 12 cmd IssueInvitation
+    rf 13 cmd IssueInvitation
 
     %% JoinOrganisation (Command)
-    rf 13 cmd JoinOrganisation
+    rf 14 cmd JoinOrganisation
 
     %% LinkProvider (Command)
-    rf 14 cmd LinkProvider
+    rf 15 cmd LinkProvider
 
     %% RegisterIdentity (Command)
-    rf 15 cmd RegisterIdentity
+    rf 16 cmd RegisterIdentity
 
     %% ReserveMembership (Command)
-    rf 16 cmd ReserveMembership
+    rf 17 cmd ReserveMembership
 
     %% AddUnit (Command)
-    rf 17 cmd OrganisationChart.AddUnit
-    tf 18 evt OrganisationChart.UnitAdded
+    rf 18 cmd OrganisationChart.AddUnit
+    tf 19 evt OrganisationChart.UnitAdded
 
     %% CommitFoundingAccess (Command)
-    rf 19 cmd CommitFoundingAccess
+    rf 20 cmd CommitFoundingAccess
 
     %% ConfirmFounderMembership (Command)
-    rf 20 cmd ConfirmFounderMembership
+    rf 21 cmd ConfirmFounderMembership
 
     %% ConfirmMember (Command)
-    rf 21 cmd ConfirmMember
+    rf 22 cmd ConfirmMember
 
     %% JoinStepCompleted (Command)
-    rf 22 cmd JoinStepCompleted
+    rf 23 cmd JoinStepCompleted
 
     %% JoinStepRejected (Command)
-    rf 23 cmd JoinStepRejected
+    rf 24 cmd JoinStepRejected
 
     %% LinkFounder (Command)
-    rf 24 cmd LinkFounder
+    rf 25 cmd LinkFounder
 
     %% LinkMember (Command)
-    rf 25 cmd LinkMember
+    rf 26 cmd LinkMember
 
     %% PrepareStorage (Command)
-    rf 26 cmd PrepareStorage
+    rf 27 cmd PrepareStorage
 
     %% ProvisionOrganisation (Command)
-    rf 27 cmd ProvisionOrganisation
-    tf 28 evt OrganisationChart.OrganisationProvisioned
-    rf 29 evt MemberAccess.MembershipStarted ->> 27
-    rf 30 evt MemberAccess.AccessGranted ->> 27
+    rf 28 cmd ProvisionOrganisation
+    tf 29 evt OrganisationChart.OrganisationProvisioned
+    rf 30 evt MemberAccess.MembershipStarted ->> 28
+    rf 31 evt MemberAccess.AccessGranted ->> 28
 
     %% ProvisioningStepCompleted (Command)
-    rf 31 cmd ProvisioningStepCompleted
+    rf 32 cmd ProvisioningStepCompleted
 
     %% ProvisioningStepFailed (Command)
-    rf 32 cmd ProvisioningStepFailed
+    rf 33 cmd ProvisioningStepFailed
 
     %% ReserveIdentity (Command)
-    rf 33 cmd ReserveIdentity
+    rf 34 cmd ReserveIdentity
 
     %% ResumeJoin (Command)
-    rf 34 cmd ResumeJoin
+    rf 35 cmd ResumeJoin
 
     %% ResumeProvisioning (Command)
-    rf 35 cmd ResumeProvisioning
+    rf 36 cmd ResumeProvisioning
 
     %% SetSignInPolicy (Command)
-    rf 36 cmd OrganisationChart.SetSignInPolicy
-    tf 37 evt OrganisationChart.SignInPolicyChanged
+    rf 37 cmd OrganisationChart.SetSignInPolicy
+    tf 38 evt OrganisationChart.SignInPolicyChanged
 
     %% StartJoin (Command)
-    rf 38 cmd StartJoin
+    rf 39 cmd StartJoin
 
     %% StartMembership (Command)
-    rf 39 cmd StartMembership
+    rf 40 cmd StartMembership
 
     %% StartProvisioning (Command)
-    rf 40 cmd StartProvisioning
+    rf 41 cmd StartProvisioning
 
     %% GetOrganisationOverview (Command)
-    rf 41 cmd GetOrganisationOverview
+    rf 42 cmd GetOrganisationOverview
 
     %% ExportWorkers (Command)
-    rf 42 cmd ExportWorkers
+    rf 43 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 43 cmd GetWorker
+    rf 44 cmd GetWorker
 
     %% ListWorkers (Command)
-    rf 44 cmd ListWorkers
+    rf 45 cmd ListWorkers
 
     %% RegisterWorker (Command)
-    rf 45 cmd RegisterWorker
+    rf 46 cmd RegisterWorker
 
     %% OrganisationChart (View)
-    rf 46 rmo OrganisationChart ->> 18 ->> 28 ->> 37
+    rf 47 rmo OrganisationChart ->> 19 ->> 29 ->> 38
 
     %% MemberAccess (View)
-    rf 47 evt MemberAccess.MembershipLinked
-    rf 48 rmo MemberAccess ->> 02 ->> 05 ->> 07 ->> 09 ->> 29 ->> 30 ->> 47
+    rf 48 evt MemberAccess.MembershipLinked
+    rf 49 rmo MemberAccess ->> 02 ->> 06 ->> 08 ->> 10 ->> 30 ->> 31 ->> 48

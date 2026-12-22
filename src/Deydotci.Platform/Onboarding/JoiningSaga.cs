@@ -78,7 +78,7 @@ public record JoinStepRejected([property: SagaIdentity] Guid Join, JoinStage Sta
     public Guid Link => IdentityMembership.KeyOf(new(Identity), new(Organisation));
 }
 
-/// <summary>Sends the step that the saga waits for again, with the same IDs.</summary>
+/// <summary>Sends the awaited step of a stalled join again, with the same IDs. A step that is still in flight isn't sent twice.</summary>
 public record ResumeJoin([property: SagaIdentity] Guid Join);
 
 /// <summary>Pure decisions about how a join advances.</summary>
@@ -200,9 +200,9 @@ public class JoiningSaga : Saga, IRevisioned
     [MartenStore(typeof(IControlPlaneStore))]
     public (IMartenOp, OutgoingMessages) Handle(ResumeJoin resume)
     {
-        IMartenOp restored = Stalled ? MartenOps.Store(Join) : MartenOps.Nothing();
+        if (!Stalled) return (MartenOps.Nothing(), []);
         Stalled = false;
-        return (restored, new OutgoingMessages { JoinProgress.NextStep(Stage, Join)! });
+        return (MartenOps.Store(Join), new OutgoingMessages { JoinProgress.NextStep(Stage, Join)! });
     }
 
     // A reply or a resume that arrives after the join has ended changes nothing. The record already shows the outcome.
@@ -252,22 +252,15 @@ public static class JoinStepHandler
         }, cancellation);
 
     /// <summary>
-    /// A rejection is final only when the membership doesn't exist. An earlier attempt may have committed it without
-    /// confirming, and the inviter may have lost their authority since, so the tenant's stream decides.
+    /// The tenant records its answer with its own work, so every delivery of this step returns the same one. The saga
+    /// hears of a refusal only after the tenant has committed it, and releases the reservation after that.
     /// </summary>
-    public static Task<object> Handle(StartMembership step, IMessageBus bus, IDocumentStore tenants, JoinProbe probe, CancellationToken cancellation) =>
-        Reply(step.Join, JoinStage.MembershipStarted, step.Command.Organisation, step.Command.Identity, probe, async () =>
+    public static Task<object> Handle(StartMembership step, IMessageBus bus, JoinProbe probe, CancellationToken cancellation) =>
+        Reply(step.Join, JoinStage.MembershipStarted, step.Command.Organisation, step.Command.Identity, probe, () => Repeat(async () =>
         {
-            try
-            {
-                await Repeat(() => bus.InvokeForTenantAsync(step.Command.Organisation.ToTenantId(), step.Command, cancellation));
-            }
-            catch (Exception ex) when (ex is AccessDeniedException or InvalidCommandException)
-            {
-                var member = await MemberAsync(tenants, step.Command.Organisation, step.Command.Membership, cancellation);
-                if (member is not { Ended: false } || member.Identity != step.Command.Identity) throw;
-            }
-        }, cancellation);
+            var decision = await bus.InvokeForTenantAsync<MembershipDecision>(step.Command.Organisation.ToTenantId(), step.Command, cancellation);
+            if (!decision.Started) throw new InvalidCommandException(decision.Refusal!);
+        }), cancellation);
 
     public static Task<object> Handle(LinkMember step, IMessageBus bus, JoinProbe probe, CancellationToken cancellation) =>
         Reply(step.Join, JoinStage.IdentityLinked, step.Command.Organisation, step.Command.Identity, probe,
@@ -290,11 +283,6 @@ public static class JoinStepHandler
         catch (InvalidCommandException ex)
         {
             return new JoinStepRejected(join, stage, organisation.Value, identity.Value, ex.Message);
-        }
-        catch (AccessDeniedException)
-        {
-            return new JoinStepRejected(join, stage, organisation.Value, identity.Value,
-                "The person who invited you can't add members any more. Ask for a new invitation.");
         }
     }
 

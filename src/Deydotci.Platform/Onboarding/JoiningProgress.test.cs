@@ -53,4 +53,15 @@ public class JoiningProgressTests
         Assert.True((Join with { Status = JoinStatus.Completed }).IsRetryOf(Join));
         Assert.False(Join.IsRetryOf(Join with { Identity = Guid.NewGuid() }));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyAStalledJoinSendsItsStepAgain(bool stalled)
+    {
+        var saga = new JoiningSaga { Id = Join.Id, Join = Join, Stage = JoinStage.IdentityReserved, Stalled = stalled };
+        Assert.Equal(stalled ? 1 : 0, saga.Handle(new ResumeJoin(Join.Id)).Item2.Count);
+        // A second resume finds the step in flight.
+        Assert.Empty(saga.Handle(new ResumeJoin(Join.Id)).Item2);
+    }
 }

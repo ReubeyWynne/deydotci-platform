@@ -109,19 +109,21 @@ public static class Delegation
     }
 
     /// <summary>
-    /// Starts a membership with no grants. Any delegate may add a member, because a new member sees nothing until
-    /// someone grants access within their own scope. It returns nothing for a retry that finds the same membership.
+    /// Decides whether a membership with no grants may start. Any delegate may add a member, because a new member sees
+    /// nothing until someone grants access within their own scope. The first answer for a membership ID is final: a
+    /// repeat returns it, whatever the actor's authority is by then.
     /// </summary>
-    public static MembershipStarted? AddMember(AddMember command, MemberAccess actor, MemberAccess? existing, DateTimeOffset now)
+    public static MembershipOutcome AddMember(AddMember command, MemberAccess actor, MemberAccess? existing, MembershipDecision? earlier, DateTimeOffset now)
     {
-        var name = DisplayName.Validate(command.DisplayName);
-        // A retry of a committed membership succeeds even when the actor has lost their authority since.
+        MembershipDecision Answer(string? refusal) => new(command.Membership, refusal);
+        // A founding membership has a stream and no decision, so the stream answers first. It is as final as a decision.
         if (existing is not null)
-            return !existing.Ended && existing.Identity == command.Identity && existing.DisplayName == name
-                ? null
-                : throw new InvalidCommandException("The membership already exists.");
+            return new(Answer(!existing.Ended && existing.Identity == command.Identity && existing.DisplayName == command.DisplayName.Trim()
+                ? null : "The membership already exists."), IsNew: false);
+        if (earlier is not null) return new(earlier, IsNew: false);
         if (!actor.HoldsAnywhere(PermissionKey.AccessDelegate, now))
-            throw new AccessDeniedException($"{actor.DisplayName} can't add members.");
-        return new MembershipStarted(command.Membership, command.Identity, name, actor.Membership, now);
+            return new(Answer(MembershipDecision.InviterLostAuthority), IsNew: true);
+        var name = DisplayName.Validate(command.DisplayName);
+        return new(Answer(null), IsNew: true, new MembershipStarted(command.Membership, command.Identity, name, actor.Membership, now));
     }
 }

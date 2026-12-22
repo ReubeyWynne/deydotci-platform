@@ -52,6 +52,7 @@ builder.Services.AddMarten(options =>
     options.Projections.Snapshot<MemberAccess>(SnapshotLifecycle.Inline);
     options.Schema.For<OrganisationChart>().MultiTenanted();
     options.Schema.For<MemberAccess>().MultiTenanted();
+    options.Schema.For<MembershipDecision>().MultiTenanted();
     options.Schema.For<WorkforceRecord>().MultiTenanted().Index(record => record.UnitId);
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();
 

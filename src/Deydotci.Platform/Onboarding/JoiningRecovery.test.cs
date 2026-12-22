@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Deydotci.Platform.Access;
@@ -44,6 +45,13 @@ public sealed class JoinHost(string connection, JoinProbe probe) : WebApplicatio
         await (tenant is { } organisation ? bus.InvokeForTenantAsync(organisation.ToTenantId(), message, Cancel) : bus.InvokeAsync(message, Cancel));
     }
 
+    public async Task<MembershipDecision> Decide(AddMember command)
+    {
+        using var scope = Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeForTenantAsync<MembershipDecision>(
+            command.Organisation.ToTenantId(), command, Cancel);
+    }
+
     public async Task<ProvisionOrganisation> Provision(string name)
     {
         var request = ProvisioningRequest.Create(Guid.NewGuid(), "identity:test", IdentityId.New(), name, "Ada", StorageChoice.Shared);
@@ -64,10 +72,21 @@ public sealed class JoinHost(string connection, JoinProbe probe) : WebApplicatio
     {
         var join = await Start(root, IdentityId.New(), root.FounderMembership, "Nadia");
         await Ended(join, JoinStatus.Completed);
-        await Send(new GrantAccess(root.Organisation, root.FounderMembership, join.Membership, GrantId.New(), RoleCatalogue.Administrator.Id,
-            AccessScope.Subtree(root.RootUnit)), root.Organisation);
+        await Grant(root, join.Membership);
         return join.Membership;
     }
+
+    /// <summary>Gives a member the authority to delegate across the organisation, and returns the grant.</summary>
+    public async Task<GrantId> Grant(ProvisionOrganisation root, MembershipId member)
+    {
+        var grant = GrantId.New();
+        await Send(new GrantAccess(root.Organisation, root.FounderMembership, member, grant, RoleCatalogue.Administrator.Id,
+            AccessScope.Subtree(root.RootUnit)), root.Organisation);
+        return grant;
+    }
+
+    public Task RevokeGrant(ProvisionOrganisation root, MembershipId member, GrantId grant) =>
+        Send(new RevokeAccess(root.Organisation, root.FounderMembership, member, grant), root.Organisation);
 
     public Task Revoke(ProvisionOrganisation root, MembershipId member) =>
         Send(new RevokeMembership(root.Organisation, root.FounderMembership, member), root.Organisation);
@@ -250,5 +269,55 @@ public class JoiningRecoveryTests(RecoveryDatabase database) : IClassFixture<Rec
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         await host.AssertJoined(await host.Start(root, identity, root.FounderMembership));
+    }
+
+    [Fact]
+    public async Task ARefusedMembershipNeverStartsWhenItsCommandArrivesAgain()
+    {
+        await using var host = new JoinHost(Connection, new JoinProbe());
+        var root = await host.Provision("Late Start");
+        var helper = await host.Start(root, IdentityId.New(), root.FounderMembership, "Nadia");
+        await host.AssertJoined(helper);
+        await host.RevokeGrant(root, helper.Membership, await host.Grant(root, helper.Membership));
+
+        var identity = IdentityId.New();
+        var old = await host.Start(root, identity, helper.Membership);
+        await host.Ended(old, JoinStatus.Rejected);
+        Assert.Null(await host.Member(old));
+        var newer = await host.Start(root, identity, root.FounderMembership);
+        await host.AssertJoined(newer);
+
+        // The inviter could add members again, but the tenant has already refused this membership.
+        await host.Grant(root, helper.Membership);
+        await host.Send(JoinProgress.NextStep(JoinStage.IdentityReserved, old)!);
+        await host.AssertJoined(newer);
+        Assert.Null(await host.Member(old));
+    }
+
+    [Fact]
+    [Verifies(typeof(AddMemberHandler), nameof(AddMemberHandler.Handle))]
+    public async Task CompetingDeliveriesOfOneCommandConvergeOnOneAnswer()
+    {
+        await using var host = new JoinHost(Connection, new JoinProbe());
+        var root = await host.Provision("Competing Starts");
+        var helper = await host.Start(root, IdentityId.New(), root.FounderMembership, "Nadia");
+        await host.AssertJoined(helper);
+        for (var round = 0; round < 10; round++)
+        {
+            // The inviter loses their authority while eight copies of the command run.
+            var grant = await host.Grant(root, helper.Membership);
+            var join = MembershipJoin.Create(root.Organisation, root.Name, MembershipId.New(), IdentityId.New(), helper.Membership, "Ben");
+            var command = ((StartMembership)JoinProgress.NextStep(JoinStage.IdentityReserved, join)!).Command;
+            var copies = Enumerable.Range(0, 8).Select(copy => Task.Run(async () =>
+            {
+                await Task.Delay(copy * 2, TestContext.Current.CancellationToken);
+                try { return await host.Decide(command); }
+                catch (Exception ex) when (Collision.Is(ex)) { return await host.Decide(command); }
+            })).ToArray();
+            await host.RevokeGrant(root, helper.Membership, grant);
+            var answers = await Task.WhenAll(copies);
+            var answer = Assert.Single(answers.Distinct());
+            Assert.Equal(answer.Started, await host.Member(join) is not null);
+        }
     }
 }

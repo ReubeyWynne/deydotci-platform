@@ -49,4 +49,25 @@ public class MembershipRevocationTests
             Assert.Throws<AccessDeniedException>(() => Delegation.RevokeMembership(Member("Nadia", narrower), Chart, ben, Now));
         Assert.Throws<AccessDeniedException>(() => Delegation.RevokeMembership(ada, Chart, ada, Now));
     }
+
+    [Fact]
+    [Verifies(typeof(Delegation), nameof(Delegation.AddMember)), Verifies(typeof(MembershipDecision))]
+    public void TheFirstAnswerToANewMembershipIsFinal()
+    {
+        var (able, unable) = (Member("Ada", AccessScope.Subtree(sample.Root)), Member("Nadia"));
+        var command = new AddMember(sample.Organisation, able.Id, MembershipId.New(), IdentityId.New(), "Ben");
+
+        var refused = Delegation.AddMember(command, unable, null, null, Now);
+        Assert.Equal((false, true, null), (refused.Decision.Started, refused.IsNew, refused.Fact));
+        var late = Delegation.AddMember(command, able, null, refused.Decision, Now);
+        Assert.Equal((refused.Decision, false, null), (late.Decision, late.IsNew, late.Fact));
+
+        var started = Delegation.AddMember(command, able, null, null, Now);
+        Assert.True(started is { Decision.Started: true, IsNew: true, Fact: not null });
+        var ben = MemberAccess.Create(started.Fact);
+        var repeated = Delegation.AddMember(command, unable, ben, started.Decision, Now);
+        Assert.True(repeated is { Decision.Started: true, IsNew: false, Fact: null });
+        Assert.False(Delegation.AddMember(command with { Identity = IdentityId.New() }, able, ben, started.Decision, Now).Decision.Started);
+        Assert.False(Delegation.AddMember(command, able, ben with { Ended = true }, started.Decision, Now).Decision.Started);
+    }
 }

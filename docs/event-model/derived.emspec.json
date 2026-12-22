@@ -233,12 +233,6 @@
               "elementType": "EVENT"
             },
             {
-              "id": "AddMember/Command/Deydotci.Platform.Access.AddMember",
-              "type": "OUTBOUND",
-              "title": "AddMember",
-              "elementType": "COMMAND"
-            },
-            {
               "id": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
               "type": "OUTBOUND",
               "title": "GrantAccess",
@@ -833,15 +827,21 @@
               "elementType": "EVENT"
             },
             {
-              "id": "AddMember/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-              "type": "INBOUND",
-              "title": "OrganisationChart",
-              "elementType": "READMODEL"
+              "id": "AddMember/Event/Deydotci.Platform.Access.MembershipDecision",
+              "type": "OUTBOUND",
+              "title": "MembershipDecision",
+              "elementType": "EVENT"
             },
             {
               "id": "AddMember/ReadModel/Deydotci.Platform.Access.MemberAccess",
               "type": "INBOUND",
               "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "AddMember/ReadModel/Deydotci.Platform.Access.MembershipDecision",
+              "type": "INBOUND",
+              "title": "MembershipDecision",
               "elementType": "READMODEL"
             }
           ],
@@ -914,13 +914,11 @@
           ],
           "linkedId": "AddMember/Event/Deydotci.Platform.Access.MembershipStarted",
           "elementCopy": false
-        }
-      ],
-      "readmodels": [
+        },
         {
-          "id": "AddMember/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-          "title": "OrganisationChart",
-          "type": "READMODEL",
+          "id": "AddMember/Event/Deydotci.Platform.Access.MembershipDecision",
+          "title": "MembershipDecision",
+          "type": "EVENT",
           "slice": "AddMember",
           "fields": [
             {
@@ -930,68 +928,37 @@
               "optional": false,
               "idAttribute": true,
               "tag": true,
-              "schema": "RootOrganisationId"
+              "schema": "MembershipId"
             },
             {
-              "name": "Name",
+              "name": "Refusal",
               "type": "String",
               "cardinality": "Single",
-              "optional": false,
+              "optional": true,
               "idAttribute": false
             },
             {
-              "name": "Units",
-              "type": "Custom",
-              "cardinality": "List",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnit"
-            },
-            {
-              "name": "Policy",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": true,
-              "idAttribute": false,
-              "schema": "SignInPolicy"
-            },
-            {
-              "name": "Organisation",
-              "type": "Custom",
+              "name": "Started",
+              "type": "Boolean",
               "cardinality": "Single",
               "optional": false,
-              "idAttribute": false,
-              "tag": true,
-              "schema": "RootOrganisationId"
-            },
-            {
-              "name": "Root",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "OrganisationUnit"
-            },
-            {
-              "name": "SignIn",
-              "type": "Custom",
-              "cardinality": "Single",
-              "optional": false,
-              "idAttribute": false,
-              "schema": "SignInPolicy"
+              "idAttribute": false
             }
           ],
+          "context": "INTERNAL",
           "dependencies": [
             {
               "id": "AddMember/Command/Deydotci.Platform.Access.AddMember",
-              "type": "OUTBOUND",
+              "type": "INBOUND",
               "title": "AddMember",
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
-          "elementCopy": true
-        },
+          "linkedId": "AddMember/Event/Deydotci.Platform.Access.MembershipDecision",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
         {
           "id": "AddMember/ReadModel/Deydotci.Platform.Access.MemberAccess",
           "title": "MemberAccess",
@@ -1078,6 +1045,47 @@
           ],
           "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
           "elementCopy": true
+        },
+        {
+          "id": "AddMember/ReadModel/Deydotci.Platform.Access.MembershipDecision",
+          "title": "MembershipDecision",
+          "type": "READMODEL",
+          "slice": "AddMember",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Refusal",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "Started",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "AddMember/Command/Deydotci.Platform.Access.AddMember",
+              "type": "OUTBOUND",
+              "title": "AddMember",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "AddMember/ReadModel/Deydotci.Platform.Access.MembershipDecision",
+          "elementCopy": false
         }
       ],
       "screens": [],
