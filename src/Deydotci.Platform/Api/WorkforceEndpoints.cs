@@ -63,7 +63,8 @@ public static class WorkforceEndpoints
             new(ParseId.Address(worker)), member.Caller.SignIns), cancellation) ?? throw Refusals.NotFound();
         var stepUp = detail.StepUp?.ToStepUp(providers, member.Caller.LinkedProviders);
         var now = clock.GetUtcNow();
-        return new(member.ToContext(now), ToView(detail.Row), detail.Explanation, [.. detail.Employments.Select(employment => ToView(employment, now.ToDay()))],
+        var timekept = AccessPolicy.PermittedUnits(member.Access, member.Chart, PermissionKey.AttendanceWrite, now);
+        return new(member.ToContext(now), ToView(detail.Row), detail.Explanation, [.. detail.Employments.Select(employment => ToView(employment, now.ToDay(), timekept))],
             detail.CanWrite ? member.UnitsWith(PermissionKey.WorkforceWrite, now) : [], detail.CanWrite ? member.Chart.ToEmployers() : [],
             [.. detail.Held.Select(kind => kind.Same<DetailKind>())], detail.CanWrite, detail.CanDisclose, stepUp);
     }
@@ -106,9 +107,9 @@ public static class WorkforceEndpoints
 
     private static WorkerView ToView(WorkerRow row) => new(row.Worker.ToString(), row.Name, row.Units, row.Employers, row.Status.Same<WorkStatus>());
 
-    private static EmploymentView ToView(EmploymentEntry entry, DateOnly today) => new(entry.Employment.ToString(), entry.Employer.ToString(), entry.EmployerName, entry.EmployeeNumber,
+    private static EmploymentView ToView(EmploymentEntry entry, DateOnly today, IReadOnlySet<OrganisationUnitId> timekept) => new(entry.Employment.ToString(), entry.Employer.ToString(), entry.EmployerName, entry.EmployeeNumber,
         entry.Days.FirstDay, entry.Days.LastDay,
         entry.Status.Same<WorkStatus>(), [.. entry.Assignments.Select(dated => new AssignmentView(dated.UnitName, dated.Days.FirstDay, dated.Days.LastDay))],
         [.. entry.Contracts.Select(dated => new ContractView(dated.Contract.Kind.Same<ContractType>(), dated.Contract.WeeklyHours, dated.Days.FirstDay, dated.Days.LastDay,
-            dated.Days.StatusOn(today).Same<WorkStatus>()))], entry.CanChange);
+            dated.Days.StatusOn(today).Same<WorkStatus>()))], entry.CanChange, entry.Assignments.Any(assignment => timekept.Contains(assignment.Unit)));
 }

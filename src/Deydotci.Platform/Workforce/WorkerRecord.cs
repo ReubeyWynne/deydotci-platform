@@ -83,7 +83,7 @@ public record WorkerPage(WorkerRow[] Rows, int Page, int PageSize, long Total)
 }
 
 /// <summary>One stay in a unit, as a reader of that unit sees it.</summary>
-public record AssignmentEntry(string UnitName, DayPeriod Days);
+public record AssignmentEntry(OrganisationUnitId Unit, string UnitName, DayPeriod Days);
 
 /// <summary>
 /// One employment with only the assignments that the reader can see. Contracts and the employee number belong to the whole

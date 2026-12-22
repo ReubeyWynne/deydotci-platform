@@ -354,6 +354,32 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ANightShiftIsRecordedApprovedAndCorrectedWithTheBrowsersOwnDateAndTimeFields()
+    {
+        var mia = await platform.NewPersonAsync();
+        await Register(platform, mia, "Meridian", "Mia");
+        await Provision(mia, "Cedar");
+        await Submit(mia, "Add an employer", "Add employer");
+        await Link(mia, "Workforce").ClickAsync();
+        await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await Link(mia, "Nell").ClickAsync();
+        await mia.GetByText("Record time", new() { Exact = true }).First.ClickAsync();
+        await Submit(mia, "Record time in the employment with Cedar from 5 Jan 2026", "Record time",
+            ("Day", "2026-01-14"), ("Start", "22:00"), ("End", "06:00"), ("Break in minutes", "30"));
+        await Expect(mia.Locator("tbody tr")).ToContainTextAsync("22:00 to 06:00 the next day");
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Approve", Exact = true }).ClickAsync();
+        await Expect(mia.Locator(".approved")).ToHaveTextAsync("Approved: 7 h 30 min");
+
+        // The correction starts from the recorded values, so only the wrong one needs an answer.
+        await Link(mia, "Nell").ClickAsync();
+        await mia.GetByText("Correct this time", new() { Exact = true }).ClickAsync();
+        await Submit(mia, "Correct this time", "Correct time", ("Break in minutes", "45"));
+        await Expect(mia.Locator(".changes")).ToContainTextAsync("Corrected");
+        await Link(mia, "All time of this week").ClickAsync();
+        await Expect(mia.Locator(".waiting")).ToHaveTextAsync("Waiting for approval: 7 h 15 min");
+    }
+
+    [Fact]
     public async Task AnOldSignInMustBeRepeatedAtTheProviderBeforeADetailIsRevealed()
     {
         var mia = await platform.NewPersonAsync();

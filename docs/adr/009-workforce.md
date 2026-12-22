@@ -16,14 +16,19 @@ Keep sensitive details in protected mutable storage. Minimise identifiers in eve
 
 ## What is built
 
-The platform holds people, employers, employments, contracts, employee numbers and assignments to units. See the [register's board](../event-model/employ-workers.md). It masks, discloses and audits confidential details. See the [disclosure board](../event-model/disclose-details.md).
+The platform holds people, employers, employments, contracts, employee numbers and assignments to units. See the [register's board](../event-model/employ-workers.md). It masks, discloses and audits confidential details. See the [disclosure board](../event-model/disclose-details.md). It also records, corrects, approves and voids worked time. See the [attendance board](../event-model/keep-time.md).
 
 - **Each worker has one event stream with all their employments.** A decision then sees concurrent employments without a second query, and two changes at the same time can't both commit. Employments and assignments keep IDs of their own, which attendance can refer to.
 - **Employers live on the organisation's stream, beside the units.** Every decision already loads that stream, so it can check an employer without another read.
 - **`WorkerRecord` copies the places of the history.** One database query can then filter by unit, sort by name and page. Each handler stores the events and the copy in one transaction, and a test compares the copy with a replay.
 - **Contracts are facts on the worker's stream, and employee numbers are documents.** The history of terms matters, and a number identifies a person. A unique index keeps two workers of one employer from sharing a number.
 
-Pay, positions, locations, reporting lines and attendance are still a proposal.
+- **`Attendance` is a module of its own, and each entry has its own stream.** Entries keep arriving for as long as somebody works, so one stream for each worker would never stop growing. An entry holds the IDs of the worker, employment and assignment, and they stay valid after a move.
+- **`WorkerTime` makes changes to one worker's time take turns.** Overlaps span several streams, so no stream version can prevent them. Each new or corrected entry stores this document with optimistic concurrency, and one of two simultaneous changes fails.
+- **A revision identifies what someone saw.** A correction, an approval and a void name it, so a stale page can't approve a time that changed. A later consumer can use it to count each entry once.
+- **Attendance reads `EmploymentHistory` directly.** Before the module gets a host of its own, that read must become a contract, as [ADR 001](001-modules.md) says for access.
+
+Pay, positions, locations and reporting lines are still a proposal. So is the versioned contract that carries attendance to planning, because nothing consumes it yet.
 
 ## Adoption test
 

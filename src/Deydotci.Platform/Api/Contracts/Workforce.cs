@@ -58,8 +58,8 @@ public sealed record ContractView(ContractType Type, decimal WeeklyHours, DateOn
 /// <summary>A stay in one unit. Both days are included, and no last day means that no end is known.</summary>
 public sealed record AssignmentView(string UnitName, DateOnly FirstDay, DateOnly? LastDay);
 
-/// <summary>One employment, with the assignments that the viewer can read. <see cref="CanChange"/> allows a move, an end, a contract and an employee number.</summary>
-public sealed record EmploymentView(string Id, string EmployerId, string Employer, string? EmployeeNumber, DateOnly FirstDay, DateOnly? LastDay, WorkStatus Status, AssignmentView[] Assignments, ContractView[] Contracts, bool CanChange);
+/// <summary>One employment, with the assignments that the viewer can read. <see cref="CanChange"/> allows a move, an end, a contract and an employee number. <see cref="CanRecordTime"/> allows worked time.</summary>
+public sealed record EmploymentView(string Id, string EmployerId, string Employer, string? EmployeeNumber, DateOnly FirstDay, DateOnly? LastDay, WorkStatus Status, AssignmentView[] Assignments, ContractView[] Contracts, bool CanChange, bool CanRecordTime);
 
 /// <summary>
 /// One worker with every confidential value hidden. <see cref="Held"/> names the kinds that are recorded.

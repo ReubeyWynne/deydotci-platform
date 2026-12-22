@@ -47,7 +47,7 @@ public static class WorkforceQueries
         select new EmploymentEntry(employment.Id, employment.Employer, EmployerName(chart, employment.Employer),
             employees.FirstOrDefault(employee => employee.EmployerId == employment.Employer.Value)?.Number, [.. employment.DatedContracts()],
             employment.Days, employment.Days.StatusOn(now.ToDay()),
-            [.. assignments.Select(dated => new AssignmentEntry(UnitName(chart, dated.Assignment.Unit), dated.Days))],
+            [.. assignments.Select(dated => new AssignmentEntry(dated.Assignment.Unit, UnitName(chart, dated.Assignment.Unit), dated.Days))],
             canWrite && WorkerRecord.AnyOf(employment.UnitsOn(now.ToDay()), actor, chart, PermissionKey.WorkforceWrite, now).Allowed);
 }
 

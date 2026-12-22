@@ -7,23 +7,24 @@ namespace Deydotci.Platform;
 /// <summary>
 /// Keeps the modules extractable. Tenancy and Organisations depend on no other module. Identity uses only the
 /// control plane's store from Tenancy. Access reads the chart, and never identities or placements. Workforce uses
-/// Access and Protection. Protection depends on no other module. Onboarding composes Tenancy, Identity and Access to
+/// Access and Protection. Attendance reads employments from Workforce. Protection depends on no other module. Onboarding composes Tenancy, Identity and Access to
 /// provision a root. Signals names the events and
-/// documents of Access, Organisations and Workforce, and none of them knows it. Only the API composes everything, and the contracts are part of it.
+/// documents of Access, Organisations, Workforce and Attendance, and none of them knows it. Only the API composes everything, and the contracts are part of it.
 /// </summary>
 public class ModuleTests
 {
     private const string Root = "Deydotci.Platform.";
 
     [Theory]
-    [InlineData("Shared", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Protection", "Signals", "Api" })]
-    [InlineData("Protection", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
-    [InlineData("Tenancy", new[] { "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
-    [InlineData("Organisations", new[] { "Tenancy", "Identity", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
-    [InlineData("Identity", new[] { "Organisations", "Access", "Onboarding", "Workforce", "Signals", "Api" })]
-    [InlineData("Access", new[] { "Tenancy", "Identity", "Onboarding", "Workforce", "Signals", "Api" })]
-    [InlineData("Onboarding", new[] { "Workforce", "Signals", "Api" })]
-    [InlineData("Workforce", new[] { "Tenancy", "Onboarding", "Identity", "Signals", "Api" })]
+    [InlineData("Shared", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Attendance", "Protection", "Signals", "Api" })]
+    [InlineData("Protection", new[] { "Tenancy", "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Attendance", "Signals", "Api" })]
+    [InlineData("Tenancy", new[] { "Organisations", "Identity", "Access", "Onboarding", "Workforce", "Attendance", "Signals", "Api" })]
+    [InlineData("Organisations", new[] { "Tenancy", "Identity", "Access", "Onboarding", "Workforce", "Attendance", "Signals", "Api" })]
+    [InlineData("Identity", new[] { "Organisations", "Access", "Onboarding", "Workforce", "Attendance", "Signals", "Api" })]
+    [InlineData("Access", new[] { "Tenancy", "Identity", "Onboarding", "Workforce", "Attendance", "Signals", "Api" })]
+    [InlineData("Onboarding", new[] { "Workforce", "Attendance", "Signals", "Api" })]
+    [InlineData("Workforce", new[] { "Attendance", "Tenancy", "Onboarding", "Identity", "Signals", "Api" })]
+    [InlineData("Attendance", new[] { "Tenancy", "Onboarding", "Identity", "Protection", "Signals", "Api" })]
     [InlineData("Signals", new[] { "Tenancy", "Onboarding", "Identity", "Protection", "Api" })]
     public void ModuleDependsOnlyOnModulesBelowIt(string module, string[] forbidden)
     {

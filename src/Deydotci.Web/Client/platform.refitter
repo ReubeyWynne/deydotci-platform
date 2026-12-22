@@ -14,6 +14,7 @@
     "arrayType": "System.Collections.Generic.IReadOnlyList",
     "arrayInstanceType": "System.Collections.Generic.List",
     "arrayBaseType": "System.Collections.Generic.List",
-    "dateType": "System.DateOnly"
+    "dateType": "System.DateOnly",
+    "timeType": "System.TimeOnly"
   }
 }

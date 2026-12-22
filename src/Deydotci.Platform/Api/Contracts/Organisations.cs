@@ -4,7 +4,7 @@ namespace Deydotci.Platform.Api.Contracts;
 /// The organisation as every page of it shows it: its name, who is looking, and which areas they can open. The API
 /// still checks each request.
 /// </summary>
-public sealed record OrganisationContext(string Id, string Name, string SignedInAs, bool CanDelegate, bool CanAudit);
+public sealed record OrganisationContext(string Id, string Name, string SignedInAs, bool CanDelegate, bool CanAudit, bool CanReadTime);
 
 /// <summary>A unit in tree order, with its depth below the root.</summary>
 public sealed record UnitView(string Id, string Name, int Depth);

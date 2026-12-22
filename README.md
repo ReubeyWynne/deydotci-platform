@@ -1,6 +1,6 @@
 # deydotci platform
 
-A workforce platform built on Hyper, Wolverine and Marten, with tests beside the code through Inlay. Milestone 0 proves the first product slice: a founding administrator delegates access to one branch of an organisation, and every read applies that scope. The second slice lets each root organisation choose shared or dedicated storage. The third signs people in through their own OpenID Connect providers. The fourth masks workers' confidential details, asks for a recent sign-in before it reveals one, and audits every attempt. Those details are encrypted with keys that OpenBao holds. The fifth starts the workforce register: people, their employers, employments, contracts and assignments to units.
+A workforce platform built on Hyper, Wolverine and Marten, with tests beside the code through Inlay. Milestone 0 proves the first product slice: a founding administrator delegates access to one branch of an organisation, and every read applies that scope. The second slice lets each root organisation choose shared or dedicated storage. The third signs people in through their own OpenID Connect providers. The fourth masks workers' confidential details, asks for a recent sign-in before it reveals one, and audits every attempt. Those details are encrypted with keys that OpenBao holds. The fifth starts the workforce register: people, their employers, employments, contracts and assignments to units. The sixth keeps their time: it is recorded, approved, corrected and voided.
 
 | Project | What it holds |
 |---|---|
@@ -15,6 +15,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 - [The board for sign-in, linking and switching](docs/event-model/sign-in.md)
 - [The board for confidential details](docs/event-model/disclose-details.md)
 - [The board for the workforce register](docs/event-model/employ-workers.md)
+- [The board for attendance](docs/event-model/keep-time.md)
 - [Restart and recover OpenBao](docs/operations/openbao.md)
 - [Keep people signed in across restarts](docs/operations/session-keys.md)
 - [The API as an OpenAPI document](docs/api/openapi.json)
@@ -98,6 +99,8 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Workforce/Employments.test.cs`, `Shared/DayPeriod.test.cs` | Pure decisions: registering, moving and ending employments, contract terms, who may do it, and which units see a worker on a day |
 | `Workforce/Disclosure.test.cs` | Pure decisions: who may record or reveal a confidential detail, and what the audit holds |
 | `Workforce/WorkforceRegister.test.cs` | The register's board through the pages and PostgreSQL: two jobs, contracts, employee numbers, moves, leavers, scope, and a comparison of the stored places with a replay |
+| `Attendance/Timekeeping.test.cs` | Pure decisions: night shifts, changes of the clocks, overlaps, corrections, approvals of a revision, and whose unit decides |
+| `Attendance/Attendance.test.cs` | The attendance board through the pages and PostgreSQL: totals, repeated requests, stale pages, scope after a move, and overlapping entries at the same time |
 | `Api/WorkerDisclosure.test.cs` | The disclosure board through PostgreSQL and Keycloak: step-up, refusals, the audit, and a search of every log line and table for the revealed value |
 | `Protection/ValueProtector.test.cs` | Encryption against a real OpenBao: moved or changed values, a restart, an outage and the platform's limited rights |
 | `Api/Session.test.cs` | Tokens: renewal, sign-out, an identity host that is down, requests from another site, and what the API and the identity host refuse |
@@ -106,7 +109,7 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Signals/LivePages.test.cs` | Live pages with two copies of the API and of the pages: who gets which patch, copies that stop, lost signals, renewed, ended and idle sessions, and who may read the signals |
 | `Signals/Changes.test.cs`, `Deydotci.Web/Live/LiveStream.test.cs` | Every stored event and document has an area, many signals become one read, and when a stream ends |
 | `Modules.test.cs` | Module boundaries, and that hosts share only the library for session keys |
-| `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, step-up before a detail is revealed, and a restart that signs nobody out |
+| `Deydotci.AppHost/BrowserJourneys.test.cs` | Chromium through the whole Aspire setup: an invitation, a policy that needs another provider, step-up before a detail is revealed, a night shift that is recorded and corrected, and a restart that signs nobody out |
 | `Deydotci.AppHost/LivePages.test.cs` | A live page in Chromium while each copy of the pages and the API crashes and then restarts, a hidden tab, and an ended session |
 | `Deydotci.AppHost/SessionExpiry.test.cs` | A session that ends on an open page: a command, a live stream and unsaved input. It uses `/lab/session`, which only a development host maps |
 

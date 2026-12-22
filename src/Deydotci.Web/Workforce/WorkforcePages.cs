@@ -1,4 +1,5 @@
 using System.Globalization;
+using Deydotci.Web.Attendance;
 using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
 
@@ -98,6 +99,11 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
                 new("Days", contract => Text(Days(contract.FirstDay, contract.LastDay))) { Width = ColumnWidth.Flex() },
                 new("Status", contract => Shell.Dot(contract.Status)),
             ]).Class("contracts"),
+            !employment.CanRecordTime ? null : new Fold("Record time", employment.Id, Forms.Post(new RecordWorkedTime(Org, View.Worker.Id, employment.Id), $"Record time in the {Name(employment)}", [
+                .. TimeForm.Fields("time" + employment.Id),
+                Forms.Hidden("time" + employment.Id, "entry", Forms.NewId()),
+                Forms.Submit("Record time"),
+            ])),
             !employment.CanChange ? null : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 new Fold(employment.EmployeeNumber is null ? "Set the employee number" : "Change the employee number", employment.Id, Forms.Post(new SetWorkerNumber(Org, View.Worker.Id, employment.EmployerId), $"Set the number for the {Name(employment)}", [
                     Forms.Input("number" + employment.Id, "Employee number", "number", employment.EmployeeNumber),

@@ -1,3 +1,4 @@
+using Deydotci.Web.Attendance;
 using Deydotci.Web.Home;
 using Deydotci.Web.Members;
 using Deydotci.Web.Organisation;
@@ -24,7 +25,7 @@ internal static class Look
 }
 
 /// <summary>The areas of an organisation, in the order of its navigation.</summary>
-internal enum Area { Overview, Members, Workforce, Audit }
+internal enum Area { Overview, Members, Workforce, Attendance, Audit }
 
 /// <summary>
 /// The frames around every page. Links load whole documents, because each form carries IDs for one submission, and a page
@@ -51,6 +52,7 @@ internal static class Shell
             (Area.Overview, "Overview", new ShowOrganisation(context.Id)),
             .. context.CanDelegate ? [(Area.Members, "Members", new ListMembers(context.Id))] : Array.Empty<(Area, string, IRoute)>(),
             (Area.Workforce, "Workforce", new ListWorkers(context.Id)),
+            .. context.CanReadTime ? [(Area.Attendance, "Attendance", new ListTime(context.Id))] : Array.Empty<(Area, string, IRoute)>(),
             .. context.CanAudit ? [(Area.Audit, "Disclosure audit", new ListDisclosures(context.Id))] : Array.Empty<(Area, string, IRoute)>(),
         ];
         return Frame(context.SignedInAs, [
@@ -85,6 +87,13 @@ internal static class Shell
         WorkStatus.Upcoming => Status.Neutral,
         _ => Status.Warning,
     }, Labels.Of(status));
+
+    public static Widget Dot(TimeState state) => StatusDot(state switch
+    {
+        TimeState.Approved => Status.Success,
+        TimeState.Recorded => Status.Neutral,
+        _ => Status.Warning,
+    }, Labels.Of(state));
 
     public static Widget Grant(GrantView grant, Widget? action = null) =>
         Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [

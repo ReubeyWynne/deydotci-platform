@@ -14,6 +14,9 @@ public static class Permissions
     public const string WorkforceWrite = "workforce.write";
     public const string WorkforceDisclose = "workforce.disclose";
     public const string WorkforceAudit = "workforce.audit";
+    public const string AttendanceRead = "attendance.read";
+    public const string AttendanceWrite = "attendance.write";
+    public const string AttendanceApprove = "attendance.approve";
 }
 
 /// <summary>
@@ -37,8 +40,16 @@ public readonly record struct PermissionKey
     /// <summary>Read who revealed confidential details, or tried to.</summary>
     public static readonly PermissionKey WorkforceAudit = new(Permissions.WorkforceAudit);
 
+    public static readonly PermissionKey AttendanceRead = new(Permissions.AttendanceRead);
+
+    /// <summary>Record, correct and void worked time.</summary>
+    public static readonly PermissionKey AttendanceWrite = new(Permissions.AttendanceWrite);
+
+    /// <summary>Approve worked time, so that it can be paid.</summary>
+    public static readonly PermissionKey AttendanceApprove = new(Permissions.AttendanceApprove);
+
     public static readonly PermissionKey[] Known =
-        [OrganisationManage, AccessDelegate, WorkforceRead, WorkforceWrite, WorkforceDisclose, WorkforceAudit];
+        [OrganisationManage, AccessDelegate, WorkforceRead, WorkforceWrite, WorkforceDisclose, WorkforceAudit, AttendanceRead, AttendanceWrite, AttendanceApprove];
 
     public static bool TryParse(string? value, out PermissionKey key)
     {
@@ -61,7 +72,8 @@ public static class RoleCatalogue
 {
     public static readonly Role Administrator = new(new("administrator"), "Administrator",
         [PermissionKey.OrganisationManage, PermissionKey.AccessDelegate, PermissionKey.WorkforceRead, PermissionKey.WorkforceWrite,
-            PermissionKey.WorkforceDisclose, PermissionKey.WorkforceAudit]);
+            PermissionKey.WorkforceDisclose, PermissionKey.WorkforceAudit,
+            PermissionKey.AttendanceRead, PermissionKey.AttendanceWrite, PermissionKey.AttendanceApprove]);
 
     public static readonly Role WorkforceEditor = new(new("workforce-editor"), "Workforce editor",
         [PermissionKey.WorkforceRead, PermissionKey.WorkforceWrite]);
@@ -72,7 +84,14 @@ public static class RoleCatalogue
     public static readonly Role ConfidentialReader = new(new("confidential-reader"), "Confidential reader",
         [PermissionKey.WorkforceRead, PermissionKey.WorkforceDisclose]);
 
-    public static readonly Role[] All = [Administrator, WorkforceEditor, WorkforceReader, ConfidentialReader];
+    /// <summary>Reads workers too, because time is recorded from a worker's page.</summary>
+    public static readonly Role Timekeeper = new(new("timekeeper"), "Timekeeper",
+        [PermissionKey.WorkforceRead, PermissionKey.AttendanceRead, PermissionKey.AttendanceWrite]);
+
+    public static readonly Role TimeApprover = new(new("time-approver"), "Time approver",
+        [PermissionKey.WorkforceRead, PermissionKey.AttendanceRead, PermissionKey.AttendanceApprove]);
+
+    public static readonly Role[] All = [Administrator, WorkforceEditor, WorkforceReader, ConfidentialReader, Timekeeper, TimeApprover];
 
     public static Role? Find(RoleId id) => Array.Find(All, role => role.Id == id);
 

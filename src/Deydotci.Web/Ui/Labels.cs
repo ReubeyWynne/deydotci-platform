@@ -33,6 +33,23 @@ internal static class Labels
         ContractType.FixedTerm => "Fixed term",
         ContractType.Casual => "Casual",
 
+        TimeState.Recorded => "waiting for approval",
+        TimeState.Approved => "approved",
+        TimeState.Voided => "voided",
+
+        RepeatedTime.Once => "It didn't",
+        RepeatedTime.First => "The first time, before the change",
+        RepeatedTime.Second => "The second time, after the change",
+
+        TimeCorrection.WrongTimes or TimeChangeReason.WrongTimes => "Wrong day or times",
+        TimeCorrection.WrongBreak or TimeChangeReason.WrongBreak => "Wrong break",
+        TimeCorrection.WrongTimeZone or TimeChangeReason.WrongTimeZone => "Wrong time zone",
+        TimeCorrection.WorkerQuery or TimeChangeReason.WorkerQuery => "The worker asked for it",
+
+        TimeVoiding.RecordedTwice or TimeChangeReason.RecordedTwice => "Recorded twice",
+        TimeVoiding.NotWorked or TimeChangeReason.NotWorked => "Not worked",
+        TimeVoiding.WrongWorker or TimeChangeReason.WrongWorker => "Recorded for the wrong worker or employment",
+
         StorageKind.Shared => "shared database",
         StorageKind.Dedicated => "dedicated database",
         _ => value.ToString(),

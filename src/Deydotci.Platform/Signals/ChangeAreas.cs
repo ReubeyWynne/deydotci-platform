@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using Deydotci.Platform.Access;
+using Deydotci.Platform.Attendance;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Workforce;
 
@@ -16,6 +17,8 @@ public enum ChangeArea
     Workforce,
     /// <summary>The attempts to reveal a confidential detail.</summary>
     Audit,
+    /// <summary>The time that workers worked, and its approvals.</summary>
+    Attendance,
 }
 
 /// <summary>Something changed in one area of one organisation. It holds no data, so it can't show anybody what they may not see.</summary>
@@ -46,10 +49,17 @@ public static class ChangeAreas
         [typeof(Employee)] = [ChangeArea.Workforce],
         [typeof(ConfidentialDetails)] = [ChangeArea.Workforce],
         [typeof(DisclosureRecord)] = [ChangeArea.Audit],
+        [typeof(TimeRecorded)] = [ChangeArea.Attendance],
+        [typeof(TimeCorrected)] = [ChangeArea.Attendance],
+        [typeof(TimeApproved)] = [ChangeArea.Attendance],
+        [typeof(TimeVoided)] = [ChangeArea.Attendance],
         // The events that build a snapshot already name its area.
         [typeof(OrganisationChart)] = [],
         [typeof(MemberAccess)] = [],
         [typeof(EmploymentHistory)] = [],
+        [typeof(TimeEntry)] = [],
+        // It holds nothing to show, and only commits with an event of an entry.
+        [typeof(WorkerTime)] = [],
         // No page shows it. The membership's own events commit with it.
         [typeof(MembershipDecision)] = [],
     }.ToFrozenDictionary();
