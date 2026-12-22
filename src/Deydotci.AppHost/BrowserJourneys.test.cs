@@ -321,6 +321,14 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IClassFixture<Pl
         await Link(mia, "Workforce").ClickAsync();
         await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
         await Link(mia, "Nell").ClickAsync();
+        // The forms that change a worker stay folded away until someone opens one. Opening a second closes the first.
+        await Expect(mia.GetByRole(AriaRole.Form)).ToHaveCountAsync(1);
+        await mia.GetByText("Set the employee number", new() { Exact = true }).ClickAsync();
+        await mia.GetByText("Add a contract", new() { Exact = true }).ClickAsync();
+        await Expect(Form(mia, "Set the number for the employment with Cedar from 5 Jan 2026")).ToHaveCountAsync(0);
+        await Submit(mia, "Add a contract to the employment with Cedar from 5 Jan 2026", "Add contract", ("Weekly hours", "37.5"));
+        await Expect(mia.Locator(".contracts")).ToContainTextAsync("Permanent");
+        await mia.GetByText("Record a detail", new() { Exact = true }).ClickAsync();
         await Form(mia, "Record a confidential detail").GetByLabel("Detail").SelectOptionAsync("Bank account");
         await Submit(mia, "Record a confidential detail", "Save detail", ("New value", "GB00 TEST 1234"));
         await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);
