@@ -25,12 +25,12 @@ internal static class Shell
 }
 
 /// <summary>A plain page for a refusal or a missing resource, with the matching status code.</summary>
-public sealed record MessagePage(string Heading, string Message, int Status) : Page
+public sealed record MessagePage(string Heading, string Message, int Status, Widget? Action = null) : Page
 {
     public override string Title => $"{Heading} · deydotci";
     public override int StatusCode => Status;
 
     protected override Widget Scaffold() => Shell.Frame(null, [
-        Shell.Section(Heading, [Text(Message), Link("/", Text("Back to your organisations"), navigation: LinkNavigation.Document)]),
+        Shell.Section(Heading, [Text(Message), Action, Link("/", Text("Back to your organisations"), navigation: LinkNavigation.Document)]),
     ]);
 }

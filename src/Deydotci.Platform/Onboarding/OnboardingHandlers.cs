@@ -1,5 +1,4 @@
 using Deydotci.Platform.Access;
-using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
 using Marten;
 using Wolverine.Marten;
@@ -21,18 +20,12 @@ public static class ProvisionOrganisationHandler
     [Emits(typeof(OrganisationProvisioned), typeof(MembershipStarted), typeof(AccessGranted))]
     public static IEnumerable<IMartenOp> Handle(ProvisionOrganisation command,
         [ReadModel(nameof(ProvisionOrganisation.Organisation), Required = false)] OrganisationChart? existing,
-        [Entity(nameof(ProvisionOrganisation.Founder), Required = false)] IdentityAccount? founder,
-        [Entity(nameof(ProvisionOrganisation.FounderLink), Required = false)] IdentityMembership? founderLink,
+        [ReadModel(nameof(ProvisionOrganisation.FounderMembership), Required = false)] MemberAccess? founder,
         TimeProvider clock)
     {
-        if (Provisioning.Decide(command, existing, founderLink, clock.GetUtcNow()) is not { } provisioned) yield break;
-
+        if (Provisioning.Decide(command, existing, founder, clock.GetUtcNow()) is not { } provisioned) yield break;
         yield return MartenOps.StartStream<OrganisationChart>(command.Organisation.Value, provisioned.Organisation);
         yield return MartenOps.StartStream<MemberAccess>(command.FounderMembership.Value, provisioned.Founder, provisioned.Grant);
-        if (founder is null) yield return MartenOps.Insert(new IdentityAccount(command.Founder.Value, provisioned.Founder.DisplayName));
-        if (IdentityMembership.DecideJoin(founderLink, command.Founder, command.Organisation, command.FounderMembership,
-                provisioned.Organisation.Name) is { } join)
-            yield return MartenOps.Insert(join);
     }
 }
 

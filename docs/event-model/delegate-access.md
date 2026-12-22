@@ -16,7 +16,9 @@ This board is the editable source for the first slice. The slice names are stabl
 |---|---|---|---|
 | `provision-organisation` | Command | `ProvisionOrganisation` | `OrganisationProvisioned`, `MembershipStarted`, `AccessGranted` |
 | `add-unit` | Command | `AddUnit` | `UnitAdded` |
+| `reserve-membership` | Command | `ReserveMembership` | `IdentityMembership` (pending) |
 | `add-member` | Command | `AddMember` | `MembershipStarted` |
+| `link-member` | Command | `JoinOrganisation`, then `ConfirmMembership` | `IdentityMembership` (confirmed), `MembershipLinked` |
 | `grant-access` | Command | `GrantAccess` | `AccessGranted` |
 | `revoke-access` | Command | `RevokeAccess` | `AccessRevoked` |
 | `organisation-chart` | View | | `OrganisationChart` |

@@ -12,7 +12,10 @@ public class MemberDirectoryTests
     private readonly SampleChart sample = new();
     private static DateTimeOffset Now => SampleChart.Start.AddDays(1);
 
-    private static MemberAccess Member(string name) =>
+    private static MemberAccess Member(string name) => Unlinked(name).Apply(new MembershipLinked(default, SampleChart.Start));
+
+    /// <summary>A member whose identity link hasn't been confirmed yet, as during an unfinished join.</summary>
+    private static MemberAccess Unlinked(string name) =>
         MemberAccess.Create(new MembershipStarted(MembershipId.New(), IdentityId.New(), name, null, SampleChart.Start));
 
     private static MemberAccess With(MemberAccess member, Role role, AccessScope scope) =>
@@ -49,6 +52,16 @@ public class MemberDirectoryTests
 
         Assert.Equal(["Mia", "Sid"], visible.Select(m => m.DisplayName));
         Assert.Equal(2, visible[0].Grants.Length);
+    }
+
+    [Fact]
+    public void MemberWhoseJoinIsUnfinishedStaysOutOfTheDirectory()
+    {
+        var ada = With(Member("Ada"), RoleCatalogue.Administrator, AccessScope.Subtree(sample.Root));
+        var una = Unlinked("Una");
+        var sid = With(Unlinked("Sid"), RoleCatalogue.WorkforceReader, AccessScope.Subtree(sample.South));
+
+        Assert.Empty(MemberDirectory.Visible(ada, sample.Chart, [ada, una, sid], Now));
     }
 
     [Fact]

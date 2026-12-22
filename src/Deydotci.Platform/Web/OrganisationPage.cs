@@ -42,6 +42,8 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
         ]).Class("member")),
         Forms.Form($"{Base}/members", [
             Forms.Field("member", "Display name", "name"),
+            Forms.Hidden("member", "membership", MembershipId.New().ToString()),
+            Forms.Hidden("member", "identity", IdentityId.New().ToString()),
             Forms.Submit("Add member"),
         ], "Add a member"),
         View.Members.Length == 0 ? null : Forms.Form($"{Base}/grants", [

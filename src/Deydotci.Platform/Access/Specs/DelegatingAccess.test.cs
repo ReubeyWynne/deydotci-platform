@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using Bobcat;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Wolverine;
@@ -24,6 +26,9 @@ public class DelegatingAccess(PlatformFixture app) : WolverineSpec(app.Services)
     /// <summary>Acme has North, North East and South. Nadia administers North. Rob has no grants.</summary>
     private async Task GivenNadiaAdministersNorth()
     {
+        // The control plane assigns each tenant to a database before anything is written there.
+        await app.Services.GetRequiredService<IDocumentStore>().Advanced.AddTenantToShardAsync(
+            sample.Organisation.ToTenantId(), Tenancy.Placement.SharedDatabase, TestContext.Current.CancellationToken);
         var tenant = ForTenant(sample.Organisation.ToTenantId());
         await tenant.GivenEvents<OrganisationChart>(sample.Organisation.Value,
             new OrganisationProvisioned(sample.Organisation, "Acme", sample.Root, SampleChart.Start),

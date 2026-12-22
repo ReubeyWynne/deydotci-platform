@@ -12,12 +12,20 @@ public class IdentityMembershipTests
         var organisation = RootOrganisationId.New();
         var membership = MembershipId.New();
 
-        var link = IdentityMembership.DecideJoin(null, identity, organisation, membership, "Acme");
-        Assert.NotNull(link);
-        Assert.Equal(IdentityMembership.KeyOf(identity, organisation), link.Id);
-        Assert.Null(IdentityMembership.DecideJoin(link, identity, organisation, membership, "Acme"));
+        var reserved = IdentityMembership.DecideReserve(null, identity, organisation, membership, "Acme");
+        Assert.NotNull(reserved);
+        Assert.False(reserved.Confirmed);
+        Assert.Equal(IdentityMembership.KeyOf(identity, organisation), reserved.Id);
+        Assert.Null(IdentityMembership.DecideReserve(reserved, identity, organisation, membership, "Acme"));
         Assert.Throws<InvalidCommandException>(() =>
-            IdentityMembership.DecideJoin(link, identity, organisation, MembershipId.New(), "Acme"));
+            IdentityMembership.DecideReserve(reserved, identity, organisation, MembershipId.New(), "Acme"));
+
+        var confirmed = IdentityMembership.DecideConfirm(reserved, identity, organisation, membership, "Acme");
+        Assert.True(confirmed!.Confirmed);
+        Assert.Null(IdentityMembership.DecideConfirm(confirmed, identity, organisation, membership, "Acme"));
+        Assert.Throws<InvalidCommandException>(() =>
+            IdentityMembership.DecideConfirm(confirmed, identity, organisation, MembershipId.New(), "Acme"));
+        Assert.True(IdentityMembership.DecideConfirm(null, identity, organisation, membership, "Acme")!.Confirmed);
     }
 
     [Fact]

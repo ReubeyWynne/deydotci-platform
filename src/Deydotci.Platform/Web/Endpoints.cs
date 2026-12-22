@@ -3,6 +3,7 @@ using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Shared;
+using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
 using JasperFx;
 using JasperFx.Events;
@@ -26,7 +27,7 @@ public static class Endpoints
     {
         var development = app.Configuration.GetValue<bool>("Auth:DevelopmentSignIn");
 
-        app.MapGet("/", async (HttpContext http, MemberLookup members, IDocumentStore store) =>
+        app.MapGet("/", async (HttpContext http, MemberLookup members, IControlPlaneStore store) =>
         {
             var account = await members.AccountAsync(http.User, http.RequestAborted);
             var memberships = account is null ? [] : await members.MembershipsAsync(account.Identity, http.RequestAborted);
@@ -41,44 +42,65 @@ public static class Endpoints
             return new HomePage(account, memberships, identities, development, Guid.NewGuid());
         });
 
-        app.MapPost("/organisations", async (HttpContext http, MemberLookup members, IMessageBus bus, IDocumentStore store) =>
+        app.MapPost("/organisations", async (HttpContext http, MemberLookup members, IControlPlaneStore store, IMessageBus bus) =>
         {
             var form = await http.Request.ReadFormAsync();
             var account = await members.AccountAsync(http.User, http.RequestAborted);
             if (account is null && !development)
                 return Refused(StatusCodes.Status401Unauthorized, "Sign in before you provision an organisation.");
-            // The bootstrap cookie comes first, so that a retry after the first response signed the visitor in
-            // still matches the request that the visitor made before they had an identity.
-            var caller = http.Request.Cookies[BootstrapCookie] is { Length: > 0 } bootstrap ? "bootstrap:" + bootstrap
-                : account is not null ? "identity:" + account.Id.ToString("N") : null;
-            if (caller is null || !Guid.TryParseExact(form["request"], "N", out var requestId))
+            if (Caller(http, account) is not { } caller || !Guid.TryParseExact(form["request"], "N", out var requestId))
                 return Refused(StatusCodes.Status400BadRequest, "The form has expired. Reload the page and try again.");
+            if (!Enum.TryParse<StorageChoice>(form["storage"], ignoreCase: true, out var storage))
+                return Refused(StatusCodes.Status400BadRequest, "Choose shared or dedicated storage.");
 
             return await Run(async () =>
             {
-                var request = await ProvisioningRequests.ClaimAsync(store, ProvisioningRequest.Create(requestId, caller,
-                    account?.Identity ?? IdentityId.New(), form["name"].ToString(), account?.DisplayName ?? form["founder"].ToString()),
-                    http.RequestAborted);
-                var command = request.Command();
-                var tenant = command.Organisation.ToTenantId();
-                try
-                {
-                    await bus.InvokeForTenantAsync(tenant, command, http.RequestAborted);
-                }
-                catch (Exception ex) when (ex is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
-                {
-                    // A concurrent retry of the same request committed first. Running it again finds that commit
-                    // and changes nothing, or reports a real conflict.
-                    await bus.InvokeForTenantAsync(tenant, command, http.RequestAborted);
-                }
-                if (account is null) await SignInAsync(http, command.Founder);
-                return Results.Redirect($"/orgs/{tenant}");
+                // Validation happens here, before anything is stored or allocated.
+                var request = ProvisioningRequest.Create(requestId, caller, account?.Identity ?? IdentityId.New(),
+                    form["name"].ToString(), account?.DisplayName ?? form["founder"].ToString(), storage);
+                var accepted = await AcceptAsync(store, bus, request, http.RequestAborted);
+                if (account is null) await SignInAsync(http, new IdentityId(accepted.Founder));
+                return Results.Redirect($"/provisioning/{accepted.Id:N}");
             });
+        });
+
+        // Shows a request's progress to the caller who made it, and sends them to the root once it is active.
+        app.MapGet("/provisioning/{request}", async (string request, HttpContext http, MemberLookup members, IControlPlaneStore store) =>
+        {
+            var account = await members.AccountAsync(http.User, http.RequestAborted);
+            if (!Guid.TryParseExact(request, "N", out var id) || Caller(http, account) is not { } caller) return NotFound();
+            await using var session = store.QuerySession();
+            var record = await session.LoadAsync<ProvisioningRequest>(id, http.RequestAborted);
+            if (record is null || !record.BelongsTo(caller)) return NotFound();
+            return record.Status switch
+            {
+                ProvisioningStatus.Completed => Results.Redirect($"/orgs/{record.Root.ToTenantId()}"),
+                ProvisioningStatus.Failed => Refused(StatusCodes.Status409Conflict, record.Failure ?? "Provisioning failed."),
+                ProvisioningStatus.Stalled => new MessagePage("Setting up " + record.Name + " has paused",
+                    record.Failure ?? "Provisioning paused.", StatusCodes.Status200OK,
+                    Forms.Form($"/provisioning/{id:N}/retry", [Forms.Submit("Try again")], "Retry provisioning")),
+                _ => Pending(http, record),
+            };
+        });
+
+        // The founder's retry of a stalled request. It resumes the same saga with the same IDs.
+        app.MapPost("/provisioning/{request}/retry", async (string request, HttpContext http, MemberLookup members, IControlPlaneStore store,
+            IMessageBus bus) =>
+        {
+            var account = await members.AccountAsync(http.User, http.RequestAborted);
+            if (!Guid.TryParseExact(request, "N", out var id) || Caller(http, account) is not { } caller) return NotFound();
+            await using (var session = store.QuerySession())
+            {
+                var record = await session.LoadAsync<ProvisioningRequest>(id, http.RequestAborted);
+                if (record is null || !record.BelongsTo(caller)) return NotFound();
+            }
+            await bus.InvokeAsync(new ResumeProvisioning(id), http.RequestAborted);
+            return Results.Redirect($"/provisioning/{id:N}");
         });
 
         if (development)
         {
-            app.MapPost("/dev/sign-in", async (HttpContext http, IDocumentStore store) =>
+            app.MapPost("/dev/sign-in", async (HttpContext http, IControlPlaneStore store) =>
             {
                 var form = await http.Request.ReadFormAsync();
                 if (!Guid.TryParseExact(form["identity"], "N", out var id)) return Results.BadRequest();
@@ -110,8 +132,34 @@ public static class Endpoints
                 new AddUnit(tenant, member, OrganisationUnitId.New(), ParseId<OrganisationUnitId>(form["parent"]), form["name"].ToString())));
 
         org.MapPost("/members", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (tenant, member, form) =>
-                new AddMember(tenant, member, MembershipId.New(), IdentityId.New(), form["name"].ToString())));
+            await AsMember(http, members, org, async (tenant, member) =>
+            {
+                if (!http.Request.HasFormContentType) return Results.BadRequest();
+                var form = await http.Request.ReadFormAsync(http.RequestAborted);
+                // The form carries both IDs, so that a retry after a lost response finishes the same membership.
+                var command = new AddMember(tenant, member.Access.Membership, ParseId<MembershipId>(form["membership"]),
+                    ParseId<IdentityId>(form["identity"]), form["name"].ToString());
+                // 0. Check the input with the same rule as the tenant, so a rejected form reserves nothing.
+                DisplayName.Validate(command.DisplayName);
+                var organisationName = await members.OrganisationNameAsync(tenant, http.RequestAborted);
+                // 1. Claim the identity for this membership, so a conflicting join fails before the tenant changes.
+                try
+                {
+                    await bus.InvokeAsync(new ReserveMembership(command.Identity, tenant, command.Membership, organisationName), http.RequestAborted);
+                }
+                catch (Exception ex) when (IsCollision(ex))
+                {
+                    // A concurrent join reserved it first. Deciding again accepts the same membership or rejects another.
+                    await bus.InvokeAsync(new ReserveMembership(command.Identity, tenant, command.Membership, organisationName), http.RequestAborted);
+                }
+                // 2. Start the membership. 3. Confirm the identity link. 4. Mark the membership as linked.
+                // Each step is idempotent, so submitting the same form again finishes an interrupted join.
+                await bus.InvokeForTenantAsync(tenant.ToTenantId(), command, http.RequestAborted);
+                await bus.InvokeAsync(new JoinOrganisation(command.Identity, command.DisplayName, tenant, command.Membership, organisationName),
+                    http.RequestAborted);
+                await bus.InvokeForTenantAsync(tenant.ToTenantId(), new ConfirmMembership(tenant, command.Membership), http.RequestAborted);
+                return Results.Redirect($"/orgs/{tenant.ToTenantId()}");
+            }));
 
         org.MapPost("/grants", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
             await Submit(http, members, org, bus, (tenant, member, form) =>
@@ -206,13 +254,72 @@ public static class Endpoints
         {
             return Refused(StatusCodes.Status404NotFound, "This organisation, member or record doesn't exist.");
         }
-        catch (Exception ex) when (ex is ConcurrencyException or ExistingStreamIdCollisionException)
+        catch (Exception ex) when (IsCollision(ex))
         {
             return Refused(StatusCodes.Status409Conflict, "Someone else changed this first. Reload the page and try again. ");
         }
     }
 
+    /// <summary>
+    /// Whether a write lost a race with a concurrent write of the same document or stream. Marten wraps several such
+    /// failures from one transaction in an <see cref="AggregateException"/>.
+    /// </summary>
+    private static bool IsCollision(Exception ex) => ex switch
+    {
+        ConcurrencyException or ExistingStreamIdCollisionException or DocumentAlreadyExistsException => true,
+        AggregateException aggregate => aggregate.InnerExceptions.All(IsCollision),
+        _ => false,
+    };
+
     private const string BootstrapCookie = "deydotci.bootstrap";
+
+    /// <summary>
+    /// Who is provisioning. The bootstrap cookie comes first, so that a repeat after the first response signed the
+    /// visitor in still matches the request that they made before they had an identity.
+    /// </summary>
+    private static string? Caller(HttpContext http, IdentityAccount? account) =>
+        http.Request.Cookies[BootstrapCookie] is { Length: > 0 } bootstrap ? "bootstrap:" + bootstrap
+        : account is not null ? "identity:" + account.Id.ToString("N")
+        : null;
+
+    /// <summary>
+    /// Accepts a request by starting its saga, or finds the request that an earlier submission of the same form
+    /// accepted. Of two concurrent submissions, one inserts the request and the saga, and the other reads them.
+    /// </summary>
+    private static async Task<ProvisioningRequest> AcceptAsync(IControlPlaneStore store, IMessageBus bus, ProvisioningRequest request,
+        CancellationToken cancellation)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            await using (var session = store.QuerySession())
+            {
+                if (await session.LoadAsync<ProvisioningRequest>(request.Id, cancellation) is { } stored)
+                    return stored.IsRetryOf(request)
+                        ? stored
+                        : throw new InvalidCommandException("This form was already used to provision another organisation. Reload the page and try again.");
+            }
+            try
+            {
+                await bus.InvokeAsync(new StartProvisioning(request), cancellation);
+                return request;
+            }
+            catch (Exception ex) when (attempt == 0 && IsCollision(ex))
+            {
+                // A concurrent submission accepted it first. Read what it stored.
+            }
+        }
+    }
+
+    private static IResult Pending(HttpContext http, ProvisioningRequest request)
+    {
+        // Browsers follow the Refresh header, so the page checks again without script.
+        http.Response.Headers["Refresh"] = "1";
+        return new MessagePage("Setting up " + request.Name,
+            request.Storage == StorageChoice.Dedicated
+                ? "Creating its own database and the founding administrator's access. This page opens it when it's ready."
+                : "Creating the founding administrator's access. This page opens it when it's ready.",
+            StatusCodes.Status200OK);
+    }
 
     /// <summary>
     /// Gives a visitor who isn't signed in a random cookie, so that a provisioning request can be bound to them
