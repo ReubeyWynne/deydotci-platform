@@ -1,5 +1,4 @@
 using Deydotci.Platform.Access;
-using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 
@@ -14,10 +13,10 @@ public static class Provisioning
     /// Decides a provisioning command. It returns nothing for a retry that finds the organisation and the same
     /// founding membership, and rejects any other command for an existing organisation.
     /// </summary>
-    public static Provisioned? Decide(ProvisionOrganisation command, OrganisationChart? existing, IdentityMembership? founderLink, DateTimeOffset now)
+    public static Provisioned? Decide(ProvisionOrganisation command, OrganisationChart? existing, MemberAccess? founder, DateTimeOffset now)
     {
         if (existing is not null)
-            return founderLink?.Membership == command.FounderMembership
+            return founder?.Identity == command.Founder
                 ? null
                 : throw new InvalidCommandException("The organisation already exists.");
 

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Deydotci.Platform.Shared;
+using Deydotci.Platform.Tenancy;
 using Marten;
 using JasperFx;
 
@@ -12,11 +13,11 @@ namespace Deydotci.Platform.Onboarding;
 /// finds the stored request and provisions with the same IDs, so it can't create a second organisation.
 /// </summary>
 public record ProvisioningRequest(
-    Guid Id, string Caller, string Name, string FounderName,
+    Guid Id, string Caller, string Name, string FounderName, StorageChoice Storage,
     Guid Organisation, Guid RootUnit, Guid Founder, Guid FounderMembership, Guid FounderGrant)
 {
-    public static ProvisioningRequest Create(Guid id, string caller, IdentityId founder, string name, string founderName) =>
-        new(id, HashCaller(caller), name.Trim(), founderName.Trim(),
+    public static ProvisioningRequest Create(Guid id, string caller, IdentityId founder, string name, string founderName, StorageChoice storage) =>
+        new(id, HashCaller(caller), name.Trim(), founderName.Trim(), storage,
             RootOrganisationId.New().Value, OrganisationUnitId.New().Value, founder.Value, MembershipId.New().Value, GrantId.New().Value);
 
     public ProvisionOrganisation Command() =>
@@ -24,7 +25,7 @@ public record ProvisioningRequest(
 
     /// <summary>Whether another submission is a retry of this one: the same caller with the same inputs.</summary>
     public bool IsRetryOf(ProvisioningRequest other) =>
-        other.Id == Id && other.Caller == Caller && other.Name == Name && other.FounderName == FounderName;
+        other.Id == Id && other.Caller == Caller && other.Name == Name && other.FounderName == FounderName && other.Storage == Storage;
 
     /// <summary>The caller is a signed-in identity, or the bootstrap cookie of a visitor who isn't signed in yet.</summary>
     private static string HashCaller(string caller) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(caller)));
@@ -37,7 +38,7 @@ public static class ProvisioningRequests
     /// concurrent submissions one stores the request and the other reads it. Reuse with other inputs or by another
     /// caller is rejected.
     /// </summary>
-    public static async Task<ProvisioningRequest> ClaimAsync(IDocumentStore store, ProvisioningRequest request, CancellationToken cancellation)
+    public static async Task<ProvisioningRequest> ClaimAsync(IControlPlaneStore store, ProvisioningRequest request, CancellationToken cancellation)
     {
         try
         {

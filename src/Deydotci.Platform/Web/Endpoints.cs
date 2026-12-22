@@ -3,6 +3,7 @@ using Deydotci.Platform.Access;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Shared;
+using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
 using JasperFx;
 using JasperFx.Events;
@@ -26,7 +27,7 @@ public static class Endpoints
     {
         var development = app.Configuration.GetValue<bool>("Auth:DevelopmentSignIn");
 
-        app.MapGet("/", async (HttpContext http, MemberLookup members, IDocumentStore store) =>
+        app.MapGet("/", async (HttpContext http, MemberLookup members, IControlPlaneStore store) =>
         {
             var account = await members.AccountAsync(http.User, http.RequestAborted);
             var memberships = account is null ? [] : await members.MembershipsAsync(account.Identity, http.RequestAborted);
@@ -41,7 +42,7 @@ public static class Endpoints
             return new HomePage(account, memberships, identities, development, Guid.NewGuid());
         });
 
-        app.MapPost("/organisations", async (HttpContext http, MemberLookup members, IMessageBus bus, IDocumentStore store) =>
+        app.MapPost("/organisations", async (HttpContext http, MemberLookup members, IControlPlaneStore store, OrganisationProvisioning provisioning) =>
         {
             var form = await http.Request.ReadFormAsync();
             var account = await members.AccountAsync(http.User, http.RequestAborted);
@@ -53,32 +54,24 @@ public static class Endpoints
                 : account is not null ? "identity:" + account.Id.ToString("N") : null;
             if (caller is null || !Guid.TryParseExact(form["request"], "N", out var requestId))
                 return Refused(StatusCodes.Status400BadRequest, "The form has expired. Reload the page and try again.");
+            if (!Enum.TryParse<StorageChoice>(form["storage"], ignoreCase: true, out var storage))
+                return Refused(StatusCodes.Status400BadRequest, "Choose shared or dedicated storage.");
 
             return await Run(async () =>
             {
                 var request = await ProvisioningRequests.ClaimAsync(store, ProvisioningRequest.Create(requestId, caller,
-                    account?.Identity ?? IdentityId.New(), form["name"].ToString(), account?.DisplayName ?? form["founder"].ToString()),
+                    account?.Identity ?? IdentityId.New(), form["name"].ToString(), account?.DisplayName ?? form["founder"].ToString(), storage),
                     http.RequestAborted);
+                var placement = await provisioning.RunAsync(request, http.RequestAborted);
                 var command = request.Command();
-                var tenant = command.Organisation.ToTenantId();
-                try
-                {
-                    await bus.InvokeForTenantAsync(tenant, command, http.RequestAborted);
-                }
-                catch (Exception ex) when (ex is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
-                {
-                    // A concurrent retry of the same request committed first. Running it again finds that commit
-                    // and changes nothing, or reports a real conflict.
-                    await bus.InvokeForTenantAsync(tenant, command, http.RequestAborted);
-                }
                 if (account is null) await SignInAsync(http, command.Founder);
-                return Results.Redirect($"/orgs/{tenant}");
+                return Results.Redirect($"/orgs/{placement.Organisation.ToTenantId()}");
             });
         });
 
         if (development)
         {
-            app.MapPost("/dev/sign-in", async (HttpContext http, IDocumentStore store) =>
+            app.MapPost("/dev/sign-in", async (HttpContext http, IControlPlaneStore store) =>
             {
                 var form = await http.Request.ReadFormAsync();
                 if (!Guid.TryParseExact(form["identity"], "N", out var id)) return Results.BadRequest();
@@ -110,8 +103,18 @@ public static class Endpoints
                 new AddUnit(tenant, member, OrganisationUnitId.New(), ParseId<OrganisationUnitId>(form["parent"]), form["name"].ToString())));
 
         org.MapPost("/members", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
-            await Submit(http, members, org, bus, (tenant, member, form) =>
-                new AddMember(tenant, member, MembershipId.New(), IdentityId.New(), form["name"].ToString())));
+            await AsMember(http, members, org, async (tenant, member) =>
+            {
+                if (!http.Request.HasFormContentType) return Results.BadRequest();
+                var form = await http.Request.ReadFormAsync(http.RequestAborted);
+                // The form carries both IDs, so that a retry after a lost response finishes the same membership.
+                var command = new AddMember(tenant, member.Access.Membership, ParseId<MembershipId>(form["membership"]),
+                    ParseId<IdentityId>(form["identity"]), form["name"].ToString());
+                await bus.InvokeForTenantAsync(tenant.ToTenantId(), command, http.RequestAborted);
+                await bus.InvokeAsync(new JoinOrganisation(command.Identity, command.DisplayName, tenant, command.Membership,
+                    await members.OrganisationNameAsync(tenant, http.RequestAborted)), http.RequestAborted);
+                return Results.Redirect($"/orgs/{tenant.ToTenantId()}");
+            }));
 
         org.MapPost("/grants", [RequirePermission(Permissions.AccessDelegate)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
             await Submit(http, members, org, bus, (tenant, member, form) =>
@@ -206,7 +209,7 @@ public static class Endpoints
         {
             return Refused(StatusCodes.Status404NotFound, "This organisation, member or record doesn't exist.");
         }
-        catch (Exception ex) when (ex is ConcurrencyException or ExistingStreamIdCollisionException)
+        catch (Exception ex) when (ex is ConcurrencyException or ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
         {
             return Refused(StatusCodes.Status409Conflict, "Someone else changed this first. Reload the page and try again. ");
         }

@@ -15,33 +15,36 @@ eventmodeling
     rf 05 cmd MemberAccess.RevokeAccess
     tf 06 evt MemberAccess.AccessRevoked
 
+    %% JoinOrganisation (Command)
+    rf 07 cmd JoinOrganisation
+
     %% AddUnit (Command)
-    rf 07 cmd OrganisationChart.AddUnit
-    tf 08 evt OrganisationChart.UnitAdded
+    rf 08 cmd OrganisationChart.AddUnit
+    tf 09 evt OrganisationChart.UnitAdded
 
     %% ProvisionOrganisation (Command)
-    rf 09 cmd ProvisionOrganisation
-    tf 10 evt OrganisationChart.OrganisationProvisioned
-    rf 11 evt MemberAccess.MembershipStarted ->> 09
-    rf 12 evt MemberAccess.AccessGranted ->> 09
+    rf 10 cmd ProvisionOrganisation
+    tf 11 evt OrganisationChart.OrganisationProvisioned
+    rf 12 evt MemberAccess.MembershipStarted ->> 10
+    rf 13 evt MemberAccess.AccessGranted ->> 10
 
     %% GetOrganisationOverview (Command)
-    rf 13 cmd GetOrganisationOverview
+    rf 14 cmd GetOrganisationOverview
 
     %% ExportWorkers (Command)
-    rf 14 cmd ExportWorkers
+    rf 15 cmd ExportWorkers
 
     %% GetWorker (Command)
-    rf 15 cmd GetWorker
+    rf 16 cmd GetWorker
 
     %% ListWorkers (Command)
-    rf 16 cmd ListWorkers
+    rf 17 cmd ListWorkers
 
     %% RegisterWorker (Command)
-    rf 17 cmd RegisterWorker
+    rf 18 cmd RegisterWorker
 
     %% OrganisationChart (View)
-    rf 18 rmo OrganisationChart ->> 08 ->> 10
+    rf 19 rmo OrganisationChart ->> 09 ->> 11
 
     %% MemberAccess (View)
-    rf 19 rmo MemberAccess ->> 02 ->> 04 ->> 06 ->> 11 ->> 12
+    rf 20 rmo MemberAccess ->> 02 ->> 04 ->> 06 ->> 12 ->> 13

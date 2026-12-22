@@ -1,4 +1,3 @@
-using Deydotci.Platform.Identity;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Wolverine.Marten;
@@ -34,22 +33,16 @@ public static class RevokeAccessHandler
 public static class AddMemberHandler
 {
     /// <summary>
-    /// A retry with the same membership finds the link and the stream, and changes nothing. A new identity also gets
-    /// its account. An existing account is never rewritten.
+    /// Starts the membership stream. A retry with the same IDs finds the stream and changes nothing. The caller then
+    /// links the identity through the Identity module, which owns identities.
     /// </summary>
     [Emits(typeof(MembershipStarted))]
-    public static IEnumerable<IMartenOp> Handle(AddMember command,
+    public static IMartenOp Handle(AddMember command,
         [ReadModel(nameof(AddMember.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(AddMember.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
-        [Entity(nameof(AddMember.Identity), Required = false)] IdentityAccount? account,
-        [Entity(nameof(AddMember.IdentityLink), Required = false)] IdentityMembership? link,
-        TimeProvider clock)
-    {
-        var started = Delegation.AddMember(command, actor, clock.GetUtcNow());
-        if (IdentityMembership.DecideJoin(link, command.Identity, chart.Organisation, command.Membership, chart.Name) is not { } join)
-            yield break;
-        yield return MartenOps.StartStream<MemberAccess>(command.Membership.Value, started);
-        if (account is null) yield return MartenOps.Insert(new IdentityAccount(command.Identity.Value, started.DisplayName));
-        yield return MartenOps.Insert(join);
-    }
+        [ReadModel(nameof(AddMember.Membership), Required = false)] MemberAccess? existing,
+        TimeProvider clock) =>
+        Delegation.AddMember(command, actor, existing, clock.GetUtcNow()) is { } started
+            ? MartenOps.StartStream<MemberAccess>(command.Membership.Value, started)
+            : MartenOps.Nothing();
 }

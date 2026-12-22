@@ -89,13 +89,17 @@ public static class Delegation
 
     /// <summary>
     /// Starts a membership with no grants. Any delegate may add a member, because a new member sees nothing until
-    /// someone grants access within their own scope.
+    /// someone grants access within their own scope. It returns nothing for a retry that finds the same membership.
     /// </summary>
-    public static MembershipStarted AddMember(AddMember command, MemberAccess actor, DateTimeOffset now)
+    public static MembershipStarted? AddMember(AddMember command, MemberAccess actor, MemberAccess? existing, DateTimeOffset now)
     {
         if (!actor.HoldsAnywhere(PermissionKey.AccessDelegate, now))
             throw new AccessDeniedException($"{actor.DisplayName} can't add members.");
         var name = command.DisplayName.Trim();
+        if (existing is not null)
+            return existing.Identity == command.Identity && existing.DisplayName == name
+                ? null
+                : throw new InvalidCommandException("The membership already exists.");
         if (name.Length is 0 or > 80)
             throw new InvalidCommandException("A display name must have 1 to 80 characters.");
         return new MembershipStarted(command.Membership, command.Identity, name, actor.Membership, now);

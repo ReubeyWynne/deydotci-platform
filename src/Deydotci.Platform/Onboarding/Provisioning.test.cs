@@ -1,5 +1,5 @@
 using System;
-using Deydotci.Platform.Identity;
+using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Xunit;
@@ -30,20 +30,23 @@ public class ProvisioningTests
         var command = Command();
         var provisioned = Provisioning.Decide(command, null, null, Now)!;
         var chart = OrganisationChart.Create(provisioned.Organisation);
-        var link = IdentityMembership.DecideJoin(null, command.Founder, command.Organisation, command.FounderMembership, "Acme");
+        var founder = Access.MemberAccess.Create(provisioned.Founder).Apply(provisioned.Grant);
 
-        Assert.Null(Provisioning.Decide(command, chart, link, Now));
+        Assert.Null(Provisioning.Decide(command, chart, founder, Now));
         Assert.Throws<InvalidCommandException>(() =>
-            Provisioning.Decide(command with { FounderMembership = MembershipId.New() }, chart, link, Now));
+            Provisioning.Decide(command with { Founder = IdentityId.New() }, chart, founder, Now));
+        Assert.Throws<InvalidCommandException>(() =>
+            Provisioning.Decide(command with { FounderMembership = MembershipId.New() }, chart, null, Now));
     }
 
     [Fact]
     public void RequestMatchesOnlyARetryByTheSameCaller()
     {
         var id = Guid.NewGuid();
-        var first = ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme", "Ada");
-        Assert.True(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), " Acme ", "Ada")));
-        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:b", IdentityId.New(), "Acme", "Ada")));
-        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme Two", "Ada")));
+        var first = ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme", "Ada", StorageChoice.Shared);
+        Assert.True(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), " Acme ", "Ada", StorageChoice.Shared)));
+        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:b", IdentityId.New(), "Acme", "Ada", StorageChoice.Shared)));
+        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme Two", "Ada", StorageChoice.Shared)));
+        Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, "identity:a", IdentityId.New(), "Acme", "Ada", StorageChoice.Dedicated)));
     }
 }
