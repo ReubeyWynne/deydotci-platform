@@ -16,6 +16,33 @@ internal static class SignInLinks
         ]);
 }
 
+/// <summary>The ways to sign in again for a sensitive action: the linked providers that the organisation accepts.</summary>
+internal static class StepUpLinks
+{
+    public static Widget For(SignInRequirement requirement, IdentityProvider[] linked, string returnTo)
+    {
+        var usable = linked.Where(p => requirement.Providers.Length == 0 || requirement.Providers.Contains(p.Key)).ToArray();
+        return usable.Length == 0
+            ? Text("None of the providers that are linked to your account can do this.").Class("muted")
+            : SignInLinks.For(usable, returnTo, "Sign in again with", "&fresh=true");
+    }
+}
+
+/// <summary>Refuses a sensitive action until the person signs in again, and offers to do that.</summary>
+public sealed record StepUpPage(string? SignedInAs, SignInRequirement Requirement, string ReturnTo, IdentityProvider[] Linked) : Page
+{
+    public override string Title => "Sign in again · deydotci";
+    public override int StatusCode => StatusCodes.Status403Forbidden;
+
+    protected override Widget Scaffold() => Shell.Frame(SignedInAs, [
+        Shell.Section("Sign in again to continue", [
+            Text(Requirement.Reason),
+            StepUpLinks.For(Requirement, Linked, ReturnTo),
+            Link("/", Text("Back to your organisations"), navigation: LinkNavigation.Document),
+        ]),
+    ]);
+}
+
 /// <summary>
 /// Shows a provider account that no identity holds. A signed-in person can link it. Anybody else can create an account.
 /// </summary>

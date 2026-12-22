@@ -83,6 +83,14 @@ public readonly record struct WorkerId(Guid Value) : IGuidId<WorkerId>
     public override string ToString() => Value.ToString("N");
 }
 
+[JsonConverter(typeof(GuidIdJsonConverter<DisclosureId>))]
+public readonly record struct DisclosureId(Guid Value) : IGuidId<DisclosureId>
+{
+    public static DisclosureId From(Guid value) => new(value);
+    public static DisclosureId New() => new(NewId.Next());
+    public override string ToString() => Value.ToString("N");
+}
+
 /// <summary>A role key from the role catalogue, such as <c>workforce-reader</c>.</summary>
 [JsonConverter(typeof(RoleIdJsonConverter))]
 public readonly record struct RoleId(string Value)

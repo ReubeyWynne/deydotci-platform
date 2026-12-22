@@ -1,4 +1,5 @@
 using Deydotci.Platform.Identity;
+using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
 using Marten;
@@ -14,12 +15,15 @@ public static class SignInEndpoints
 {
     public static void MapSignIn(this WebApplication app)
     {
-        app.MapGet("/sign-in/{provider}", (string provider, string? returnTo, bool? fresh, bool? link, HttpContext http, IdentityProviders providers) =>
+        app.MapGet("/sign-in/{provider}", async (string provider, string? returnTo, bool? fresh, bool? link, HttpContext http,
+            MemberLookup members, IdentityProviders providers, TimeProvider clock) =>
         {
             if (providers.Find(provider) is null) return Endpoints.NotFound();
             var identity = SessionCookie.IdentityOf(http.User);
             if (link == true && identity is null)
                 return Endpoints.Refused(StatusCodes.Status401Unauthorized, "Sign in before you link another provider.");
+            if (link == true && StepUp.Find(SessionCookie.AuthenticationsOf(http.User), clock.GetUtcNow()) is null)
+                return await StepUpToLink(http, members, providers, provider);
             return ProviderSignIn.Challenge(provider, returnTo, fresh == true, link == true ? identity : null);
         });
 
@@ -58,7 +62,7 @@ public static class SignInEndpoints
                 return await Open(http, identity, pending);
             }));
 
-        app.MapPost("/sign-in/link", async (HttpContext http, MemberLookup members, IMessageBus bus, TimeProvider clock) =>
+        app.MapPost("/sign-in/link", async (HttpContext http, MemberLookup members, IdentityProviders providers, IMessageBus bus, TimeProvider clock) =>
             await Endpoints.Run(async () =>
             {
                 if (!http.Request.HasFormContentType) return Results.BadRequest();
@@ -68,9 +72,24 @@ public static class SignInEndpoints
                 // The form names the identity that the page showed, in case the session changed in another tab since.
                 if (current is null || form["identity"] != current.Identity.ToString() || pending.LinkTo is { } expected && expected != current.Identity)
                     return await Abandon(http, "Your session changed while you were linking a provider. Sign in and try again.");
-                await bus.InvokeAsync(new LinkProvider(current.Identity, pending.Account), http.RequestAborted);
+                // The new account's own sign-in doesn't count. It is in the pending cookie, not in the session.
+                var session = SessionCookie.AuthenticationsOf(http.User);
+                if (StepUp.Find(session, clock.GetUtcNow()) is null)
+                {
+                    await ProviderSignIn.ForgetPendingAsync(http);
+                    return await StepUpToLink(http, members, providers, pending.Account.Provider);
+                }
+                await bus.InvokeAsync(new LinkProvider(current.Identity, pending.Account, session), http.RequestAborted);
                 return await Open(http, current.Identity, pending);
             }));
+    }
+
+    /// <summary>Asks for a recent sign-in through a provider that is already linked, and then starts the link again.</summary>
+    private static async Task<IResult> StepUpToLink(HttpContext http, MemberLookup members, IdentityProviders providers, string provider)
+    {
+        var account = await members.AccountAsync(http.User, http.RequestAborted);
+        var linked = account is null ? [] : providers.Linked(await members.LinkedProvidersAsync(account.Identity, http.RequestAborted));
+        return new StepUpPage(account?.DisplayName, SignInPolicy.Open.StepUpRequirement(), $"/sign-in/{provider}?link=true", linked);
     }
 
     /// <summary>The pending sign-in, when it is still the one that the submitted page showed.</summary>

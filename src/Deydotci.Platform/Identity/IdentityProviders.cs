@@ -15,5 +15,8 @@ public sealed class IdentityProviders(IEnumerable<IdentityProvider> providers)
 
     public IdentityProvider? Find(string? key) => All.FirstOrDefault(provider => provider.Key == key);
 
+    /// <summary>The registered providers among an identity's linked ones.</summary>
+    public IdentityProvider[] Linked(IReadOnlyCollection<string> keys) => [.. All.Where(provider => keys.Contains(provider.Key))];
+
     public string NameOf(string key) => Find(key)?.Name ?? key;
 }

@@ -17,7 +17,8 @@ public record OrganisationOverview(
     OrganisationUnitId[] WritableUnits,
     OrganisationUnitId[] DelegableUnits,
     WorkerPage Workers,
-    bool CanEndMemberships)
+    bool CanEndMemberships,
+    bool CanAudit)
 {
     public bool CanDelegate => DelegableUnits.Length > 0;
     public bool CanSetSignInPolicy => ManageableUnits.Contains(Chart.Root.Id);
@@ -43,6 +44,6 @@ public static class GetOrganisationOverviewHandler
         OrganisationUnitId[] Units(PermissionKey permission) => [.. AccessPolicy.PermittedUnits(actor, chart, permission, now)];
         return new(chart, actor, members,
             Units(PermissionKey.OrganisationManage), Units(PermissionKey.WorkforceWrite), Units(PermissionKey.AccessDelegate),
-            workers, Delegation.CanEndMemberships(actor, chart, now));
+            workers, Delegation.CanEndMemberships(actor, chart, now), actor.HoldsAnywhere(PermissionKey.WorkforceAudit, now));
     }
 }

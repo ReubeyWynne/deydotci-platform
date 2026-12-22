@@ -201,14 +201,46 @@ public static class Endpoints
             await Submit(http, members, org, bus, (tenant, member, form) =>
                 new RegisterWorker(tenant, member, ParseId<WorkerId>(form["worker"]), ParseId<OrganisationUnitId>(form["unit"]), form["name"].ToString())));
 
-        org.MapGet("/workers/{worker}", [RequirePermission(Permissions.WorkforceRead)] async (string org, string worker, HttpContext http, MemberLookup members, IMessageBus bus) =>
+        org.MapGet("/workers/{worker}", [RequirePermission(Permissions.WorkforceRead)] async (string org, string worker, HttpContext http, MemberLookup members, IdentityProviders providers, IMessageBus bus) =>
             await AsMember(http, members, org, async (tenant, member) =>
             {
                 if (!Guid.TryParseExact(worker, "N", out var id)) return NotFound();
                 var detail = await bus.InvokeForTenantAsync<WorkerDetail?>(tenant.ToTenantId(),
-                    new GetWorker(tenant, member.Access.Membership, new WorkerId(id)), http.RequestAborted);
-                return detail is null ? NotFound() : new WorkerPageView($"/orgs/{org}", member.Access.DisplayName, detail);
+                    new GetWorker(tenant, member.Access.Membership, new WorkerId(id), SessionCookie.AuthenticationsOf(http.User)), http.RequestAborted);
+                return detail is null ? NotFound() : new WorkerPageView($"/orgs/{org}", member.Access.DisplayName, detail,
+                    providers.Linked(await members.LinkedProvidersAsync(member.Account.Identity, http.RequestAborted)));
             }));
+
+        org.MapPost("/workers/{worker}/details", [RequirePermission(Permissions.WorkforceWrite)] async (string org, string worker, HttpContext http, MemberLookup members, IMessageBus bus) =>
+            await Submit(http, members, org, bus, (tenant, member, form) =>
+                new RecordWorkerDetail(tenant, member, ParseId<WorkerId>(worker), ParseChoice<DetailCategory>(form["category"]), new Sensitive(form["value"].ToString())),
+                $"/workers/{worker}"));
+
+        // This asks only for read access. The handler decides on disclosure, so that the audit also holds the refusals.
+        org.MapPost("/workers/{worker}/disclosures", [RequirePermission(Permissions.WorkforceRead)] async (string org, string worker, HttpContext http, MemberLookup members, IdentityProviders providers, IMessageBus bus) =>
+            await AsMember(http, members, org, async (tenant, member) =>
+            {
+                if (!http.Request.HasFormContentType) return Results.BadRequest();
+                var form = await http.Request.ReadFormAsync(http.RequestAborted);
+                var command = new DiscloseWorkerDetail(tenant, member.Access.Membership, ParseId<WorkerId>(worker), DisclosureId.New(),
+                    ParseChoice<DetailCategory>(form["category"]), ParseChoice<DisclosurePurpose>(form["purpose"]), SessionCookie.AuthenticationsOf(http.User));
+                var answer = await bus.InvokeForTenantAsync<Disclosure>(tenant.ToTenantId(), command, http.RequestAborted);
+                http.Response.Headers.CacheControl = "no-store";
+                var path = $"/orgs/{org}/workers/{worker}";
+                return answer.Outcome switch
+                {
+                    DisclosureOutcome.Disclosed => new DisclosedDetailPage(path, member.Access.DisplayName, command.Category, command.Purpose, answer.Value!),
+                    DisclosureOutcome.StepUpRequired => new StepUpPage(member.Access.DisplayName, answer.StepUp!, path,
+                        providers.Linked(await members.LinkedProvidersAsync(member.Account.Identity, http.RequestAborted))),
+                    DisclosureOutcome.AccessDenied => Refused(StatusCodes.Status403Forbidden, answer.Explanation),
+                    _ => NotFound(),
+                };
+            }));
+
+        org.MapGet("/disclosures", [RequirePermission(Permissions.WorkforceAudit)] async (string org, int? page, HttpContext http, MemberLookup members, IMessageBus bus) =>
+            await AsMember(http, members, org, async (tenant, member) =>
+                new DisclosureAuditPage($"/orgs/{org}", member.Access.DisplayName, await bus.InvokeForTenantAsync<DisclosurePage>(tenant.ToTenantId(),
+                    new ListDisclosures(tenant, member.Access.Membership, page ?? 1), http.RequestAborted))));
 
         org.MapGet("/workers.csv", [RequirePermission(Permissions.WorkforceRead)] async (string org, HttpContext http, MemberLookup members, IMessageBus bus) =>
             await AsMember(http, members, org, async (tenant, member) =>
@@ -243,7 +275,7 @@ public static class Endpoints
     }
 
     private static Task DevelopmentSignInAsync(HttpContext http, IdentityId identity) =>
-        SessionCookie.SignInAsync(http, identity, new(SessionCookie.DevelopmentProvider, http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()));
+        SessionCookie.SignInAsync(http, identity, new(SessionAuthentication.Development, http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()));
 
     private static void MapInvitations(WebApplication app)
     {
@@ -369,13 +401,13 @@ public static class Endpoints
     }
 
     private static Task<IResult> Submit(HttpContext http, MemberLookup members, string org, IMessageBus bus,
-        Func<RootOrganisationId, MembershipId, IFormCollection, object> command) =>
+        Func<RootOrganisationId, MembershipId, IFormCollection, object> command, string returnTo = "") =>
         AsMember(http, members, org, async (tenant, member) =>
         {
             if (!http.Request.HasFormContentType) return Results.BadRequest();
             var form = await http.Request.ReadFormAsync(http.RequestAborted);
             await bus.InvokeForTenantAsync(tenant.ToTenantId(), command(tenant, member.Access.Membership, form), http.RequestAborted);
-            return Results.Redirect($"/orgs/{tenant.ToTenantId()}");
+            return Results.Redirect($"/orgs/{tenant.ToTenantId()}{returnTo}");
         });
 
     internal static async Task<IResult> Run(Func<Task<IResult>> action)
@@ -477,6 +509,10 @@ public static class Endpoints
 
     private static T ParseId<T>(string? value) where T : struct, IGuidId<T> =>
         Guid.TryParseExact(value, "N", out var id) ? T.From(id) : throw new InvalidCommandException("The form has an invalid ID.");
+
+    /// <summary>Reads a choice by its name. Enum.TryParse also accepts numbers, so this refuses any value that isn't a known name.</summary>
+    private static T ParseChoice<T>(string? value) where T : struct, Enum =>
+        Enum.GetNames<T>().Contains(value) ? Enum.Parse<T>(value!) : throw new InvalidCommandException("The form has an invalid choice.");
 
     internal static IResult NotFound() =>
         new MessagePage("Not found", "This page doesn't exist, or you don't have access to it.", StatusCodes.Status404NotFound);

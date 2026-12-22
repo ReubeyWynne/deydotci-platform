@@ -136,6 +136,7 @@ public sealed record OrganisationPage(OrganisationOverview View, DateTimeOffset 
                 Text($"Page {page.Page} of {page.PageCount}").Class("muted"),
                 page.Page < page.PageCount ? Link($"{Base}?page={page.Page + 1}", Text("Next"), navigation: LinkNavigation.Document) : null,
                 Expanded(SizedBox()),
+                !View.CanAudit ? null : Link($"{Base}/disclosures", Text("Disclosure audit"), navigation: LinkNavigation.Document),
                 Link($"{Base}/workers.csv", Text("Export CSV"), navigation: LinkNavigation.Document),
             ]),
             View.WritableUnits.Length == 0 ? null : Forms.Form($"{Base}/workers", [

@@ -32,6 +32,17 @@ public record ProviderBinding(Guid Id, Guid IdentityKey, string Provider, string
             ? null
             : throw new InvalidCommandException("That sign-in already belongs to another account.");
     }
+
+    /// <summary>
+    /// Adds an account to an identity that a session has open. A linked account can meet every later step-up, so the
+    /// link needs a recent sign-in of the identity itself. Otherwise anyone at an unlocked browser could link their own
+    /// account and pass step-up with it.
+    /// </summary>
+    public static ProviderBinding? DecideLink(ProviderBinding? existing, ProviderAccount account, IdentityId identity,
+        IEnumerable<SessionAuthentication> session, DateTimeOffset now) =>
+        StepUp.Find(session, now) is null
+            ? throw new AccessDeniedException("Sign in again before you link another provider.")
+            : Decide(existing, account, identity, now);
 }
 
 /// <summary>Creates an identity for a provider account that nobody has used before.</summary>
@@ -40,8 +51,11 @@ public record RegisterIdentity(IdentityId Identity, string DisplayName, Provider
     public Guid Binding => Account.Key;
 }
 
-/// <summary>Links another provider account to an existing identity. The caller has verified a session of each.</summary>
-public record LinkProvider(IdentityId Identity, ProviderAccount Account)
+/// <summary>
+/// Links another provider account to an existing identity. The caller has verified a session of each, and passes the
+/// sign-ins of the identity's own session.
+/// </summary>
+public record LinkProvider(IdentityId Identity, ProviderAccount Account, SessionAuthentication[] Session)
 {
     public Guid Binding => Account.Key;
 }
@@ -67,7 +81,7 @@ public static class LinkProviderHandler
     public static IMartenOp Handle(LinkProvider command,
         [Entity(nameof(LinkProvider.Identity), OnMissing = OnMissing.ThrowException)] IdentityAccount account,
         [Entity(nameof(LinkProvider.Binding), Required = false)] ProviderBinding? binding, TimeProvider clock) =>
-        ProviderBinding.Decide(binding, command.Account, account.Identity, clock.GetUtcNow()) is { } created
+        ProviderBinding.DecideLink(binding, command.Account, account.Identity, command.Session, clock.GetUtcNow()) is { } created
             ? MartenOps.Insert(created)
             : MartenOps.Nothing();
 }

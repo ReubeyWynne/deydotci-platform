@@ -54,6 +54,8 @@ builder.Services.AddMarten(options =>
     options.Schema.For<MemberAccess>().MultiTenanted();
     options.Schema.For<MembershipDecision>().MultiTenanted();
     options.Schema.For<WorkforceRecord>().MultiTenanted().Index(record => record.UnitId);
+    options.Schema.For<ConfidentialDetails>().MultiTenanted().UseOptimisticConcurrency(true);
+    options.Schema.For<DisclosureRecord>().MultiTenanted().Index(record => record.UnitId);
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = controlPlane).UseLightweightSessions();
 
 // The control plane: global identities, placements and provisioning requests, outside every tenant.

@@ -95,11 +95,17 @@ public static class GetWorkerHandler
         [ReadModel(nameof(GetWorker.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(GetWorker.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
         [Entity(nameof(GetWorker.Worker), Required = false)] WorkforceRecord? record,
+        [Entity(nameof(GetWorker.Worker), Required = false)] ConfidentialDetails? details,
         TimeProvider clock)
     {
         if (record is null) return null;
-        var decision = AccessPolicy.Decide(actor, chart, PermissionKey.WorkforceRead, record.Unit, clock.GetUtcNow());
-        return decision.Allowed ? new(WorkforceQueries.Row(record, chart), decision.Explanation) : null;
+        var now = clock.GetUtcNow();
+        var decision = AccessPolicy.Decide(actor, chart, PermissionKey.WorkforceRead, record.Unit, now);
+        if (!decision.Allowed) return null;
+        bool Can(PermissionKey permission) => AccessPolicy.Decide(actor, chart, permission, record.Unit, now).Allowed;
+        return new(WorkforceQueries.Row(record, chart), decision.Explanation, details is null ? [] : [.. details.Values.Keys.Order()],
+            Can(PermissionKey.WorkforceWrite), Can(PermissionKey.WorkforceDisclose),
+            chart.SignIn.FindStepUp(query.Session, now) is null ? chart.SignIn.StepUpRequirement() : null);
     }
 }
 

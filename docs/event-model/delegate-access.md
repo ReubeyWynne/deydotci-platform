@@ -23,7 +23,7 @@ This board is the editable source for the first slice. The slice names are stabl
 | `revoke-access` | Command | `RevokeAccess` | `AccessRevoked` |
 | `organisation-chart` | View | | `OrganisationChart` |
 | `member-access` | View | | `MemberAccess` |
-| `read-workforce` | Query | `ListWorkers`, `GetWorker`, `ExportWorkers` | `WorkerPage`, `WorkerDetail`, CSV |
+| `read-workforce` | Query | `ListWorkers`, `GetWorker`, `ExportWorkers` | `WorkerPage`, `WorkerDetail` with confidential details masked, CSV |
 
 ## Examples
 

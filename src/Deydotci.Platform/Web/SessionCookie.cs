@@ -15,9 +15,6 @@ public static class SessionCookie
     public const string IdentityClaim = ClaimTypes.NameIdentifier;
     public const string AuthenticationClaim = "deydotci:sign-in";
 
-    /// <summary>The provider key of the development sign-in. No real provider can use it.</summary>
-    public const string DevelopmentProvider = "development";
-
     public static IdentityId? IdentityOf(ClaimsPrincipal user) =>
         Guid.TryParseExact(user.FindFirstValue(IdentityClaim), "N", out var id) ? new IdentityId(id) : null;
 

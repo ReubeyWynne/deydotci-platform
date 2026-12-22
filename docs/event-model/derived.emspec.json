@@ -263,6 +263,12 @@
               "elementType": "COMMAND"
             },
             {
+              "id": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "DiscloseWorkerDetail",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "ExportWorkers/Command/Deydotci.Platform.Workforce.ExportWorkers",
               "type": "OUTBOUND",
               "title": "ExportWorkers",
@@ -275,9 +281,21 @@
               "elementType": "COMMAND"
             },
             {
+              "id": "ListDisclosures/Command/Deydotci.Platform.Workforce.ListDisclosures",
+              "type": "OUTBOUND",
+              "title": "ListDisclosures",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "ListWorkers/Command/Deydotci.Platform.Workforce.ListWorkers",
               "type": "OUTBOUND",
               "title": "ListWorkers",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "RecordWorkerDetail",
               "elementType": "COMMAND"
             },
             {
@@ -729,6 +747,12 @@
               "elementType": "COMMAND"
             },
             {
+              "id": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "DiscloseWorkerDetail",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "ExportWorkers/Command/Deydotci.Platform.Workforce.ExportWorkers",
               "type": "OUTBOUND",
               "title": "ExportWorkers",
@@ -741,9 +765,21 @@
               "elementType": "COMMAND"
             },
             {
+              "id": "ListDisclosures/Command/Deydotci.Platform.Workforce.ListDisclosures",
+              "type": "OUTBOUND",
+              "title": "ListDisclosures",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "ListWorkers/Command/Deydotci.Platform.Workforce.ListWorkers",
               "type": "OUTBOUND",
               "title": "ListWorkers",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "RecordWorkerDetail",
               "elementType": "COMMAND"
             },
             {
@@ -2751,6 +2787,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "ProviderAccount"
+            },
+            {
+              "name": "Session",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SessionAuthentication"
             },
             {
               "name": "Binding",
@@ -5520,8 +5564,376 @@
       "aggregates": []
     },
     {
-      "id": "ExportWorkers",
+      "id": "DiscloseWorkerDetail",
       "index": 34,
+      "title": "DiscloseWorkerDetail",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+          "title": "DiscloseWorkerDetail",
+          "type": "COMMAND",
+          "slice": "DiscloseWorkerDetail",
+          "fields": [
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Actor",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Disclosure",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DisclosureId"
+            },
+            {
+              "name": "Category",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DetailCategory"
+            },
+            {
+              "name": "Purpose",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DisclosurePurpose"
+            },
+            {
+              "name": "Session",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SessionAuthentication"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+              "type": "INBOUND",
+              "title": "WorkforceRecord",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+              "type": "INBOUND",
+              "title": "ConfidentialDetails",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "DiscloseWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "DiscloseWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "DiscloseWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "DiscloseWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "title": "WorkforceRecord",
+          "type": "READMODEL",
+          "slice": "DiscloseWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "UnitId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "RegisteredAt",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "DiscloseWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "elementCopy": false
+        },
+        {
+          "id": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+          "title": "ConfidentialDetails",
+          "type": "READMODEL",
+          "slice": "DiscloseWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Values",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "KeyValuePair\u00602"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "DiscloseWorkerDetail/Command/Deydotci.Platform.Workforce.DiscloseWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "DiscloseWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "ExportWorkers",
+      "index": 35,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5742,7 +6154,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 35,
+      "index": 36,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5778,6 +6190,14 @@
               "optional": false,
               "idAttribute": false,
               "schema": "WorkerId"
+            },
+            {
+              "name": "Session",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SessionAuthentication"
             }
           ],
           "dependencies": [
@@ -5797,6 +6217,12 @@
               "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
               "type": "INBOUND",
               "title": "WorkforceRecord",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+              "type": "INBOUND",
+              "title": "ConfidentialDetails",
               "elementType": "READMODEL"
             }
           ],
@@ -6027,8 +6453,276 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "GetWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "elementCopy": true
+        },
+        {
+          "id": "GetWorker/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+          "title": "ConfidentialDetails",
+          "type": "READMODEL",
+          "slice": "GetWorker",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Values",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "KeyValuePair\u00602"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetWorker/Command/Deydotci.Platform.Workforce.GetWorker",
+              "type": "OUTBOUND",
+              "title": "GetWorker",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "ListDisclosures",
+      "index": 37,
+      "title": "ListDisclosures",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ListDisclosures/Command/Deydotci.Platform.Workforce.ListDisclosures",
+          "title": "ListDisclosures",
+          "type": "COMMAND",
+          "slice": "ListDisclosures",
+          "fields": [
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Actor",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Page",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "PageSize",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListDisclosures/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "ListDisclosures/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "ListDisclosures/Command/Deydotci.Platform.Workforce.ListDisclosures",
           "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "ListDisclosures/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "ListDisclosures",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListDisclosures/Command/Deydotci.Platform.Workforce.ListDisclosures",
+              "type": "OUTBOUND",
+              "title": "ListDisclosures",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "ListDisclosures/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "ListDisclosures",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListDisclosures/Command/Deydotci.Platform.Workforce.ListDisclosures",
+              "type": "OUTBOUND",
+              "title": "ListDisclosures",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
         }
       ],
       "screens": [],
@@ -6039,7 +6733,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 36,
+      "index": 38,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6273,8 +6967,360 @@
       "aggregates": []
     },
     {
+      "id": "RecordWorkerDetail",
+      "index": 39,
+      "title": "RecordWorkerDetail",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+          "title": "RecordWorkerDetail",
+          "type": "COMMAND",
+          "slice": "RecordWorkerDetail",
+          "fields": [
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Actor",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Category",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "DetailCategory"
+            },
+            {
+              "name": "Value",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Sensitive"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+              "type": "INBOUND",
+              "title": "WorkforceRecord",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+              "type": "INBOUND",
+              "title": "ConfidentialDetails",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "RecordWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "RecordWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "RecordWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "RecordWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "title": "WorkforceRecord",
+          "type": "READMODEL",
+          "slice": "RecordWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "UnitId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "RegisteredAt",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "RecordWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "elementCopy": true
+        },
+        {
+          "id": "RecordWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+          "title": "ConfidentialDetails",
+          "type": "READMODEL",
+          "slice": "RecordWorkerDetail",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Values",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "KeyValuePair\u00602"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordWorkerDetail/Command/Deydotci.Platform.Workforce.RecordWorkerDetail",
+              "type": "OUTBOUND",
+              "title": "RecordWorkerDetail",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.ConfidentialDetails",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "RegisterWorker",
-      "index": 37,
+      "index": 40,
       "title": "RegisterWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6574,7 +7620,7 @@
               "elementType": "COMMAND"
             }
           ],
-          "linkedId": "GetWorker/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
+          "linkedId": "DiscloseWorkerDetail/ReadModel/Deydotci.Platform.Workforce.WorkforceRecord",
           "elementCopy": true
         }
       ],
