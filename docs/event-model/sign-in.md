@@ -4,7 +4,7 @@ This board is the editable source for the third slice. It covers the third accep
 
 ## Actors
 
-- A **visitor** signs in through a provider that the host trusts.
+- A **visitor** signs in at the identity host, through a provider that it trusts.
 - An **identity** holds one or more verified provider links and any number of memberships.
 - An **organisation administrator** invites members, sets the sign-in policy and revokes memberships. They need authority over the root unit for the last two.
 - A **provider** is an OpenID Connect issuer, such as a customer's Keycloak realm.
@@ -13,8 +13,8 @@ This board is the editable source for the third slice. It covers the third accep
 
 | Slice | Kind | Command | Facts or records |
 |---|---|---|---|
-| `register-identity` | Control plane | `RegisterIdentity` | `IdentityAccount`, `ProviderBinding` |
-| `link-provider` | Control plane | `LinkProvider` | `ProviderBinding` |
+| `register-account` | Identity host | `POST /sign-in/register` | `Account`, `ProviderBinding` |
+| `link-provider` | Identity host | `POST /sign-in/link` | `ProviderBinding` |
 | `issue-invitation` | Control plane | `IssueInvitation` | `Invitation` |
 | `claim-invitation` | Control plane | `ClaimInvitation` | `Invitation` (claimed) |
 | `start-join` | Control plane | `StartJoin` | `JoiningSaga`, `MembershipJoin` (joining), `ReserveIdentity` |
@@ -43,8 +43,8 @@ A transient failure is retried. When the retries run out, the join shows as stal
 | Nobody has used this provider account before | Sign in | Create nothing. Offer to create an account, and explain how to link an existing one. | `SignInTests` |
 | Ada has accounts with the same email address at two providers | Sign in through each | Never link them automatically. | `SignInTests` |
 | Ada is signed in through the first provider | Sign in at the second and confirm the link | Both sign-ins open the same identity. | `SignInTests` |
-| Ada's session is older than ten minutes | Link a provider, through the link or a direct form post | Refuse it, and offer a sign-in through a provider that she has already linked. | `SignInPolicyTests`, `ProviderBindingTests`, `WorkerDisclosureTests` |
-| A provider account already belongs to another identity | Try to link it | Reject the link and change nothing. | `SignInTests`, `ProviderBindingTests` |
+| Ada's session is older than ten minutes | Link a provider, through the link or a direct form post | Refuse it, and offer a sign-in through a provider that she has already linked. | `SignInPolicyTests`, `AccountRulesTests`, `WorkerDisclosureTests` |
+| A provider account already belongs to another identity | Try to link it | Reject the link and change nothing. | `SignInTests`, `AccountRulesTests` |
 | Acme accepts only the second provider | Open Acme after signing in through the first | Refuse every page and command of Acme, and offer the second provider. Other organisations stay open. | `SignInTests` |
 | The same session | Sign in through the second provider | Open Acme. The session keeps both sign-ins, so switching back needs no new one. | `SignInTests` |
 | Acme limits the age of a sign-in | Open Acme with an older sign-in, or one whose time the provider didn't state | Ask for a fresh sign-in. | `SignInPolicyTests` |
@@ -66,8 +66,8 @@ A transient failure is retried. When the retries run out, the join shows as stal
 
 1. The issuer and the subject identify a provider account. The platform doesn't request, store or compare email addresses.
 2. A link needs both proofs in one browser: a signed-in session whose own sign-in is at most ten minutes old, and a completed sign-in at the other provider. The person then confirms it with a form post. An older session signs in again first. Otherwise anyone at an unlocked browser could link their own account and use it to pass [step-up](disclose-details.md).
-3. The session cookie holds the identity ID and, for each provider used, the provider's key and the time of the sign-in. It holds no permissions and no personal data.
-4. The policy is checked on every request to an organisation, from the organisation's own stream. A cookie can't outlive a policy change.
+3. An access token holds the identity ID, the person's name, the linked providers and, for each provider used, the time of the sign-in. It holds no permission. The platform copies the name into its records when the person founds an organisation.
+4. The policy is checked on every request to an organisation, from the organisation's own stream. A session can't outlive a policy change.
 5. An invitation is a random secret. The control plane stores only its hash. The secret is shown once to the inviter.
 6. The inviter is the actor of the join, so the tenant checks their authority when the membership starts.
 7. The tenant records a revocation first, and authorisation reads that. The control plane's link follows through a durable message, so a delay there only leaves the organisation's name on the home page.

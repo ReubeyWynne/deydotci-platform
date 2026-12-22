@@ -13,9 +13,9 @@ Start with the [milestone 0 implementation](../decisions.md) and [delegated acce
 | [005](005-cqrs.md) | Accepted | Separate commands and queries with pure domain decisions |
 | [006](006-values.md) | Accepted | Give domain values distinct types and stable identifiers |
 | [007](007-event-model.md) | Accepted | Review slices through examples and the derived Event Model |
-| [008](008-web.md) | Accepted, in two stages | Publish Hyper independently through an OpenAPI client |
+| [008](008-web.md) | Accepted | Publish Hyper independently through an OpenAPI client |
 | [009](009-workforce.md) | Proposed | Separate employment history, personal data and attendance |
-| [010](010-broker.md) | Proposed | Federate in the host until a second host needs tokens |
+| [010](010-broker.md) | Accepted | Issue tokens from an OpenIddict host of our own |
 | [011](011-encryption.md) | Accepted | Encrypt confidential details with keys held in OpenBao |
 
 When a decision changes, link its replacement from the old record. Update the implementation summary as capabilities ship.

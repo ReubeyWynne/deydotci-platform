@@ -8,8 +8,8 @@ namespace Deydotci.Web.SignIn;
 
 /// <summary>
 /// The browser's session with the pages. The identity host signs the person in and issues the tokens. They stay in an
-/// encrypted cookie that only this host can read, so the pages need no store of their own and any copy of the host can
-/// serve any request.
+/// encrypted cookie that only this host can read, so the pages need no store of their own. Copies of the host must
+/// share their Data Protection keys.
 /// </summary>
 internal static class Session
 {
