@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" />
+    <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.3" />
+    <PackageReference Include="HyperWidgets.Generators" Version="0.1.0-preview.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+    <!-- The OpenID Connect package brings a version with a known vulnerability (GHSA-jhxf-6qff-p2jg). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
+    <PackageReference Include="OpenIddict.AspNetCore" Version="7.10.1" />
+    <PackageReference Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Hyper" />
+    <Using Include="Hyper.UI" />
+    <Using Include="Hyper.Widgets" Static="true" />
+    <Using Include="Hyper.UI.Kit" Static="true" />
+  </ItemGroup>
+</Project>
