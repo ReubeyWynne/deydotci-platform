@@ -142,8 +142,9 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Expect(watching.GetByText("Your session has ended")).ToBeVisibleAsync();
         await Expect(Link(watching, "Sign in again")).ToBeVisibleAsync();
         await Task.Delay(4000, TestContext.Current.CancellationToken);
-        // The browser asks once more, and the answer without content is the last one.
-        Assert.Equal([200, 204], answers);
+        // The patch removes the element that owns the stream, and then the stream ends. When the browser handles the end first,
+        // it asks once more, and the answer without content is the last one. Otherwise it never asks again.
+        Assert.True(answers is [200] or [200, 204], $"The browser went on asking: {string.Join(", ", answers)}.");
         await Expect(watching.GetByLabel("Name of the person to invite")).ToHaveValueAsync(Draft);
     }
 

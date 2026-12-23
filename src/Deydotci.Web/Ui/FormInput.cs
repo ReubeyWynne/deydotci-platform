@@ -22,6 +22,10 @@ public sealed class FormInput(IFormCollection form)
 
     public DateOnly RequiredDate(string name) => Date(name) ?? throw new RefusedException("Choose a date.");
 
+    public TimeOnly Time(string name) =>
+        TimeOnly.TryParseExact(Text(name), ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time
+        : throw new RefusedException("Enter a time as hours and minutes, such as 09:30.");
+
     public int? Number(string name) => string.IsNullOrWhiteSpace(Text(name)) ? null
         : int.TryParse(Text(name), CultureInfo.InvariantCulture, out var number) ? number
         : throw new RefusedException("The form has an invalid number.");

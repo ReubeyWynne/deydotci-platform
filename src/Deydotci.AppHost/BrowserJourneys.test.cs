@@ -282,7 +282,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
     internal static async Task<string> Provision(IPage page, string name)
     {
         await Submit(page, "Provision a root organisation", "Provision", ("Organisation name", name));
-        await Expect(page.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await Expect(Link(page, "Overview")).ToBeVisibleAsync(new() { Timeout = 30_000 });
         return new Uri(page.Url).AbsolutePath;
     }
 
@@ -320,7 +320,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Link(ada, "Birch").ClickAsync();
         await Form(ada, "Set the sign-in policy").GetByLabel("Accepted sign-ins").SelectOptionAsync("Only Harbour");
         await Submit(ada, "Set the sign-in policy", "Save policy");
-        await Expect(ada.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync();
+        await Expect(Link(ada, "Overview")).ToBeVisibleAsync();
 
         // Signing out ends the platform's session only. Meridian still knows the browser, so it shows no login page.
         await Submit(ada, "Sign out", "Sign out");
@@ -331,7 +331,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(Link(ada, "Sign in with Meridian")).ToHaveCountAsync(0);
         await Link(ada, "Sign in with Harbour").ClickAsync();
         await Expect(ada).ToHaveURLAsync(new Regex(Regex.Escape(birch) + "$"));
-        await Expect(ada.GetByText("ROOT ORGANISATION")).ToBeVisibleAsync();
+        await Expect(Link(ada, "Overview")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -351,6 +351,32 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(ada.GetByText("Signed in as")).ToHaveCountAsync(0);
         await ada.GotoAsync("/sign-in");
         await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ANightShiftIsRecordedApprovedAndCorrectedWithTheBrowsersOwnDateAndTimeFields()
+    {
+        var mia = await platform.NewPersonAsync();
+        await Register(platform, mia, "Meridian", "Mia");
+        await Provision(mia, "Cedar");
+        await Submit(mia, "Add an employer", "Add employer");
+        await Link(mia, "Workforce").ClickAsync();
+        await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await Link(mia, "Nell").ClickAsync();
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Record time", Exact = true }).ClickAsync();
+        await Submit(mia, "Record time in the employment with Cedar from 5 Jan 2026", "Record time",
+            ("Day", "2026-01-14"), ("Start", "22:00"), ("End", "06:00"), ("Break in minutes", "30"));
+        await Expect(mia.Locator(".entry")).ToContainTextAsync("22:00 to 06:00 next day");
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Approve", Exact = true }).ClickAsync();
+        await Expect(mia.Locator(".approved")).ToContainTextAsync("7 h 30 min");
+
+        // The correction starts from the recorded values, so only the wrong one needs an answer.
+        await Link(mia, "Nell").ClickAsync();
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Correct", Exact = true }).ClickAsync();
+        await Submit(mia, "Correct this time", "Save correction", ("Break in minutes", "45"));
+        await Expect(mia.Locator(".changes")).ToContainTextAsync("Corrected");
+        await Link(mia, "Back to the week").ClickAsync();
+        await Expect(mia.Locator(".waiting")).ToContainTextAsync("7 h 15 min");
     }
 
     [Fact]
@@ -391,7 +417,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);
         await Expect(mia.GetByText("GB00 TEST 1234")).ToHaveCountAsync(0);
 
-        await Link(mia, "Disclosure audit").ClickAsync();
+        await Link(mia, "Audit").ClickAsync();
         await Expect(mia).ToHaveURLAsync(new Regex(Regex.Escape(cedar) + "/disclosures$"));
         await Expect(mia.Locator("tbody tr")).ToHaveCountAsync(1);
         await Expect(mia.Locator("tbody tr")).ToContainTextAsync("Revealed");

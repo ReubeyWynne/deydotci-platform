@@ -128,5 +128,5 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
 /// <summary>The areas that the API names in its signals.</summary>
 internal static class Areas
 {
-    public const string Access = "Access", Organisation = "Organisation", Workforce = "Workforce", Audit = "Audit";
+    public const string Access = "Access", Organisation = "Organisation", Workforce = "Workforce", Audit = "Audit", Attendance = "Attendance";
 }

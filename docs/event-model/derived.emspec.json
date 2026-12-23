@@ -845,8 +845,80 @@
       ]
     },
     {
-      "id": "AddUnit",
+      "id": "GET /api/orgs/{org}/time",
       "index": 12,
+      "title": "GET /api/orgs/{org}/time",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/time/ReadModel/Deydotci.Platform.Api.Contracts.TimeView",
+          "title": "TimeView",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/time",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "Monday",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Rows",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeEntryView"
+            },
+            {
+              "name": "Paging",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Paging"
+            },
+            {
+              "name": "WaitingMinutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "ApprovedMinutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/time/ReadModel/Deydotci.Platform.Api.Contracts.TimeView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "AddUnit",
+      "index": 13,
       "title": "AddUnit",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1049,7 +1121,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers",
-      "index": 13,
+      "index": 14,
       "title": "GET /api/orgs/{org}/workers",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1116,7 +1188,7 @@
     },
     {
       "id": "RegisterWorker",
-      "index": 14,
+      "index": 15,
       "title": "RegisterWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1672,7 +1744,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers.csv",
-      "index": 15,
+      "index": 16,
       "title": "GET /api/orgs/{org}/workers.csv",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1698,7 +1770,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers/{worker}",
-      "index": 16,
+      "index": 17,
       "title": "GET /api/orgs/{org}/workers/{worker}",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1802,7 +1874,7 @@
     },
     {
       "id": "RecordDetail",
-      "index": 17,
+      "index": 18,
       "title": "RecordDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1837,7 +1909,7 @@
     },
     {
       "id": "DiscloseDetail",
-      "index": 18,
+      "index": 19,
       "title": "DiscloseDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1881,7 +1953,7 @@
     },
     {
       "id": "SetEmployeeNumber",
-      "index": 19,
+      "index": 20,
       "title": "SetEmployeeNumber",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2256,7 +2328,7 @@
     },
     {
       "id": "StartEmployment",
-      "index": 20,
+      "index": 21,
       "title": "StartEmployment",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2713,7 +2785,7 @@
     },
     {
       "id": "MoveWorker",
-      "index": 21,
+      "index": 22,
       "title": "MoveWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3092,7 +3164,7 @@
     },
     {
       "id": "AgreeContract",
-      "index": 22,
+      "index": 23,
       "title": "AgreeContract",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3500,7 +3572,7 @@
     },
     {
       "id": "EndEmployment",
-      "index": 23,
+      "index": 24,
       "title": "EndEmployment",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3848,8 +3920,1607 @@
       ]
     },
     {
+      "id": "RecordTime",
+      "index": 25,
+      "title": "RecordTime",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+          "title": "RecordTime",
+          "type": "COMMAND",
+          "slice": "RecordTime",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Times",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimesWorked"
+            }
+          ],
+          "apiEndpoint": "POST /api/orgs/{org}/workers/{worker}/employments/{employment}/time",
+          "dependencies": [
+            {
+              "id": "RecordTime/Event/Deydotci.Platform.Attendance.TimeRecorded",
+              "type": "OUTBOUND",
+              "title": "TimeRecorded",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "RecordTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RecordTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RecordTime/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "INBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RecordTime/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "INBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "RecordTime/ReadModel/Deydotci.Platform.Attendance.WorkerTime",
+              "type": "INBOUND",
+              "title": "WorkerTime",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "RecordTime/Event/Deydotci.Platform.Attendance.TimeRecorded",
+          "title": "TimeRecorded",
+          "type": "EVENT",
+          "slice": "RecordTime",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "Worked",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkedTime"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "INBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RecordTime/Event/Deydotci.Platform.Attendance.TimeRecorded",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "RecordTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "RecordTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "RecordTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "RecordTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "RecordTime/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "title": "EmploymentHistory",
+          "type": "READMODEL",
+          "slice": "RecordTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employments",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employment"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "elementCopy": true
+        },
+        {
+          "id": "RecordTime/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+          "title": "TimeEntry",
+          "type": "READMODEL",
+          "slice": "RecordTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "WorkerId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "EmploymentId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "AssignmentId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "UnitId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Day",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Start",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "End",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Minutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worked",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkedTime"
+            },
+            {
+              "name": "Status",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeStatus"
+            },
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+          "elementCopy": true
+        },
+        {
+          "id": "RecordTime/ReadModel/Deydotci.Platform.Attendance.WorkerTime",
+          "title": "WorkerTime",
+          "type": "READMODEL",
+          "slice": "RecordTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RecordTime/ReadModel/Deydotci.Platform.Attendance.WorkerTime",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "GET /api/orgs/{org}/workers/{worker}/time/{entry}",
+      "index": 26,
+      "title": "GET /api/orgs/{org}/workers/{worker}/time/{entry}",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/workers/{worker}/time/{entry}/ReadModel/Deydotci.Platform.Api.Contracts.TimeDetailView",
+          "title": "TimeDetailView",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/workers/{worker}/time/{entry}",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeEntryView"
+            },
+            {
+              "name": "Employer",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Changes",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeChangeView"
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/workers/{worker}/time/{entry}/ReadModel/Deydotci.Platform.Api.Contracts.TimeDetailView",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "CorrectTime",
+      "index": 27,
+      "title": "CorrectTime",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+          "title": "CorrectTime",
+          "type": "COMMAND",
+          "slice": "CorrectTime",
+          "fields": [
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Times",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimesWorked"
+            },
+            {
+              "name": "Reason",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeCorrection"
+            }
+          ],
+          "aggregate": "TimeEntry",
+          "apiEndpoint": "PUT /api/orgs/{org}/workers/{worker}/time/{entry}",
+          "dependencies": [
+            {
+              "id": "CorrectTime/Event/Deydotci.Platform.Attendance.TimeCorrected",
+              "type": "OUTBOUND",
+              "title": "TimeCorrected",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "CorrectTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "CorrectTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "CorrectTime/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "INBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "CorrectTime/ReadModel/Deydotci.Platform.Attendance.WorkerTime",
+              "type": "INBOUND",
+              "title": "WorkerTime",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "CorrectTime/Event/Deydotci.Platform.Attendance.TimeCorrected",
+          "title": "TimeCorrected",
+          "type": "EVENT",
+          "slice": "CorrectTime",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "Worked",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkedTime"
+            },
+            {
+              "name": "Reason",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "CorrectionReason"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "TimeEntry",
+          "dependencies": [
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "INBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "CorrectTime/Event/Deydotci.Platform.Attendance.TimeCorrected",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "CorrectTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "CorrectTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "OUTBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "CorrectTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "CorrectTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "OUTBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "CorrectTime/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "title": "EmploymentHistory",
+          "type": "READMODEL",
+          "slice": "CorrectTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employments",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employment"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "OUTBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "elementCopy": true
+        },
+        {
+          "id": "CorrectTime/ReadModel/Deydotci.Platform.Attendance.WorkerTime",
+          "title": "WorkerTime",
+          "type": "READMODEL",
+          "slice": "CorrectTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "OUTBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RecordTime/ReadModel/Deydotci.Platform.Attendance.WorkerTime",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "TimeEntry"
+      ]
+    },
+    {
+      "id": "ApproveTime",
+      "index": 28,
+      "title": "ApproveTime",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ApproveTime/Command/Deydotci.Platform.Api.Contracts.ApproveTime",
+          "title": "ApproveTime",
+          "type": "COMMAND",
+          "slice": "ApproveTime",
+          "fields": [
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "aggregate": "TimeEntry",
+          "apiEndpoint": "PUT /api/orgs/{org}/workers/{worker}/time/{entry}/approval",
+          "dependencies": [
+            {
+              "id": "ApproveTime/Event/Deydotci.Platform.Attendance.TimeApproved",
+              "type": "OUTBOUND",
+              "title": "TimeApproved",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "ApproveTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "ApproveTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "ApproveTime/Command/Deydotci.Platform.Api.Contracts.ApproveTime",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "ApproveTime/Event/Deydotci.Platform.Attendance.TimeApproved",
+          "title": "TimeApproved",
+          "type": "EVENT",
+          "slice": "ApproveTime",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "TimeEntry",
+          "dependencies": [
+            {
+              "id": "ApproveTime/Command/Deydotci.Platform.Api.Contracts.ApproveTime",
+              "type": "INBOUND",
+              "title": "ApproveTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "ApproveTime/Event/Deydotci.Platform.Attendance.TimeApproved",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "ApproveTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "ApproveTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ApproveTime/Command/Deydotci.Platform.Api.Contracts.ApproveTime",
+              "type": "OUTBOUND",
+              "title": "ApproveTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "ApproveTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "ApproveTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ApproveTime/Command/Deydotci.Platform.Api.Contracts.ApproveTime",
+              "type": "OUTBOUND",
+              "title": "ApproveTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "TimeEntry"
+      ]
+    },
+    {
+      "id": "VoidTime",
+      "index": 29,
+      "title": "VoidTime",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "VoidTime/Command/Deydotci.Platform.Api.Contracts.VoidTime",
+          "title": "VoidTime",
+          "type": "COMMAND",
+          "slice": "VoidTime",
+          "fields": [
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Reason",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeVoiding"
+            }
+          ],
+          "aggregate": "TimeEntry",
+          "apiEndpoint": "PUT /api/orgs/{org}/workers/{worker}/time/{entry}/void",
+          "dependencies": [
+            {
+              "id": "VoidTime/Event/Deydotci.Platform.Attendance.TimeVoided",
+              "type": "OUTBOUND",
+              "title": "TimeVoided",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "VoidTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "VoidTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "VoidTime/Command/Deydotci.Platform.Api.Contracts.VoidTime",
+          "elementCopy": false
+        }
+      ],
+      "events": [
+        {
+          "id": "VoidTime/Event/Deydotci.Platform.Attendance.TimeVoided",
+          "title": "TimeVoided",
+          "type": "EVENT",
+          "slice": "VoidTime",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Reason",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "VoidReason"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "aggregate": "TimeEntry",
+          "dependencies": [
+            {
+              "id": "VoidTime/Command/Deydotci.Platform.Api.Contracts.VoidTime",
+              "type": "INBOUND",
+              "title": "VoidTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "VoidTime/Event/Deydotci.Platform.Attendance.TimeVoided",
+          "elementCopy": false
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "VoidTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "VoidTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "VoidTime/Command/Deydotci.Platform.Api.Contracts.VoidTime",
+              "type": "OUTBOUND",
+              "title": "VoidTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "VoidTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "VoidTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "VoidTime/Command/Deydotci.Platform.Api.Contracts.VoidTime",
+              "type": "OUTBOUND",
+              "title": "VoidTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": [
+        "TimeEntry"
+      ]
+    },
+    {
       "id": "ProvisionRoot",
-      "index": 24,
+      "index": 30,
       "title": "ProvisionRoot",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3899,7 +5570,7 @@
     },
     {
       "id": "GET /api/provisioning/{request}",
-      "index": 25,
+      "index": 31,
       "title": "GET /api/provisioning/{request}",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -3970,7 +5641,7 @@
     },
     {
       "id": "POST /api/provisioning/{request}/retry",
-      "index": 26,
+      "index": 32,
       "title": "POST /api/provisioning/{request}/retry",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3985,7 +5656,7 @@
     },
     {
       "id": "GET /api/session",
-      "index": 27,
+      "index": 33,
       "title": "GET /api/session",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -4036,7 +5707,7 @@
     },
     {
       "id": "OrganisationChart",
-      "index": 28,
+      "index": 34,
       "title": "OrganisationChart",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -4366,6 +6037,30 @@
               "elementType": "COMMAND"
             },
             {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "OUTBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "ApproveTime/Command/Deydotci.Platform.Api.Contracts.ApproveTime",
+              "type": "OUTBOUND",
+              "title": "ApproveTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "VoidTime/Command/Deydotci.Platform.Api.Contracts.VoidTime",
+              "type": "OUTBOUND",
+              "title": "VoidTime",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "GrantAccess/Command/Deydotci.Platform.Access.GrantAccess",
               "type": "OUTBOUND",
               "title": "GrantAccess",
@@ -4387,6 +6082,18 @@
               "id": "RevokeMembership/Command/Deydotci.Platform.Access.RevokeMembership",
               "type": "OUTBOUND",
               "title": "RevokeMembership",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "ListTime/Command/Deydotci.Platform.Attendance.ListTime",
+              "type": "OUTBOUND",
+              "title": "ListTime",
               "elementType": "COMMAND"
             },
             {
@@ -4444,7 +6151,7 @@
     },
     {
       "id": "MemberAccess",
-      "index": 29,
+      "index": 35,
       "title": "MemberAccess",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -4881,6 +6588,30 @@
               "elementType": "COMMAND"
             },
             {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "OUTBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "ApproveTime/Command/Deydotci.Platform.Api.Contracts.ApproveTime",
+              "type": "OUTBOUND",
+              "title": "ApproveTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "VoidTime/Command/Deydotci.Platform.Api.Contracts.VoidTime",
+              "type": "OUTBOUND",
+              "title": "VoidTime",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "AddMember/Command/Deydotci.Platform.Access.AddMember",
               "type": "OUTBOUND",
               "title": "AddMember",
@@ -4908,6 +6639,18 @@
               "id": "RevokeMembership/Command/Deydotci.Platform.Access.RevokeMembership",
               "type": "OUTBOUND",
               "title": "RevokeMembership",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "ListTime/Command/Deydotci.Platform.Attendance.ListTime",
+              "type": "OUTBOUND",
+              "title": "ListTime",
               "elementType": "COMMAND"
             },
             {
@@ -4965,7 +6708,7 @@
     },
     {
       "id": "EmploymentHistory",
-      "index": 30,
+      "index": 36,
       "title": "EmploymentHistory",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -5339,6 +7082,24 @@
               "elementType": "COMMAND"
             },
             {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "CorrectTime/Command/Deydotci.Platform.Api.Contracts.CorrectTime",
+              "type": "OUTBOUND",
+              "title": "CorrectTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            },
+            {
               "id": "GetWorker/Command/Deydotci.Platform.Workforce.GetWorker",
               "type": "OUTBOUND",
               "title": "GetWorker",
@@ -5356,8 +7117,442 @@
       "aggregates": []
     },
     {
+      "id": "TimeEntry",
+      "index": 37,
+      "title": "TimeEntry",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [
+        {
+          "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeCorrected",
+          "title": "TimeCorrected",
+          "type": "EVENT",
+          "slice": "TimeEntry",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "Worked",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkedTime"
+            },
+            {
+              "name": "Reason",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "CorrectionReason"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "CorrectTime/Event/Deydotci.Platform.Attendance.TimeCorrected",
+          "elementCopy": true
+        },
+        {
+          "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeApproved",
+          "title": "TimeApproved",
+          "type": "EVENT",
+          "slice": "TimeEntry",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "ApproveTime/Event/Deydotci.Platform.Attendance.TimeApproved",
+          "elementCopy": true
+        },
+        {
+          "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeVoided",
+          "title": "TimeVoided",
+          "type": "EVENT",
+          "slice": "TimeEntry",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Reason",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "VoidReason"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "VoidTime/Event/Deydotci.Platform.Attendance.TimeVoided",
+          "elementCopy": true
+        },
+        {
+          "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeRecorded",
+          "title": "TimeRecorded",
+          "type": "EVENT",
+          "slice": "TimeEntry",
+          "fields": [
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "EmploymentId"
+            },
+            {
+              "name": "Assignment",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "AssignmentId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            },
+            {
+              "name": "Worked",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkedTime"
+            },
+            {
+              "name": "By",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "OUTBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "RecordTime/Event/Deydotci.Platform.Attendance.TimeRecorded",
+          "elementCopy": true
+        }
+      ],
+      "readmodels": [
+        {
+          "id": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+          "title": "TimeEntry",
+          "type": "READMODEL",
+          "slice": "TimeEntry",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "WorkerId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "EmploymentId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "AssignmentId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "UnitId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Day",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Start",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "End",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Minutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worked",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkedTime"
+            },
+            {
+              "name": "Status",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeStatus"
+            },
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeCorrected",
+              "type": "INBOUND",
+              "title": "TimeCorrected",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeApproved",
+              "type": "INBOUND",
+              "title": "TimeApproved",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeVoided",
+              "type": "INBOUND",
+              "title": "TimeVoided",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "TimeEntry/Event/Deydotci.Platform.Attendance.TimeRecorded",
+              "type": "INBOUND",
+              "title": "TimeRecorded",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "RecordTime/Command/Deydotci.Platform.Api.Contracts.RecordTime",
+              "type": "OUTBOUND",
+              "title": "RecordTime",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "AddMember",
-      "index": 31,
+      "index": 38,
       "title": "AddMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5688,7 +7883,7 @@
     },
     {
       "id": "ConfirmMembership",
-      "index": 32,
+      "index": 39,
       "title": "ConfirmMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5736,7 +7931,7 @@
     },
     {
       "id": "GrantAccess",
-      "index": 33,
+      "index": 40,
       "title": "GrantAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6244,7 +8439,7 @@
     },
     {
       "id": "ListMembers",
-      "index": 34,
+      "index": 41,
       "title": "ListMembers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6495,7 +8690,7 @@
     },
     {
       "id": "RevokeAccess",
-      "index": 35,
+      "index": 42,
       "title": "RevokeAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -6901,7 +9096,7 @@
     },
     {
       "id": "RevokeMembership",
-      "index": 36,
+      "index": 43,
       "title": "RevokeMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7207,8 +9402,746 @@
       ]
     },
     {
+      "id": "GetTime",
+      "index": 44,
+      "title": "GetTime",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+          "title": "GetTime",
+          "type": "COMMAND",
+          "slice": "GetTime",
+          "fields": [
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Actor",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Entry",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "TimeEntryId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "GetTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "GetTime/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+              "type": "INBOUND",
+              "title": "TimeEntry",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "GetTime/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+              "type": "INBOUND",
+              "title": "EmploymentHistory",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "GetTime/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+              "type": "INBOUND",
+              "title": "WorkerRecord",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GetTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "GetTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "GetTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "GetTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        },
+        {
+          "id": "GetTime/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+          "title": "TimeEntry",
+          "type": "READMODEL",
+          "slice": "GetTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "TimeEntryId"
+            },
+            {
+              "name": "WorkerId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "EmploymentId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "AssignmentId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "UnitId",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Day",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Start",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "End",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Minutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worked",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "WorkedTime"
+            },
+            {
+              "name": "Status",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "TimeStatus"
+            },
+            {
+              "name": "Revision",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Unit",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnitId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "TimeEntry/ReadModel/Deydotci.Platform.Attendance.TimeEntry",
+          "elementCopy": true
+        },
+        {
+          "id": "GetTime/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "title": "EmploymentHistory",
+          "type": "READMODEL",
+          "slice": "GetTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "WorkerId"
+            },
+            {
+              "name": "Employments",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employment"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "EmploymentHistory/ReadModel/Deydotci.Platform.Workforce.EmploymentHistory",
+          "elementCopy": true
+        },
+        {
+          "id": "GetTime/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "title": "WorkerRecord",
+          "type": "READMODEL",
+          "slice": "GetTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "UUID",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Places",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Place"
+            },
+            {
+              "name": "Worker",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "WorkerId"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "GetTime/Command/Deydotci.Platform.Attendance.GetTime",
+              "type": "OUTBOUND",
+              "title": "GetTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "RegisterWorker/ReadModel/Deydotci.Platform.Workforce.WorkerRecord",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "ListTime",
+      "index": 45,
+      "title": "ListTime",
+      "status": "Done",
+      "sliceType": "STATE_CHANGE",
+      "commands": [
+        {
+          "id": "ListTime/Command/Deydotci.Platform.Attendance.ListTime",
+          "title": "ListTime",
+          "type": "COMMAND",
+          "slice": "ListTime",
+          "fields": [
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Actor",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Day",
+              "type": "Date",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Page",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "PageSize",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "INBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            },
+            {
+              "id": "ListTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+              "type": "INBOUND",
+              "title": "MemberAccess",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "ListTime/Command/Deydotci.Platform.Attendance.ListTime",
+          "elementCopy": false
+        }
+      ],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "ListTime/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "title": "OrganisationChart",
+          "type": "READMODEL",
+          "slice": "ListTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Name",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Units",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "Policy",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "LegalEntities",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "Employer"
+            },
+            {
+              "name": "Organisation",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "RootOrganisationId"
+            },
+            {
+              "name": "Root",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationUnit"
+            },
+            {
+              "name": "SignIn",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "SignInPolicy"
+            },
+            {
+              "name": "Employers",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Employer"
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListTime/Command/Deydotci.Platform.Attendance.ListTime",
+              "type": "OUTBOUND",
+              "title": "ListTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+          "elementCopy": true
+        },
+        {
+          "id": "ListTime/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "title": "MemberAccess",
+          "type": "READMODEL",
+          "slice": "ListTime",
+          "fields": [
+            {
+              "name": "Id",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": true,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "Identity",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "IdentityId"
+            },
+            {
+              "name": "DisplayName",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Grants",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "Grant"
+            },
+            {
+              "name": "Linked",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Ended",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "Membership",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "tag": true,
+              "schema": "MembershipId"
+            },
+            {
+              "name": "GrantUnits",
+              "type": "UUID",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "LiveUntil",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [
+            {
+              "id": "ListTime/Command/Deydotci.Platform.Attendance.ListTime",
+              "type": "OUTBOUND",
+              "title": "ListTime",
+              "elementType": "COMMAND"
+            }
+          ],
+          "linkedId": "MemberAccess/ReadModel/Deydotci.Platform.Access.MemberAccess",
+          "elementCopy": true
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
       "id": "ClaimInvitation",
-      "index": 37,
+      "index": 46,
       "title": "ClaimInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7359,7 +10292,7 @@
     },
     {
       "id": "EndIdentityMembership",
-      "index": 38,
+      "index": 47,
       "title": "EndIdentityMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7527,7 +10460,7 @@
     },
     {
       "id": "IssueInvitation",
-      "index": 39,
+      "index": 48,
       "title": "IssueInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7602,7 +10535,7 @@
     },
     {
       "id": "JoinOrganisation",
-      "index": 40,
+      "index": 49,
       "title": "JoinOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7777,7 +10710,7 @@
     },
     {
       "id": "ReserveMembership",
-      "index": 41,
+      "index": 50,
       "title": "ReserveMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7952,7 +10885,7 @@
     },
     {
       "id": "CommitFoundingAccess",
-      "index": 42,
+      "index": 51,
       "title": "CommitFoundingAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8052,7 +10985,7 @@
     },
     {
       "id": "ConfirmFounderMembership",
-      "index": 43,
+      "index": 52,
       "title": "ConfirmFounderMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8107,7 +11040,7 @@
     },
     {
       "id": "ConfirmMember",
-      "index": 44,
+      "index": 53,
       "title": "ConfirmMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8177,7 +11110,7 @@
     },
     {
       "id": "DecideStorage",
-      "index": 45,
+      "index": 54,
       "title": "DecideStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8225,7 +11158,7 @@
     },
     {
       "id": "JoinStepCompleted",
-      "index": 46,
+      "index": 55,
       "title": "JoinStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8281,7 +11214,7 @@
     },
     {
       "id": "JoinStepRejected",
-      "index": 47,
+      "index": 56,
       "title": "JoinStepRejected",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8459,7 +11392,7 @@
     },
     {
       "id": "LinkFounder",
-      "index": 48,
+      "index": 57,
       "title": "LinkFounder",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8543,7 +11476,7 @@
     },
     {
       "id": "LinkMember",
-      "index": 49,
+      "index": 58,
       "title": "LinkMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8627,7 +11560,7 @@
     },
     {
       "id": "PrepareStorage",
-      "index": 50,
+      "index": 59,
       "title": "PrepareStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8697,7 +11630,7 @@
     },
     {
       "id": "ProvisionOrganisation",
-      "index": 51,
+      "index": 60,
       "title": "ProvisionOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9194,7 +12127,7 @@
     },
     {
       "id": "ProvisioningStepCompleted",
-      "index": 52,
+      "index": 61,
       "title": "ProvisioningStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9250,7 +12183,7 @@
     },
     {
       "id": "ProvisioningStepFailed",
-      "index": 53,
+      "index": 62,
       "title": "ProvisioningStepFailed",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9313,7 +12246,7 @@
     },
     {
       "id": "ReserveIdentity",
-      "index": 54,
+      "index": 63,
       "title": "ReserveIdentity",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9404,7 +12337,7 @@
     },
     {
       "id": "ResumeJoin",
-      "index": 55,
+      "index": 64,
       "title": "ResumeJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9438,7 +12371,7 @@
     },
     {
       "id": "ResumeProvisioning",
-      "index": 56,
+      "index": 65,
       "title": "ResumeProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9472,7 +12405,7 @@
     },
     {
       "id": "StartJoin",
-      "index": 57,
+      "index": 66,
       "title": "StartJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9514,7 +12447,7 @@
     },
     {
       "id": "StartMembership",
-      "index": 58,
+      "index": 67,
       "title": "StartMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9600,7 +12533,7 @@
     },
     {
       "id": "StartProvisioning",
-      "index": 59,
+      "index": 68,
       "title": "StartProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9642,7 +12575,7 @@
     },
     {
       "id": "DiscloseWorkerDetail",
-      "index": 60,
+      "index": 69,
       "title": "DiscloseWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10014,7 +12947,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 61,
+      "index": 70,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10251,7 +13184,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 62,
+      "index": 71,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10640,7 +13573,7 @@
     },
     {
       "id": "ListDisclosures",
-      "index": 63,
+      "index": 72,
       "title": "ListDisclosures",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10891,7 +13824,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 64,
+      "index": 73,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11142,7 +14075,7 @@
     },
     {
       "id": "RecordWorkerDetail",
-      "index": 65,
+      "index": 74,
       "title": "RecordWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",

@@ -18,7 +18,7 @@ builder.Services.AddSessionKeys(builder.Configuration, "deydotci-web", required:
     new(builder.Configuration["SessionKeys:Folder"] is { Length: > 0 } folder ? folder : throw new InvalidOperationException("Set SessionKeys:Folder."))));
 builder.Services.AddHyper(options =>
 {
-    options.UseHyperUI();
+    options.UseHyperUI(Look.Theme);
     options.AddCss(Look.Css);
     // Compares each compiled template with a normal rendering.
     options.VerifyTemplates = development;

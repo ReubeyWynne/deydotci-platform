@@ -32,7 +32,7 @@ public sealed record MembersPage(MembersView View, int? Shown = null) : Page
                 Forms.Post(new Invite(Org), "Invite a member", [Forms.Input("invite", "Name of the person to invite", "name"), Forms.Submit("Create invitation")]),
             ]) : null,
         ]),
-    ]);
+    ], heading: "Members");
 
     /// <summary>The list for a page whose form offers <paramref name="choices"/>, with a note when that form is out of date.</summary>
     internal LiveView Live(string choices) => new(Version, Patch.Widgets(Members(), choices == Choices ? LiveStream.Notice(Outdated)
@@ -89,5 +89,5 @@ public sealed record InvitationIssuedPage(InvitationIssued Invitation, string Ad
             Text(Address).Class("invitation-link"),
             Text($"It works once, for {Invitation.ValidDays} days. Anyone who has it can join, so send it privately. You can't see it again after you leave this page.", TextStyle.Muted),
         ]),
-    ]);
+    ], heading: "Invitation created");
 }

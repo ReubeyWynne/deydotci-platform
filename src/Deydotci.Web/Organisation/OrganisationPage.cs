@@ -72,7 +72,7 @@ public sealed record OrganisationPage(OrganisationView View) : Page
             ]),
         ], "The legal entities that employ people. One employer can staff several units."),
         View.SignInPolicy is null ? null : SignInPolicy(View.SignInPolicy),
-    ]);
+    ], heading: View.Context.Name);
 
     private static readonly (string Value, string Label)[] Ages =
         [("", "Any age"), ("60", "1 hour"), ("480", "8 hours"), ("1440", "24 hours")];

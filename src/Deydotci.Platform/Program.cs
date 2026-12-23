@@ -1,4 +1,5 @@
 using Deydotci.Platform.Access;
+using Deydotci.Platform.Attendance;
 using Deydotci.Platform.Identity;
 using Deydotci.Platform.Onboarding;
 using Deydotci.Platform.Organisations;
@@ -63,6 +64,7 @@ builder.Services.AddMarten(options =>
     options.Projections.Snapshot<OrganisationChart>(SnapshotLifecycle.Inline);
     options.Projections.Snapshot<MemberAccess>(SnapshotLifecycle.Inline);
     options.Projections.Snapshot<EmploymentHistory>(SnapshotLifecycle.Inline);
+    options.Projections.Snapshot<TimeEntry>(SnapshotLifecycle.Inline);
     options.Schema.For<OrganisationChart>().MultiTenanted();
     options.Schema.For<MemberAccess>().MultiTenanted();
     options.Schema.For<MembershipDecision>().MultiTenanted();
@@ -72,6 +74,8 @@ builder.Services.AddMarten(options =>
         .UniqueIndex(UniqueIndexType.Computed, "employee_number", TenancyScope.PerTenant, employee => employee.EmployerId, employee => employee.Number);
     options.Schema.For<ConfidentialDetails>().MultiTenanted().UseOptimisticConcurrency(true);
     options.Schema.For<DisclosureRecord>().MultiTenanted();
+    options.Schema.For<TimeEntry>().MultiTenanted().Index(entry => entry.EmploymentId).Index(entry => entry.Day);
+    options.Schema.For<WorkerTime>().MultiTenanted().UseOptimisticConcurrency(true);
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = limited is null ? controlPlane : LimitedDataSources.Limit(controlPlane)).UseLightweightSessions();
 
 // The control plane: memberships of global identities, placements and provisioning requests, outside every tenant.

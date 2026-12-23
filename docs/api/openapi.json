@@ -294,6 +294,412 @@
         }
       }
     },
+    "/api/orgs/{org}/time": {
+      "get": {
+        "tags": [
+          "AttendanceEndpoints"
+        ],
+        "operationId": "ListTime",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/time/{entry}": {
+      "get": {
+        "tags": [
+          "AttendanceEndpoints"
+        ],
+        "operationId": "GetTime",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeDetailView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AttendanceEndpoints"
+        ],
+        "operationId": "CorrectTime",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectTime"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/employments/{employment}/time": {
+      "post": {
+        "tags": [
+          "AttendanceEndpoints"
+        ],
+        "operationId": "RecordTime",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTime"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/time/{entry}/approval": {
+      "put": {
+        "tags": [
+          "AttendanceEndpoints"
+        ],
+        "operationId": "ApproveTime",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveTime"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orgs/{org}/workers/{worker}/time/{entry}/void": {
+      "put": {
+        "tags": [
+          "AttendanceEndpoints"
+        ],
+        "operationId": "VoidTime",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "worker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidTime"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/provisioning": {
       "post": {
         "tags": [
@@ -1705,6 +2111,18 @@
           }
         }
       },
+      "ApproveTime": {
+        "required": [
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AssignmentView": {
         "required": [
           "unitName",
@@ -1766,6 +2184,26 @@
           },
           "status": {
             "$ref": "#/components/schemas/WorkStatus"
+          }
+        }
+      },
+      "CorrectTime": {
+        "required": [
+          "revision",
+          "times",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "times": {
+            "$ref": "#/components/schemas/TimesWorked"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/TimeCorrection"
           }
         }
       },
@@ -1903,7 +2341,8 @@
           "status",
           "assignments",
           "contracts",
-          "canChange"
+          "canChange",
+          "canRecordTime"
         ],
         "type": "object",
         "properties": {
@@ -1949,6 +2388,9 @@
             }
           },
           "canChange": {
+            "type": "boolean"
+          },
+          "canRecordTime": {
             "type": "boolean"
           }
         }
@@ -2252,7 +2694,8 @@
           "name",
           "signedInAs",
           "canDelegate",
-          "canAudit"
+          "canAudit",
+          "canReadTime"
         ],
         "type": "object",
         "properties": {
@@ -2269,6 +2712,9 @@
             "type": "boolean"
           },
           "canAudit": {
+            "type": "boolean"
+          },
+          "canReadTime": {
             "type": "boolean"
           }
         }
@@ -2444,6 +2890,21 @@
           }
         }
       },
+      "RecordTime": {
+        "required": [
+          "entry",
+          "times"
+        ],
+        "type": "object",
+        "properties": {
+          "entry": {
+            "type": "string"
+          },
+          "times": {
+            "$ref": "#/components/schemas/TimesWorked"
+          }
+        }
+      },
       "Refusal": {
         "required": [
           "status",
@@ -2517,6 +2978,13 @@
             "format": "date"
           }
         }
+      },
+      "RepeatedTime": {
+        "enum": [
+          "Once",
+          "First",
+          "Second"
+        ]
       },
       "RoleView": {
         "required": [
@@ -2679,6 +3147,233 @@
           "Dedicated"
         ]
       },
+      "TimeChangeKind": {
+        "enum": [
+          "Recorded",
+          "Corrected",
+          "Approved",
+          "Voided"
+        ]
+      },
+      "TimeChangeReason": {
+        "enum": [
+          "None",
+          "WrongTimes",
+          "WrongBreak",
+          "WrongTimeZone",
+          "WorkerQuery",
+          "RecordedTwice",
+          "NotWorked",
+          "WrongWorker"
+        ]
+      },
+      "TimeChangeView": {
+        "required": [
+          "kind",
+          "at",
+          "member",
+          "worked",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TimeChangeKind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "member": {
+            "type": "string"
+          },
+          "worked": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkedView"
+              }
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/TimeChangeReason"
+          }
+        }
+      },
+      "TimeCorrection": {
+        "enum": [
+          "WrongTimes",
+          "WrongBreak",
+          "WrongTimeZone",
+          "WorkerQuery"
+        ]
+      },
+      "TimeDetailView": {
+        "required": [
+          "context",
+          "entry",
+          "employer",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/TimeEntryView"
+          },
+          "employer": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeChangeView"
+            }
+          }
+        }
+      },
+      "TimeEntryView": {
+        "required": [
+          "id",
+          "revision",
+          "workerId",
+          "worker",
+          "employmentId",
+          "assignmentId",
+          "unit",
+          "worked",
+          "status",
+          "canChange",
+          "canApprove"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workerId": {
+            "type": "string"
+          },
+          "worker": {
+            "type": "string"
+          },
+          "employmentId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "worked": {
+            "$ref": "#/components/schemas/WorkedView"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TimeState"
+          },
+          "canChange": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TimeState": {
+        "enum": [
+          "Recorded",
+          "Approved",
+          "Voided"
+        ]
+      },
+      "TimesWorked": {
+        "required": [
+          "day",
+          "start",
+          "end",
+          "timeZone",
+          "breakMinutes",
+          "repeated"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "start": {
+            "type": "string",
+            "format": "time"
+          },
+          "end": {
+            "type": "string",
+            "format": "time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "breakMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repeated": {
+            "$ref": "#/components/schemas/RepeatedTime"
+          }
+        }
+      },
+      "TimeView": {
+        "required": [
+          "context",
+          "monday",
+          "rows",
+          "paging",
+          "waitingMinutes",
+          "approvedMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "monday": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeEntryView"
+            }
+          },
+          "paging": {
+            "$ref": "#/components/schemas/Paging"
+          },
+          "waitingMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvedMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TimeVoiding": {
+        "enum": [
+          "RecordedTwice",
+          "NotWorked",
+          "WrongWorker"
+        ]
+      },
       "UnitView": {
         "required": [
           "id",
@@ -2694,6 +3389,58 @@
             "type": "string"
           },
           "depth": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VoidTime": {
+        "required": [
+          "revision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/TimeVoiding"
+          }
+        }
+      },
+      "WorkedView": {
+        "required": [
+          "day",
+          "start",
+          "end",
+          "timeZone",
+          "breakMinutes",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "start": {
+            "type": "string",
+            "format": "time"
+          },
+          "end": {
+            "type": "string",
+            "format": "time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "breakMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minutes": {
             "type": "integer",
             "format": "int32"
           }
@@ -2846,6 +3593,9 @@
   "tags": [
     {
       "name": "AccessEndpoints"
+    },
+    {
+      "name": "AttendanceEndpoints"
     },
     {
       "name": "JoiningEndpoints"

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Deydotci.Web.Attendance;
 using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
 
@@ -35,7 +36,7 @@ public sealed record WorkersPage(WorkersView View) : Page
                 Forms.Submit("Register worker"),
             ]),
         ]),
-    ]);
+    ], heading: "Workforce");
 }
 
 /// <summary>
@@ -52,7 +53,7 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
     private ShowWorker Address => new(Org, View.Worker.Id);
 
     protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Workforce, [
-        Shell.Section(View.Worker.Name, [
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
             Text($"{(View.Worker.Units.Count == 1 ? "Unit" : "Units")}: {string.Join(", ", View.Worker.Units)}"),
             Text($"Access: {View.Access}", TextStyle.Muted),
         ]),
@@ -79,7 +80,7 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
                 Forms.Submit("Save detail"),
             ])),
         ], "Values stay hidden until you reveal one. Every attempt is recorded with your name, the purpose and the kind of detail."),
-    ]);
+    ], heading: View.Worker.Name);
 
     private Widget Employment(EmploymentView employment) =>
         Shell.Section($"Employment with {employment.Employer}", [
@@ -98,6 +99,12 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page
                 new("Days", contract => Text(Days(contract.FirstDay, contract.LastDay))) { Width = ColumnWidth.Flex() },
                 new("Status", contract => Shell.Dot(contract.Status)),
             ]).Class("contracts"),
+            !employment.CanRecordTime ? null : Row(children: [Button("Record time", variant: ButtonVariant.Outline, command: Command.ShowModal("time" + employment.Id))]),
+            !employment.CanRecordTime ? null : Dialog("time" + employment.Id, $"Record time for {View.Worker.Name}", Forms.Post(new RecordWorkedTime(Org, View.Worker.Id, employment.Id), $"Record time in the {Name(employment)}", [
+                TimeForm.Fields("time" + employment.Id),
+                Forms.Hidden("time" + employment.Id, "entry", Forms.NewId()),
+                Forms.Submit("Record time"),
+            ])),
             !employment.CanChange ? null : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
                 new Fold(employment.EmployeeNumber is null ? "Set the employee number" : "Change the employee number", employment.Id, Forms.Post(new SetWorkerNumber(Org, View.Worker.Id, employment.EmployerId), $"Set the number for the {Name(employment)}", [
                     Forms.Input("number" + employment.Id, "Employee number", "number", employment.EmployeeNumber),
@@ -161,7 +168,7 @@ public sealed record DisclosedDetailPage(ShowWorker Worker, DiscloseDetail Attem
             Text($"Purpose: {Labels.Of(Attempt.Purpose)}. This disclosure is in the audit.", TextStyle.Muted),
             Shell.Go(Worker, "Hide it and go back"),
         ]),
-    ]);
+    ], heading: "Confidential detail");
 }
 
 /// <summary>Who revealed confidential details, or tried to, within the viewer's audit scope. It never shows a value.</summary>
@@ -170,7 +177,7 @@ public sealed record DisclosureAuditPage(DisclosuresView View) : Page
     public override string Title => "Disclosure audit · deydotci";
 
     protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Audit, [
-        Shell.Section("Disclosure audit", [
+        Shell.Section("Attempts to reveal a detail", [
             Text($"Attempts that you can see: {View.Paging.Total}").Class("total"),
             View.Rows.Count == 0 ? null : DataList(View.Rows, [
                 new("Time (UTC)", row => Tabular(row.At.UtcDateTime.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture))),
@@ -182,5 +189,5 @@ public sealed record DisclosureAuditPage(DisclosuresView View) : Page
             ]),
             Shell.Pages(View.Paging, page => new ListDisclosures(View.Context.Id, page)),
         ], "Newest first. The audit names the kind of detail and never its value."),
-    ]);
+    ], heading: "Disclosure audit");
 }
