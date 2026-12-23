@@ -7,23 +7,32 @@ public sealed record ChooseSignInPage(IReadOnlyList<Provider> Providers, string 
 {
     public override string Title => "Sign in · deydotci";
 
-    protected override Widget Scaffold() => Shell.Frame([
-        Providers.Count == 0 ? null : Shell.Section("Sign in", [Shell.Links(Providers, "Sign in with", provider => new(provider.Key, ReturnTo, Fresh ? true : null))]),
+    protected override Widget Scaffold() => Shell.Frame("Sign in", [
+        Providers.Count == 0 ? null : Shell.Links(Providers, "Sign in with", provider => new(provider.Key, ReturnTo, Fresh ? true : null)),
         DevelopmentAccounts is null ? null : Development(DevelopmentAccounts),
-    ]);
+    ], Providers.Count > 0 ? "Continue with your organisation's identity provider." : null);
 
-    private Widget Development(IReadOnlyList<Account> accounts) => Shell.Section("Development sign-in", [
+    private Widget Development(IReadOnlyList<Account> accounts) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+            Heading(HeadingLevel.H2, "Development sign-in", TextStyle.Title),
+            Text("This signs in without a provider. It is only for tests and local work.", TextStyle.Muted),
+        ]),
         Shell.Post(new SignInForDevelopment(), "Sign in as a new person", [
             Shell.Input("new", "Your name", "name", ""),
             Shell.Hidden("new", "returnTo", ReturnTo),
             Shell.Submit("Create account"),
         ]),
-        .. accounts.Select(account => Shell.Post(new SignInForDevelopment(), $"Sign in as {account.DisplayName}", [
-            Shell.Hidden("signin" + account.Id.ToString("N"), "identity", account.Id.ToString("N")),
-            Shell.Hidden("signin" + account.Id.ToString("N"), "returnTo", ReturnTo),
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [Expanded(Text(account.DisplayName)), SubmitButton("Sign in", ButtonVariant.Outline)]),
-        ])),
-    ], "This signs in without a provider. It is only for tests and local work.");
+        accounts.Count == 0 ? null : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
+            .. accounts.Select(account => Shell.Post(new SignInForDevelopment(), $"Sign in as {account.DisplayName}", [
+                Shell.Hidden("signin" + account.Id.ToString("N"), "identity", account.Id.ToString("N")),
+                Shell.Hidden("signin" + account.Id.ToString("N"), "returnTo", ReturnTo),
+                Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
+                    Expanded(Text(account.DisplayName)),
+                    SubmitButton("Sign in", ButtonVariant.Outline),
+                ]),
+            ])),
+        ]),
+    ]).Class("dc-auth-dev");
 }
 
 /// <summary>Shows a provider account that nobody holds. A signed-in person can link it. Anybody else can create an account.</summary>
@@ -31,9 +40,9 @@ public sealed record ConfirmSignInPage(VerifiedSignIn Pending, Provider Provider
 {
     public override string Title => "Confirm your sign-in · deydotci";
 
-    protected override Widget Scaffold() => Shell.Frame([Current is { } current ? LinkTo(current) : Create()]);
+    protected override Widget Scaffold() => Current is { } current ? LinkTo(current) : Create();
 
-    private Widget Create() => Shell.Section("Create your account", [
+    private Widget Create() => Shell.Frame("Create your account", [
         Shell.Post(new CreateAccount(), "Create your account", [
             Shell.Input("register", "Your name", "name", Pending.Name is { Length: > AccountRules.LongestName } name ? name[..AccountRules.LongestName] : Pending.Name ?? ""),
             Shell.Hidden("register", "account", Pending.Key),
@@ -43,7 +52,7 @@ public sealed record ConfirmSignInPage(VerifiedSignIn Pending, Provider Provider
         Shell.Go(new ChooseSignIn(Pending.ReturnTo), "Back to sign-in"),
     ], $"This is the first time that anyone has signed in with this {Provider.Name} account.");
 
-    private Widget LinkTo(Account current) => Shell.Section($"Link {Provider.Name} to your account", [
+    private Widget LinkTo(Account current) => Shell.Frame($"Link {Provider.Name} to your account", [
         Text(Pending.Name is { Length: > 0 } name ? $"You signed in to {Provider.Name} as {name}." : $"You signed in to {Provider.Name}."),
         Shell.Post(new LinkSignIn(), "Link this sign-in", [
             Shell.Hidden("link", "account", Pending.Key),
@@ -66,12 +75,9 @@ public sealed record StepUpPage(IReadOnlyList<Provider> Linked, string ReturnTo)
         return new StepUpPage([.. providers.All.Where(provider => linked.Contains(provider.Key))], link.Url);
     }
 
-    protected override Widget Scaffold() => Shell.Frame([
-        Shell.Section("Sign in again to continue", [
-            Text($"This needs a sign-in from the last {StepUp.Window.TotalMinutes:0} minutes."),
-            Linked.Count == 0 ? Text("None of the providers that are linked to your account can do this.", TextStyle.Muted)
-                : Shell.Links(Linked, "Sign in again with", provider => new(provider.Key, ReturnTo, true)),
-            Shell.Go(new ShowApp(), "Back to your organisations"),
-        ]),
-    ]);
+    protected override Widget Scaffold() => Shell.Frame("Sign in again to continue", [
+        Linked.Count == 0 ? Text("None of the providers that are linked to your account can do this.", TextStyle.Muted)
+            : Shell.Links(Linked, "Sign in again with", provider => new(provider.Key, ReturnTo, true)),
+        Shell.Go(new ShowApp(), "Back to your organisations"),
+    ], $"This needs a sign-in from the last {StepUp.Window.TotalMinutes:0} minutes.");
 }

@@ -1,4 +1,5 @@
 using Deydotci.SessionKeys;
+using Deydotci.Theme;
 using Deydotci.Web.Client;
 using Deydotci.Web.Lab;
 using Deydotci.Web.Live;
@@ -18,8 +19,7 @@ builder.Services.AddSessionKeys(builder.Configuration, "deydotci-web", required:
     new(builder.Configuration["SessionKeys:Folder"] is { Length: > 0 } folder ? folder : throw new InvalidOperationException("Set SessionKeys:Folder."))));
 builder.Services.AddHyper(options =>
 {
-    options.UseHyperUI(Look.Theme);
-    options.AddCss(Look.Css);
+    options.UseDeydotciTheme();
     // Compares each compiled template with a normal rendering.
     options.VerifyTemplates = development;
 });
@@ -44,6 +44,7 @@ app.UseHyperCsrf();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHyperAssets();
+app.MapDeydotciThemeAssets();
 app.MapGet("/health", () => Results.Ok());
 var pages = app.MapGroup("");
 pages.AddEndpointFilter(RefusalPages.ShowAsync);

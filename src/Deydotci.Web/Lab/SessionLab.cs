@@ -89,7 +89,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
         ]),
         Shell.Section("Command", [Shown.KeepDraft ? DraftForm() : NoteForm(), Result("Nothing saved")]),
         Shell.Section("End the session", [
-            Forms.Post(new EndLabSession(4, Shown.Handled, Shown.KeepDraft), "End the session", [Forms.Submit("End it in 4 seconds")]),
+            Forms.Post(new EndLabSession(4, Shown.Handled, Shown.KeepDraft), "End the session", [Forms.Submit("End it in 4 seconds")], enhance: false),
         ]),
     ]);
 

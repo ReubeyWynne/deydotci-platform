@@ -22,10 +22,8 @@
     <AdditionalFiles Include="../../docs/api/openapi.json" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Ui/look.css" LogicalName="look.css" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="../Deydotci.SessionKeys/Deydotci.SessionKeys.csproj" />
+    <ProjectReference Include="../Deydotci.Theme/Deydotci.Theme.csproj" />
     <InternalsVisibleTo Include="Deydotci.Web.Tests" />
   </ItemGroup>
   <ItemGroup>

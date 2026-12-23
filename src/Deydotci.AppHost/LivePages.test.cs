@@ -49,7 +49,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Register(platform, changing, "Harbour", "Ada");
         var path = await Provision(changing, organisation);
         await Link(changing, "Members").ClickAsync();
-        await Submit(changing, "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
+        await OpenDrawerAndSubmit(changing, "Invite member", "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
         var ben = await platform.NewPersonAsync();
         await ben.GotoAsync(await changing.Locator(".invitation-link").InnerTextAsync());
         await Register(platform, ben, "Harbour", "Ben");
@@ -60,6 +60,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await changing.GotoAsync(members);
         var watching = await changing.Context.NewPageAsync();
         await watching.GotoAsync(members);
+        await watching.GetByRole(AriaRole.Button, new() { Name = "Invite member", Exact = true }).ClickAsync();
         await watching.GetByLabel("Name of the person to invite").FillAsync(Draft);
         await Expect(Grants(watching)).ToHaveCountAsync(0);
         return (watching, changing);
@@ -71,6 +72,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
     private async Task ChangeReaches(IPage watching, IPage changing)
     {
         await changing.ReloadAsync();
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
         await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[changes % Roles.Length]);
         await Submit(changing, "Grant access", "Grant access");
         changes++;
@@ -117,6 +119,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Hide(watching, true);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         changes++;
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
         await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[2]);
         await Submit(changing, "Grant access", "Grant access");
         await Expect(Grants(changing)).ToHaveCountAsync(changes);

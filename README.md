@@ -19,6 +19,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 - [Restart and recover OpenBao](docs/operations/openbao.md)
 - [Keep people signed in across restarts](docs/operations/session-keys.md)
 - [The API as an OpenAPI document](docs/api/openapi.json)
+- [Design system and UX specification](docs/design-system.md)
 - [Decisions for milestone 0](docs/decisions.md)
 - [Architecture decision records](docs/adr/README.md)
 

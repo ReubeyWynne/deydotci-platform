@@ -25,14 +25,21 @@ public sealed partial record WatchMembers(string Org, string Release = "", strin
 [Route("POST /orgs/{Org}/members/revoke")]
 public sealed partial record EndMembership(string Org)
 {
-    public static async Task<IResult> Handle(EndMembership route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(EndMembership route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
-        await api.EndMembership(route.Org, form.Id("member"), cancellation);
-        return Results.Redirect(new ListMembers(route.Org).Url);
+        var member = form.Id("member");
+        await api.EndMembership(route.Org, member, cancellation);
+        if (!http.IsDatastar()) return Results.Redirect(new ListMembers(route.Org).Url);
+        var page = new MembersPage(await api.ListMembers(route.Org, null, cancellation));
+        return Patch.Combine([
+            Shell.CloseOverlay("end-" + member),
+            Patch.Widgets(page.Members(), page.MemberDialogs(), page.GrantForm()),
+            Shell.ToastPatch("Ended membership."),
+        ]);
     }
 }
 
-/// <summary>Answers with the page itself instead of a redirect, because nobody can read the secret a second time.</summary>
+/// <summary>Shows the one-time invitation link without caching; Datastar patches it inside the vault drawer.</summary>
 [Route("POST /orgs/{Org}/invitations")]
 public sealed partial record Invite(string Org)
 {
@@ -40,30 +47,48 @@ public sealed partial record Invite(string Org)
     {
         var issued = await api.InviteMember(route.Org, new() { Name = form.Text("name") }, cancellation);
         http.Response.Headers.CacheControl = "no-store";
-        return new InvitationIssuedPage(issued, $"{http.Request.Scheme}://{http.Request.Host}{new ShowInvitation(issued.Secret).Url}");
+        var address = $"{http.Request.Scheme}://{http.Request.Host}{new ShowInvitation(issued.Secret).Url}";
+        if (!http.IsDatastar()) return new InvitationIssuedPage(issued, address);
+        return Patch.Combine([
+            Patch.Widgets(MembersPage.InvitationResult(issued, address)),
+            Shell.ToastPatch($"Created invitation for {issued.Name}."),
+        ]);
     }
 }
 
 [Route("POST /orgs/{Org}/grants")]
 public sealed partial record GrantAccess(string Org)
 {
-    public static async Task<IResult> Handle(GrantAccess route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(GrantAccess route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
         await api.GrantRole(route.Org, form.Id("member"), new()
         {
             Grant = form.Id("grant"), Role = form.Text("role"), Unit = form.Id("unit"), ThisUnitOnly = form.Text("scope") == "only",
             From = form.Date("from"), Until = form.Date("until"),
         }, cancellation);
-        return Results.Redirect(new ListMembers(route.Org).Url);
+        if (!http.IsDatastar()) return Results.Redirect(new ListMembers(route.Org).Url);
+        var page = new MembersPage(await api.ListMembers(route.Org, null, cancellation));
+        return Patch.Combine([
+            Shell.CloseOverlay(MembersPage.GrantDrawer),
+            Patch.Widgets(page.Members(), page.MemberDialogs(), page.GrantForm()),
+            Shell.ToastPatch("Granted access."),
+        ]);
     }
 }
 
 [Route("POST /orgs/{Org}/grants/revoke")]
 public sealed partial record RevokeAccess(string Org)
 {
-    public static async Task<IResult> Handle(RevokeAccess route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(RevokeAccess route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
-        await api.RevokeGrant(route.Org, form.Id("member"), form.Id("grant"), cancellation);
-        return Results.Redirect(new ListMembers(route.Org).Url);
+        var grant = form.Id("grant");
+        await api.RevokeGrant(route.Org, form.Id("member"), grant, cancellation);
+        if (!http.IsDatastar()) return Results.Redirect(new ListMembers(route.Org).Url);
+        var page = new MembersPage(await api.ListMembers(route.Org, null, cancellation));
+        return Patch.Combine([
+            Shell.CloseOverlay("revoke-" + grant),
+            Patch.Widgets(page.Members(), page.MemberDialogs()),
+            Shell.ToastPatch("Revoked grant."),
+        ]);
     }
 }

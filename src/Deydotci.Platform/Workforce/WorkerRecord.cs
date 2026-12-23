@@ -61,7 +61,7 @@ public static class EmploymentStatuses
 }
 
 /// <summary>One page of the records that the actor may read, with the total across every page.</summary>
-public record ListWorkers(RootOrganisationId Organisation, MembershipId Actor, int Page = 1, int PageSize = 25);
+public record ListWorkers(RootOrganisationId Organisation, MembershipId Actor, int Page = 1, int PageSize = 25, string? Search = null);
 
 /// <summary>
 /// One worker, with their confidential details masked. The session's sign-ins decide only which controls the page

@@ -42,9 +42,10 @@ public class ModuleTests
     {
         string[] Uses(System.Reflection.Assembly assembly) => [.. assembly.GetReferencedAssemblies().Select(name => name.Name!)];
         var (pages, identity, platform) = (Uses(typeof(Deydotci.Web.Client.AccessTokens).Assembly), Uses(typeof(Deydotci.Identity.Accounts.AccountStore).Assembly), Uses(typeof(Program).Assembly));
-        // The two hosts with cookies encrypt their keys in the same way. That library knows nothing about either host.
-        Assert.All([pages, identity], uses => Assert.Equal(["Deydotci.SessionKeys"], uses.Where(name => name.StartsWith("Deydotci"))));
+        // The two browser-facing hosts share only session key encryption and the pure UI theme library.
+        Assert.All([pages, identity], uses => Assert.Equal(["Deydotci.SessionKeys", "Deydotci.Theme"], uses.Where(name => name.StartsWith("Deydotci")).Order()));
         Assert.DoesNotContain(Uses(typeof(Deydotci.SessionKeys.KeyFiles).Assembly), name => name.StartsWith("Deydotci"));
+        Assert.DoesNotContain(Uses(typeof(Deydotci.Theme.DeydotciTheme).Assembly), name => name.StartsWith("Deydotci"));
         Assert.DoesNotContain(platform, name => name.StartsWith("Deydotci"));
         Assert.DoesNotContain(pages, name => name.StartsWith("Marten") || name.StartsWith("Wolverine") || name.StartsWith("Npgsql"));
         Assert.DoesNotContain(platform, name => name.StartsWith("Hyper"));

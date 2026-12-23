@@ -1307,6 +1307,13 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2695,7 +2702,8 @@
           "signedInAs",
           "canDelegate",
           "canAudit",
-          "canReadTime"
+          "canReadTime",
+          "organisations"
         ],
         "type": "object",
         "properties": {
@@ -2716,6 +2724,27 @@
           },
           "canReadTime": {
             "type": "boolean"
+          },
+          "organisations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationLink"
+            }
+          }
+        }
+      },
+      "OrganisationLink": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

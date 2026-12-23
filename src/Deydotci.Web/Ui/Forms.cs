@@ -1,35 +1,70 @@
 namespace Deydotci.Web.Ui;
 
+/// <summary>A clean server-rendered hidden input without Datastar signal binding.</summary>
+internal sealed record HiddenField(string Name, string Value) : Widget
+{
+    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
+
+    protected override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.Element("input", Key, (false, false)).Attr("type", "hidden").Attr("name", Name).Attr("value", Value);
+        el.Open();
+        el.Close();
+    }
+}
+
 /// <summary>
-/// The kit's controls inside native HTML forms that post and redirect, so that every page works without script. The kit's
-/// own <c>Form</c> submits through Datastar.
+/// Progressive-enhancement forms: every form is valid native HTML (<c>method="post"</c> with exact names and
+/// server-rendered hidden fields) so zero-JS and HTTP tests work as before. Enhanced browsers intercept submit
+/// through Datastar (<c>@post(..., {contentType: 'form'})</c>) for in-place patches, inline errors, and toasts.
 /// </summary>
 internal static class Forms
 {
-    /// <summary>
-    /// A signal name per field, because Hyper binds every input to a signal. The form key keeps the names unique
-    /// and the same on every render.
-    /// </summary>
     private static Signal<string> Bind(string key, string name) => new(Ident(key, name));
 
     private static string Ident(string key, string name) => new([.. (key + "_" + name).Where(char.IsAsciiLetterOrDigit)]);
 
-    public static Widget Post(IRoute action, string label, IReadOnlyList<Widget?> children) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, tag: SemanticTag.Form, children: children)
-            .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
+    public static string ErrorId(string key) => "err-" + Ident(key, "form");
 
-    /// <summary>A form of hidden fields and one button, laid out as a row so that it can sit inside another row.</summary>
-    public static Widget PostInline(IRoute action, string label, IReadOnlyList<Widget?> children) =>
-        Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, tag: SemanticTag.Form, children: children)
-            .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
+    public static bool IsDatastar(this HttpContext http) =>
+        http.Request.Headers.ContainsKey("Datastar-Request");
 
-    /// <summary>A hidden field. The zero-sized box lets it sit in a row as well as in a column.</summary>
-    public static Widget Hidden(string key, string name, string value) =>
-        SizedBox(width: 0, height: 0, child: RawInput(Bind(key, name), name: name).Attr("value", value).Attr("hidden", "hidden"));
+    /// <summary>A keyed inline error alert rendered inside a form when a Datastar submission is refused.</summary>
+    public static Widget ErrorSlot(string errorKey, string? message = null) =>
+        Container(key: errorKey, child: message is null ? null : Text(message))
+            .Class("dc-form-error").Attr("role", "alert").Attr("aria-live", "polite");
 
-    public static Widget Input(string key, string label, string name, string? value = null, bool required = true, InputType type = default, string? hint = null)
+    public static Widget Post(IRoute action, string label, IReadOnlyList<Widget?> children, string? formKey = null, bool enhance = true)
     {
-        var input = TextField(Bind(key, name), type: type, name: name, required: required);
+        var errorKey = ErrorId(formKey ?? label);
+        var form = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, tag: SemanticTag.Form, children: [
+            enhance ? ErrorSlot(errorKey) : null,
+            enhance ? new HiddenField("_err", errorKey) : null,
+            .. children,
+        ]).Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
+
+        return enhance
+            ? form.On("submit__prevent", new Expr($"@post('{action.Url}', {{contentType: 'form'}})"))
+            : form;
+    }
+
+    /// <summary>A compact form of hidden fields and one button, laid out as a row so it fits inside a ledger row.</summary>
+    public static Widget PostInline(IRoute action, string label, IReadOnlyList<Widget?> children, bool enhance = true)
+    {
+        var form = Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, tag: SemanticTag.Form, children: children)
+            .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
+
+        return enhance
+            ? form.On("submit__prevent", new Expr($"@post('{action.Url}', {{contentType: 'form'}})"))
+            : form;
+    }
+
+    /// <summary>A hidden field rendered as a plain <c>&lt;input type="hidden"&gt;</c> with no signal binding.</summary>
+    public static Widget Hidden(string key, string name, string value) => new HiddenField(name, value);
+
+    public static Widget Input(string key, string label, string name, string? value = null, bool required = true, InputType type = default, string? hint = null, string? placeholder = null)
+    {
+        var input = TextField(Bind(key, name), placeholder: placeholder, type: type, name: name, required: required);
         return Field(label, value is null ? input : input.Attr("value", value), hint, key: Ident(key, name));
     }
 
@@ -46,7 +81,8 @@ internal static class Forms
     public static Widget Employers(string key, IEnumerable<EmployerView> employers) =>
         Choice(key, "Employer", "employer", [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))]);
 
-    public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]);
+    public static Widget Submit(string label, ButtonVariant variant = ButtonVariant.Primary) =>
+        Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");
 
     /// <summary>
     /// An ID that the form carries, so that a repeated submission finds the first one's work. It is in time order, which
