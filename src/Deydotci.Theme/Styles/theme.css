@@ -359,6 +359,8 @@ body {
 }
 .dc-canvas {
   box-sizing: border-box;
+  flex: none;
+  height: auto;
   width: 100%;
   max-width: 72rem;
   margin-inline: auto;
