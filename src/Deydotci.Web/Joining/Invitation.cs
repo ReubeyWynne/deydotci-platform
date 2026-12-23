@@ -53,8 +53,9 @@ public sealed record InvitationPage(InvitationView Invitation, ShowInvitation Ad
         Shell.Section($"Join {Invitation.OrganisationName}", [
             Text($"You are invited as {Invitation.DisplayName}."),
             Session.Account is null
-                ? SignInLinks.For(Session.Providers, Address.Url)
+                ? SignInLinks.For(Invitation.Providers, Address.Url)
                 : Forms.Post(new AcceptInvitation(Address.Secret), "Accept the invitation", [Forms.Submit("Accept the invitation")], enhance: false),
+            Session.Account is null ? Shell.Go(new ChooseSignIn(Address.Url), Invitation.Providers.Count == 0 ? "Sign in" : "Use an account that you already have") : null,
         ], Session.Account is null ? "Sign in first. If you already have an account here, use the same sign-in as before." : null),
     ]);
 }

@@ -25,7 +25,10 @@ public sealed record EmployerView(string Id, string Name);
 public sealed record OrganisationView(OrganisationContext Context, GrantView[] YourGrants, UnitView[] Units, UnitView[] ManageableUnits,
     EmployerView[] Employers, bool CanAddEmployers, SignInPolicyView? SignInPolicy);
 
-/// <summary>The policy and the providers to choose from, for a member who can change it.</summary>
+/// <summary>
+/// The policy, for a member who can change it. <see cref="Available"/> holds the providers that the organisation accepts
+/// and the ones that are linked to the member's account. <see cref="Providers"/> is empty while nobody has chosen.
+/// </summary>
 public sealed record SignInPolicyView(string[] Providers, int? MaxAgeMinutes, ProviderView[] Available);
 
 public sealed record AddUnit(string Parent, string Name);

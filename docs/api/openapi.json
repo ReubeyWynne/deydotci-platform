@@ -2591,7 +2591,8 @@
       "InvitationView": {
         "required": [
           "organisationName",
-          "displayName"
+          "displayName",
+          "providers"
         ],
         "type": "object",
         "properties": {
@@ -2600,6 +2601,12 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderView"
+            }
           }
         }
       },
@@ -3106,7 +3113,7 @@
         "required": [
           "account",
           "organisations",
-          "providers"
+          "linkedProviders"
         ],
         "type": "object",
         "properties": {
@@ -3126,7 +3133,7 @@
               "$ref": "#/components/schemas/MembershipView"
             }
           },
-          "providers": {
+          "linkedProviders": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProviderView"

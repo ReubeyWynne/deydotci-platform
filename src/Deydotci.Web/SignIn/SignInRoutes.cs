@@ -1,5 +1,4 @@
 using Deydotci.Web.Ui;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -27,12 +26,19 @@ public sealed partial record StartSignIn(string Provider, string? ReturnTo = nul
     public static string LocalPath(string? path) => path is ['/', ..] and not ['/', '/' or '\\', ..] && !path.Any(char.IsControl) ? path : "/";
 }
 
-/// <summary>Offers every way to sign in, on the identity host's own page.</summary>
+/// <summary>
+/// Sends the browser to the identity host's own page, which finds the person's provider. <see cref="Link"/> adds the
+/// provider to the account that is signed in.
+/// </summary>
 [Route("GET /sign-in")]
-public sealed partial record ChooseSignIn(string? ReturnTo = null)
+public sealed partial record ChooseSignIn(string? ReturnTo = null, bool? Link = null)
 {
-    public static IResult Handle(ChooseSignIn route) =>
-        Results.Challenge(new AuthenticationProperties { RedirectUri = StartSignIn.LocalPath(route.ReturnTo) }, [OpenIdConnectDefaults.AuthenticationScheme]);
+    public static IResult Handle(ChooseSignIn route)
+    {
+        var properties = new OpenIdConnectChallengeProperties { RedirectUri = StartSignIn.LocalPath(route.ReturnTo) };
+        if (route.Link == true) properties.SetParameter(StartSignIn.LinkParameter, "true");
+        return Results.Challenge(properties, [OpenIdConnectDefaults.AuthenticationScheme]);
+    }
 }
 
 [Route("GET /sign-in/failed")]

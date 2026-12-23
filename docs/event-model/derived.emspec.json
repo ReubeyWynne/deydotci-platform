@@ -651,8 +651,58 @@
       "aggregates": []
     },
     {
-      "id": "SetSignInPolicy",
+      "id": "GET /api/orgs/{org}/others",
       "index": 11,
+      "title": "GET /api/orgs/{org}/others",
+      "status": "Done",
+      "sliceType": "STATE_VIEW",
+      "commands": [],
+      "events": [],
+      "readmodels": [
+        {
+          "id": "GET /api/orgs/{org}/others/ReadModel/Deydotci.Platform.Api.Contracts.OrganisationMatches",
+          "title": "OrganisationMatches",
+          "type": "READMODEL",
+          "slice": "GET /api/orgs/{org}/others",
+          "fields": [
+            {
+              "name": "Context",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationContext"
+            },
+            {
+              "name": "Rows",
+              "type": "Custom",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false,
+              "schema": "OrganisationLink"
+            },
+            {
+              "name": "More",
+              "type": "Boolean",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "dependencies": [],
+          "linkedId": "GET /api/orgs/{org}/others/ReadModel/Deydotci.Platform.Api.Contracts.OrganisationMatches",
+          "elementCopy": false
+        }
+      ],
+      "screens": [],
+      "processors": [],
+      "tables": [],
+      "specifications": [],
+      "aggregates": []
+    },
+    {
+      "id": "SetSignInPolicy",
+      "index": 12,
       "title": "SetSignInPolicy",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -846,7 +896,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/time",
-      "index": 12,
+      "index": 13,
       "title": "GET /api/orgs/{org}/time",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -918,7 +968,7 @@
     },
     {
       "id": "AddUnit",
-      "index": 13,
+      "index": 14,
       "title": "AddUnit",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1121,7 +1171,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers",
-      "index": 14,
+      "index": 15,
       "title": "GET /api/orgs/{org}/workers",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1188,7 +1238,7 @@
     },
     {
       "id": "RegisterWorker",
-      "index": 15,
+      "index": 16,
       "title": "RegisterWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1744,7 +1794,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers.csv",
-      "index": 16,
+      "index": 17,
       "title": "GET /api/orgs/{org}/workers.csv",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1770,7 +1820,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers/{worker}",
-      "index": 17,
+      "index": 18,
       "title": "GET /api/orgs/{org}/workers/{worker}",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -1874,7 +1924,7 @@
     },
     {
       "id": "RecordDetail",
-      "index": 18,
+      "index": 19,
       "title": "RecordDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1909,7 +1959,7 @@
     },
     {
       "id": "DiscloseDetail",
-      "index": 19,
+      "index": 20,
       "title": "DiscloseDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -1953,7 +2003,7 @@
     },
     {
       "id": "SetEmployeeNumber",
-      "index": 20,
+      "index": 21,
       "title": "SetEmployeeNumber",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2328,7 +2378,7 @@
     },
     {
       "id": "StartEmployment",
-      "index": 21,
+      "index": 22,
       "title": "StartEmployment",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -2785,7 +2835,7 @@
     },
     {
       "id": "MoveWorker",
-      "index": 22,
+      "index": 23,
       "title": "MoveWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3164,7 +3214,7 @@
     },
     {
       "id": "AgreeContract",
-      "index": 23,
+      "index": 24,
       "title": "AgreeContract",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3572,7 +3622,7 @@
     },
     {
       "id": "EndEmployment",
-      "index": 24,
+      "index": 25,
       "title": "EndEmployment",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -3921,7 +3971,7 @@
     },
     {
       "id": "RecordTime",
-      "index": 25,
+      "index": 26,
       "title": "RecordTime",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4455,7 +4505,7 @@
     },
     {
       "id": "GET /api/orgs/{org}/workers/{worker}/time/{entry}",
-      "index": 26,
+      "index": 27,
       "title": "GET /api/orgs/{org}/workers/{worker}/time/{entry}",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -4513,7 +4563,7 @@
     },
     {
       "id": "CorrectTime",
-      "index": 27,
+      "index": 28,
       "title": "CorrectTime",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -4921,7 +4971,7 @@
     },
     {
       "id": "ApproveTime",
-      "index": 28,
+      "index": 29,
       "title": "ApproveTime",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5216,7 +5266,7 @@
     },
     {
       "id": "VoidTime",
-      "index": 29,
+      "index": 30,
       "title": "VoidTime",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5520,7 +5570,7 @@
     },
     {
       "id": "ProvisionRoot",
-      "index": 30,
+      "index": 31,
       "title": "ProvisionRoot",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5570,7 +5620,7 @@
     },
     {
       "id": "GET /api/provisioning/{request}",
-      "index": 31,
+      "index": 32,
       "title": "GET /api/provisioning/{request}",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -5641,7 +5691,7 @@
     },
     {
       "id": "POST /api/provisioning/{request}/retry",
-      "index": 32,
+      "index": 33,
       "title": "POST /api/provisioning/{request}/retry",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -5656,7 +5706,7 @@
     },
     {
       "id": "GET /api/session",
-      "index": 33,
+      "index": 34,
       "title": "GET /api/session",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -5686,7 +5736,7 @@
               "schema": "MembershipView"
             },
             {
-              "name": "Providers",
+              "name": "LinkedProviders",
               "type": "Custom",
               "cardinality": "List",
               "optional": false,
@@ -5707,7 +5757,7 @@
     },
     {
       "id": "OrganisationChart",
-      "index": 34,
+      "index": 35,
       "title": "OrganisationChart",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -6151,7 +6201,7 @@
     },
     {
       "id": "MemberAccess",
-      "index": 35,
+      "index": 36,
       "title": "MemberAccess",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -6708,7 +6758,7 @@
     },
     {
       "id": "EmploymentHistory",
-      "index": 36,
+      "index": 37,
       "title": "EmploymentHistory",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -7118,7 +7168,7 @@
     },
     {
       "id": "TimeEntry",
-      "index": 37,
+      "index": 38,
       "title": "TimeEntry",
       "status": "Done",
       "sliceType": "STATE_VIEW",
@@ -7552,7 +7602,7 @@
     },
     {
       "id": "AddMember",
-      "index": 38,
+      "index": 39,
       "title": "AddMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7883,7 +7933,7 @@
     },
     {
       "id": "ConfirmMembership",
-      "index": 39,
+      "index": 40,
       "title": "ConfirmMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -7931,7 +7981,7 @@
     },
     {
       "id": "GrantAccess",
-      "index": 40,
+      "index": 41,
       "title": "GrantAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8439,7 +8489,7 @@
     },
     {
       "id": "ListMembers",
-      "index": 41,
+      "index": 42,
       "title": "ListMembers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -8690,7 +8740,7 @@
     },
     {
       "id": "RevokeAccess",
-      "index": 42,
+      "index": 43,
       "title": "RevokeAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9096,7 +9146,7 @@
     },
     {
       "id": "RevokeMembership",
-      "index": 43,
+      "index": 44,
       "title": "RevokeMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9403,7 +9453,7 @@
     },
     {
       "id": "GetTime",
-      "index": 44,
+      "index": 45,
       "title": "GetTime",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -9883,7 +9933,7 @@
     },
     {
       "id": "ListTime",
-      "index": 45,
+      "index": 46,
       "title": "ListTime",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10141,7 +10191,7 @@
     },
     {
       "id": "ClaimInvitation",
-      "index": 46,
+      "index": 47,
       "title": "ClaimInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10292,7 +10342,7 @@
     },
     {
       "id": "EndIdentityMembership",
-      "index": 47,
+      "index": 48,
       "title": "EndIdentityMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10460,7 +10510,7 @@
     },
     {
       "id": "IssueInvitation",
-      "index": 48,
+      "index": 49,
       "title": "IssueInvitation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10535,7 +10585,7 @@
     },
     {
       "id": "JoinOrganisation",
-      "index": 49,
+      "index": 50,
       "title": "JoinOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10710,7 +10760,7 @@
     },
     {
       "id": "ReserveMembership",
-      "index": 50,
+      "index": 51,
       "title": "ReserveMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10885,7 +10935,7 @@
     },
     {
       "id": "CommitFoundingAccess",
-      "index": 51,
+      "index": 52,
       "title": "CommitFoundingAccess",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -10966,6 +11016,13 @@
                   "optional": false,
                   "idAttribute": false,
                   "schema": "GrantId"
+                },
+                {
+                  "name": "Provider",
+                  "type": "String",
+                  "cardinality": "Single",
+                  "optional": true,
+                  "idAttribute": false
                 }
               ]
             }
@@ -10985,7 +11042,7 @@
     },
     {
       "id": "ConfirmFounderMembership",
-      "index": 52,
+      "index": 53,
       "title": "ConfirmFounderMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11040,7 +11097,7 @@
     },
     {
       "id": "ConfirmMember",
-      "index": 53,
+      "index": 54,
       "title": "ConfirmMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11110,7 +11167,7 @@
     },
     {
       "id": "DecideStorage",
-      "index": 54,
+      "index": 55,
       "title": "DecideStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11158,7 +11215,7 @@
     },
     {
       "id": "JoinStepCompleted",
-      "index": 55,
+      "index": 56,
       "title": "JoinStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11214,7 +11271,7 @@
     },
     {
       "id": "JoinStepRejected",
-      "index": 56,
+      "index": 57,
       "title": "JoinStepRejected",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11392,7 +11449,7 @@
     },
     {
       "id": "LinkFounder",
-      "index": 57,
+      "index": 58,
       "title": "LinkFounder",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11476,7 +11533,7 @@
     },
     {
       "id": "LinkMember",
-      "index": 58,
+      "index": 59,
       "title": "LinkMember",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11560,7 +11617,7 @@
     },
     {
       "id": "PrepareStorage",
-      "index": 59,
+      "index": 60,
       "title": "PrepareStorage",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11630,7 +11687,7 @@
     },
     {
       "id": "ProvisionOrganisation",
-      "index": 60,
+      "index": 61,
       "title": "ProvisionOrganisation",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -11696,6 +11753,13 @@
               "optional": false,
               "idAttribute": false,
               "schema": "GrantId"
+            },
+            {
+              "name": "Provider",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -11703,6 +11767,12 @@
               "id": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.OrganisationProvisioned",
               "type": "OUTBOUND",
               "title": "OrganisationProvisioned",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+              "type": "OUTBOUND",
+              "title": "SignInPolicyChanged",
               "elementType": "EVENT"
             },
             {
@@ -11790,6 +11860,52 @@
           ],
           "linkedId": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.OrganisationProvisioned",
           "elementCopy": false
+        },
+        {
+          "id": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+          "title": "SignInPolicyChanged",
+          "type": "EVENT",
+          "slice": "ProvisionOrganisation",
+          "fields": [
+            {
+              "name": "Providers",
+              "type": "String",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "MaxAgeMinutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "ProvisionOrganisation/Command/Deydotci.Platform.Onboarding.ProvisionOrganisation",
+              "type": "INBOUND",
+              "title": "ProvisionOrganisation",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "OUTBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+          "elementCopy": true
         },
         {
           "id": "ProvisionOrganisation/Event/Deydotci.Platform.Access.MembershipStarted",
@@ -12127,7 +12243,7 @@
     },
     {
       "id": "ProvisioningStepCompleted",
-      "index": 61,
+      "index": 62,
       "title": "ProvisioningStepCompleted",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12183,7 +12299,7 @@
     },
     {
       "id": "ProvisioningStepFailed",
-      "index": 62,
+      "index": 63,
       "title": "ProvisioningStepFailed",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12246,7 +12362,7 @@
     },
     {
       "id": "ReserveIdentity",
-      "index": 63,
+      "index": 64,
       "title": "ReserveIdentity",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12337,7 +12453,7 @@
     },
     {
       "id": "ResumeJoin",
-      "index": 64,
+      "index": 65,
       "title": "ResumeJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12371,7 +12487,7 @@
     },
     {
       "id": "ResumeProvisioning",
-      "index": 65,
+      "index": 66,
       "title": "ResumeProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12405,7 +12521,7 @@
     },
     {
       "id": "StartJoin",
-      "index": 66,
+      "index": 67,
       "title": "StartJoin",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12447,7 +12563,7 @@
     },
     {
       "id": "StartMembership",
-      "index": 67,
+      "index": 68,
       "title": "StartMembership",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12533,7 +12649,7 @@
     },
     {
       "id": "StartProvisioning",
-      "index": 68,
+      "index": 69,
       "title": "StartProvisioning",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12575,7 +12691,7 @@
     },
     {
       "id": "DiscloseWorkerDetail",
-      "index": 69,
+      "index": 70,
       "title": "DiscloseWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -12947,7 +13063,7 @@
     },
     {
       "id": "ExportWorkers",
-      "index": 70,
+      "index": 71,
       "title": "ExportWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -13184,7 +13300,7 @@
     },
     {
       "id": "GetWorker",
-      "index": 71,
+      "index": 72,
       "title": "GetWorker",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -13573,7 +13689,7 @@
     },
     {
       "id": "ListDisclosures",
-      "index": 72,
+      "index": 73,
       "title": "ListDisclosures",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -13824,7 +13940,7 @@
     },
     {
       "id": "ListWorkers",
-      "index": 73,
+      "index": 74,
       "title": "ListWorkers",
       "status": "Done",
       "sliceType": "STATE_CHANGE",
@@ -14082,7 +14198,7 @@
     },
     {
       "id": "RecordWorkerDetail",
-      "index": 74,
+      "index": 75,
       "title": "RecordWorkerDetail",
       "status": "Done",
       "sliceType": "STATE_CHANGE",

@@ -42,7 +42,7 @@ Each step runs on a durable local queue. A step handler does the I/O and replies
 | `approve-storage` | Saga | `DecideStorage`, from staff's approval | `ProvisioningRequest` (accepted, with the decision), `PrepareStorage` |
 | `decline-storage` | Saga | `DecideStorage`, from staff's refusal | `ProvisioningRequest` (failed, with the decision) |
 | `prepare-storage` | Step | `PrepareStorage` | Database, pool entry, tenant assignment |
-| `provision-organisation` | Command | `ProvisionOrganisation` | `OrganisationProvisioned`, `MembershipStarted`, `AccessGranted` |
+| `provision-organisation` | Command | `ProvisionOrganisation` | `OrganisationProvisioned`, `SignInPolicyChanged` with the founder's provider, `MembershipStarted`, `AccessGranted` |
 | `join-organisation` | Command | `JoinOrganisation` | `IdentityMembership` (confirmed) |
 | `confirm-membership` | Command | `ConfirmMembership` | `MembershipLinked` |
 | `activate-organisation` | Saga | `ProvisioningStepCompleted` (MembershipConfirmed) | `OrganisationPlacement` (active), `ProvisioningRequest` (completed) |

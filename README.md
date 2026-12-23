@@ -36,12 +36,12 @@ dotnet run --project src/Deydotci.AppHost
 
 Open http://localhost:5100. The identity host runs on port 5110 and the API on port 5120. Provision an organisation with shared storage, then add units, employers, members, grants and workers. A dedicated organisation waits until staff [approve it with a command](docs/operations/dedicated-databases.md). It then gets its own PostgreSQL database, so the database user must be allowed to create databases. To run the hosts from the images that the `Dockerfile` builds, set `Platform__Container=true` first.
 
-Two Keycloak realms on http://localhost:5180 stand in for two customers' providers. Each password is the same as the username.
+Two Keycloak realms on http://localhost:5180 stand in for two customers' providers. The sign-in page asks for a work email address, and its domain leads to one of them. The provider then asks for an account. Each password is the same as the username.
 
-| Provider | Accounts |
-|---|---|
-| Harbour | `ada`, `ben` |
-| Meridian | `ada`, `mia` |
+| Provider | Work email address to type | Accounts |
+|---|---|---|
+| Harbour | Anything at `harbour.example` | `ada`, `ben` |
+| Meridian | Anything at `meridian.example` | `ada`, `mia` |
 
 The two `ada` accounts share an email address, and the platform still treats them as strangers until you link them. To try the whole flow, sign in as `ada` at Harbour, provision an organisation, invite a member and open the invitation link in a private window as `ben`.
 
@@ -52,7 +52,10 @@ Auth__Providers__acme__Name="Acme"
 Auth__Providers__acme__Authority="https://login.acme.example"
 Auth__Providers__acme__ClientId="deydotci"
 Auth__Providers__acme__ClientSecret="..."
+Auth__Providers__acme__Domains__0="acme.example"
 ```
+
+The domains are those of the work email addresses of its people. Two providers can't share one. Add `Providers__acme="Acme"` to the platform's settings too.
 
 The pages are native HTML forms, so they work while Datastar's CDN is unreachable. The members list and the workforce list also update themselves while they are open, which needs Datastar.
 
@@ -108,9 +111,9 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 | `Program.test.cs` | The board examples through the pages, the API and PostgreSQL: delegation, shared and dedicated roots, rejected forms, retries and conflicting joins |
 | `Hosts.test.cs` | No checks of its own. It runs the three hosts in one process for the checks that go through the pages |
 | `Organisations/SignInPolicy.test.cs`, `Identity/Invitation.test.cs`, `Access/MembershipRevocation.test.cs` | Pure decisions: sign-in policies, invitations and revoked memberships |
-| `Deydotci.Identity/Accounts/AccountRules.test.cs`, `Deydotci.Identity/SignIn/Session.test.cs` | Pure decisions: provider links, and the sign-ins that a session keeps |
+| `Deydotci.Identity/Accounts/AccountRules.test.cs`, `Deydotci.Identity/SignIn/ProviderSignIn.test.cs`, `Deydotci.Identity/SignIn/Session.test.cs` | Pure decisions: provider links, which domain leads to which provider, and the sign-ins that a session keeps |
 | `Onboarding/JoiningProgress.test.cs`, `Onboarding/JoiningRecovery.test.cs` | How a join advances, a host that stops part of the way through, lost replies, lost authority and late messages |
-| `Api/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations and revocation |
+| `Api/SignIn.test.cs` | The sign-in board through PostgreSQL and two Keycloak realms: linking, switching, invitations, revocation, and pages that never name another customer's provider |
 | `Workforce/Employments.test.cs`, `Shared/DayPeriod.test.cs` | Pure decisions: registering, moving and ending employments, contract terms, who may do it, and which units see a worker on a day |
 | `Workforce/Disclosure.test.cs` | Pure decisions: who may record or reveal a confidential detail, and what the audit holds |
 | `Workforce/WorkforceRegister.test.cs` | The register's board through the pages and PostgreSQL: two jobs, contracts, employee numbers, moves, leavers, scope, and a comparison of the stored places with a replay |

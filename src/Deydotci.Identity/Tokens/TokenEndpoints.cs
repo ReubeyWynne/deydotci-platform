@@ -38,10 +38,10 @@ public static class TokenEndpoints
     }
 
     /// <summary>
-    /// Answers with a code when the browser has a session here. A client can ask for one provider, a new sign-in or a link
-    /// with <c>provider</c>, <c>prompt=login</c> and <c>link</c>. The person then visits the provider, and returns to the
-    /// same request with a mark that the visit is over. Nothing depends on the mark: the token states when each sign-in
-    /// happened.
+    /// Answers with a code when the browser has a session here. Without one, the person finds their provider first. A client
+    /// can ask for one provider, a new sign-in or a link with <c>provider</c>, <c>prompt=login</c> and <c>link</c>. The person
+    /// then visits the provider, and returns to the same request with a mark that the visit is over. Nothing depends on the
+    /// mark: the token states when each sign-in happened.
     /// </summary>
     private static async Task<IResult> AuthoriseAsync(HttpContext http, AccountStore accounts, CancellationToken cancellation)
     {
@@ -49,13 +49,14 @@ public static class TokenEndpoints
         var visited = http.Request.Query.ContainsKey(Visited);
         var fresh = !visited && request.HasPromptValue(PromptValues.Login);
         var back = QueryHelpers.AddQueryString(http.Request.Path + http.Request.QueryString, visited ? [] : new Dictionary<string, string?> { [Visited] = "true" });
+        var link = !visited && (string?)request["link"] == "true";
         if (!visited && (string?)request["provider"] is { Length: > 0 } provider)
-            return Results.LocalRedirect(new StartSignIn(provider, back, fresh ? true : null, (string?)request["link"] == "true" ? true : null).Url);
+            return Results.LocalRedirect(new StartSignIn(provider, back, fresh ? true : null, link ? true : null).Url);
 
         var account = await accounts.FindAsync(Session.AccountOf(http.User), cancellation);
-        if (account is null || fresh)
+        if (account is null || fresh || link)
             return request.HasPromptValue(PromptValues.None) ? Refuse(Errors.LoginRequired, "The person isn't signed in.")
-                : Results.LocalRedirect(new ChooseSignIn(back, fresh ? true : null).Url);
+                : Results.LocalRedirect(new ChooseSignIn(back, fresh ? true : null, link ? true : null).Url);
         var principal = await PrincipalAsync(new ClaimsIdentity(), account, Session.SignInsOf(http.User), accounts, cancellation);
         // The scope for signals belongs to the client's own token.
         principal.SetScopes(request.GetScopes().Remove(WebClient.SignalsScope));

@@ -15,7 +15,8 @@ public sealed partial record ShowHome
 
 /// <summary>
 /// The landing page. A signed-in identity sees its organisations as a clean ledger and provisions new ones
-/// in a slide-over drawer. A visitor signs in through one of the registered providers.
+/// in a slide-over drawer. A visitor goes to the identity host, which finds their provider.
+/// This page never lists the providers, because each one belongs to a customer.
 /// </summary>
 public sealed record HomePage(SessionView Session) : Page, IAccountPage
 {
@@ -29,9 +30,8 @@ public sealed record HomePage(SessionView Session) : Page, IAccountPage
     ]);
 
     private Widget SignIn() => Shell.Section("Sign in", [
-        SignInLinks.For(Session.Providers, new ShowHome().Url),
-        Shell.Go(new ChooseSignIn(), "Other ways to sign in"),
-    ], "Choose your organisation's identity provider to continue.");
+        Shell.Go(new ChooseSignIn(), "Sign in"),
+    ], "Continue with your organisation's sign-in.");
 
     private Widget SignedIn() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 36, children: [
         Row(children: [

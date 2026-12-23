@@ -16,7 +16,7 @@ public static class Views
     /// <summary>The member of another enum with the same name. A test checks that every name has a match.</summary>
     public static T Same<T>(this Enum value) where T : struct, Enum => Enum.Parse<T>(value.ToString());
 
-    public static ProviderView ToView(this IdentityProvider provider, bool linked = false) => new(provider.Key, provider.Name, linked);
+    public static ProviderView ToView(this IdentityProvider provider, IReadOnlyCollection<string> linked) => new(provider.Key, provider.Name, linked.Contains(provider.Key));
 
     public static OrganisationContext ToContext(this SignedInMember member, DateTimeOffset now) => new(member.Tenant, member.Chart.Name, member.Access.DisplayName,
         AccessPolicy.PermittedUnits(member.Access, member.Chart, PermissionKey.AccessDelegate, now).Count > 0,
@@ -43,14 +43,16 @@ public static class Views
             : grant.Period.From > now ? GrantStatus.Scheduled
             : GrantStatus.Expired, revocable);
 
-    /// <summary>The sign-ins that meet a requirement, among the given providers.</summary>
-    public static SignInNeeded ToSignIn(this SignInRequirement requirement, IEnumerable<IdentityProvider> providers) =>
-        new(requirement.Reason, [.. providers.Where(p => requirement.Providers.Length == 0 || requirement.Providers.Contains(p.Key)).Select(p => p.ToView())],
+    /// <summary>
+    /// The sign-ins that meet a requirement. While the organisation hasn't chosen a provider, only the linked ones are named.
+    /// </summary>
+    public static SignInNeeded ToSignIn(this SignInRequirement requirement, IdentityProviders providers, IReadOnlyCollection<string> linked) =>
+        new(requirement.Reason, [.. providers.Of(requirement.Providers.Length == 0 ? linked : requirement.Providers).Select(p => p.ToView(linked))],
             requirement.MaxAge is not null);
 
     /// <summary>A step-up needs a provider that is already linked, because a new one proves nothing about the person.</summary>
     public static SignInNeeded ToStepUp(this SignInRequirement requirement, IdentityProviders providers, IReadOnlyCollection<string> linked) =>
-        requirement.ToSignIn(providers.Linked(linked)) with { Fresh = true };
+        requirement.ToSignIn(providers, linked) is var needed ? needed with { Providers = [.. needed.Providers.Where(p => p.Linked)], Fresh = true } : needed;
 
     public static ProvisioningView ToView(this ProvisioningRequest request) => new(request.Id.ToString("N"), request.Name, request.Storage.Same<StorageKind>(),
         request.Status switch
