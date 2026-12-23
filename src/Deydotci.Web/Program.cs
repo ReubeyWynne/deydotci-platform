@@ -7,6 +7,7 @@ using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
 using Hyper.Generated;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Refit;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -37,7 +38,18 @@ builder.Services.AddSingleton<Changes>();
 builder.Services.AddHostedService(host => host.GetRequiredService<Changes>());
 builder.Services.AddSingleton<LiveStream>();
 
+// A proxy that replaces the Host header names the address that the browser used in X-Forwarded-Host. Only a proxy on this
+// machine may do that, and only for the public address.
+var publicAddress = builder.Configuration["PublicAddress"] is { Length: > 0 } address ? new Uri(address) : null;
+if (publicAddress is not null)
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
+        options.AllowedHosts = [publicAddress.Host];
+    });
+
 var app = builder.Build();
+if (publicAddress is not null) app.UseForwardedHeaders();
 app.Services.CheckSessionKeys();
 app.UseScriptNonces();
 app.UseHyperCsrf();
