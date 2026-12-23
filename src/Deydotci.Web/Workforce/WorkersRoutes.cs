@@ -8,10 +8,10 @@ namespace Deydotci.Web.Workforce;
 [Route("GET /orgs/{Org}/workers")]
 public sealed partial record ListWorkers(string Org, int? Page = null, string? Q = null)
 {
-    public static async Task<IResult> Handle(ListWorkers route, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(ListWorkers route, IPlatformApi api, CancellationToken cancellation)
     {
         var page = new WorkersPage(route, await api.ListWorkers(route.Org, route.Page, route.Q, cancellation));
-        return http.IsDatastar() ? page.Searched() : page;
+        return page.Searched().WithDocument(page);
     }
 }
 
@@ -32,7 +32,7 @@ public sealed partial record WatchWorkers(string Org, int? Page = null, string? 
 [Route("POST /orgs/{Org}/workers")]
 public sealed partial record RegisterWorker(string Org)
 {
-    public static async Task<IResult> Handle(RegisterWorker route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(RegisterWorker route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var name = form.Text("name");
         await api.RegisterWorker(route.Org, new()
@@ -40,8 +40,9 @@ public sealed partial record RegisterWorker(string Org)
             Worker = form.Id("worker"), Name = name, Employer = form.Id("employer"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
         }, cancellation);
         // The page's stream reads again and adds the worker to the table. Only the stream knows which search the table shows.
-        return await http.Saved(new ListWorkers(route.Org), $"Registered {name}.", async () =>
-            Patch.Widgets(new WorkersPage(new(route.Org), await api.ListWorkers(route.Org, null, null, cancellation)).Form()), overlay: WorkersPage.RegisterDrawer);
+        var page = new WorkersPage(new(route.Org), await api.ListWorkers(route.Org, null, null, cancellation));
+        return (Patch.Widgets(page.Form()) + Forms.Accepted($"Registered {name}.", WorkersPage.RegisterDrawer))
+            .WithDocumentAt(new ListWorkers(route.Org));
     }
 }
 

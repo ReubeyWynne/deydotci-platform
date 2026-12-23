@@ -149,7 +149,7 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
     private static async Task Done(Task<HttpResponseMessage> request)
     {
         using var answer = await request;
-        Assert.Equal(HttpStatusCode.Found, answer.StatusCode);
+        Assert.True(answer.StatusCode is HttpStatusCode.Found or HttpStatusCode.SeeOther, $"Expected a redirect but got {(int)answer.StatusCode}.");
     }
 
     private static async Task Grant(Browser from, string organisation, string member, string role, string unit)

@@ -57,10 +57,10 @@ internal sealed partial record WorkerSearch(ListWorkers Address) : Component
         return Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, tag: SemanticTag.Form, children: [
             Expanded(TextField(Text, type: InputType.Search, name: "q", placeholder: "Search name, unit, or employer…").Class("dc-filter-input")
                 .Attr("aria-label", "Search workers").Attr("value", Address.Q ?? "")
-                .On("input__debounce.200ms", Requests.SendForm(search))),
+                .On("input__debounce.200ms", Submit(search))),
             SubmitButton("Search", ButtonVariant.Outline),
         ]).Class("dc-filter-bar").Attr("method", "get").Attr("action", search.Url).Attr("aria-label", "Search workers")
-            .On("submit__prevent", Requests.SendForm(search));
+            .On("submit__prevent", Submit(search));
     }
 }
 

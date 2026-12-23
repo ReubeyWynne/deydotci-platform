@@ -37,8 +37,8 @@ public class AttendanceTests(PlatformFixture app) : IClassFixture<PlatformFixtur
             using var response = await founder.Submit(await founder.Page(path), form, values);
             return response.StatusCode;
         }
-        Assert.Equal(HttpStatusCode.Found, await Submit(org, "Add an employer"));
-        Assert.Equal(HttpStatusCode.Found, await Submit(org + "/workers", "Register a worker", new() { ["name"] = "Nell", ["first-day"] = "2026-01-05" }));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(org, "Add an employer"));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(org + "/workers", "Register a worker", new() { ["name"] = "Nell", ["first-day"] = "2026-01-05" }));
         var nell = (await founder.Page(org + "/workers")).QuerySelector("tbody a")!.GetAttribute("href")!;
 
         const string record = "Record time in the employment with Acme from 5 Jan 2026";
@@ -73,12 +73,12 @@ public class AttendanceTests(PlatformFixture app) : IClassFixture<PlatformFixtur
         Assert.Equal("Europe/London", page.QuerySelector("form[aria-label='Correct this time'] input[name='zone']")!.GetAttribute("value"));
         foreach (var _ in new[] { 1, 2 })
             using (var response = await founder.Submit(page, "Correct this time", new Dictionary<string, string> { ["end"] = "16:00", ["reason"] = "WorkerQuery" }))
-                Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+                Assert.Equal(HttpStatusCode.SeeOther, response.StatusCode);
         // This page is out of date now, so its other forms change nothing.
         using (var response = await founder.Submit(page, "Void this time")) Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(("0 h", "10 h 30 min", 2), await Totals());
-        Assert.Equal(HttpStatusCode.Found, await Submit(entry, "Approve this time"));
-        Assert.Equal(HttpStatusCode.Found, await Submit(entry, "Void this time", new() { ["reason"] = "RecordedTwice" }));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(entry, "Approve this time"));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(entry, "Void this time", new() { ["reason"] = "RecordedTwice" }));
         Assert.Equal(("0 h", "4 h", 2), await Totals());
 
         page = await founder.Page(entry);

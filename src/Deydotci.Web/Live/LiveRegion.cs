@@ -23,7 +23,7 @@ internal static class LiveRegion
     /// </summary>
     public static Widget Opener(IRoute stream)
     {
-        var open = Requests.KeepOpen(new LiveAddress(stream));
+        var open = Listen(new LiveAddress(stream), reopen: true);
         return StatusLine().Init(open).On(Saved, open, EventModifiers.Window);
     }
 

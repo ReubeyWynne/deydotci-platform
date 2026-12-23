@@ -31,37 +31,38 @@ public sealed partial record WatchMembers(string Org, int? Page = null)
 [Route("POST /orgs/{Org}/members/revoke")]
 public sealed partial record EndMembership(string Org)
 {
-    public static async Task<IResult> Handle(EndMembership route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(EndMembership route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var member = form.Id("member");
         await api.EndMembership(route.Org, member, cancellation);
-        return http.Saved(new ListMembers(route.Org), "Ended membership.", overlay: MemberDialogs.End(member));
+        return Forms.Accepted("Ended membership.", MemberDialogs.End(member)).WithDocumentAt(new ListMembers(route.Org));
     }
 }
 
 [Route("POST /orgs/{Org}/grants")]
 public sealed partial record GrantAccess(string Org)
 {
-    public static async Task<IResult> Handle(GrantAccess route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(GrantAccess route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         await api.GrantRole(route.Org, form.Id("member"), new()
         {
             Grant = form.Id("grant"), Role = form.Text("role"), Unit = form.Id("unit"), ThisUnitOnly = form.Text("scope") == "only",
             From = form.Date("from"), Until = form.Date("until"),
         }, cancellation);
-        return await http.Saved(new ListMembers(route.Org), "Granted access.", async () =>
-            Patch.Widgets(new MembersPage(new(route.Org), await api.ListMembers(route.Org, null, cancellation)).Form()), overlay: MembersPage.GrantDrawer);
+        var page = new MembersPage(new(route.Org), await api.ListMembers(route.Org, null, cancellation));
+        return (Patch.Widgets(page.Form()) + Forms.Accepted("Granted access.", MembersPage.GrantDrawer))
+            .WithDocumentAt(new ListMembers(route.Org));
     }
 }
 
 [Route("POST /orgs/{Org}/grants/revoke")]
 public sealed partial record RevokeAccess(string Org)
 {
-    public static async Task<IResult> Handle(RevokeAccess route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(RevokeAccess route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var grant = form.Id("grant");
         await api.RevokeGrant(route.Org, form.Id("member"), grant, cancellation);
-        return http.Saved(new ListMembers(route.Org), "Revoked grant.", overlay: MemberDialogs.Revoke(grant));
+        return Forms.Accepted("Revoked grant.", MemberDialogs.Revoke(grant)).WithDocumentAt(new ListMembers(route.Org));
     }
 }
 
@@ -74,8 +75,8 @@ public sealed partial record Invite(string Org)
         var issued = await api.InviteMember(route.Org, new() { Name = form.Text("name") }, cancellation);
         http.Response.Headers.CacheControl = "no-store";
         var address = $"{http.Request.Scheme}://{http.Request.Host}{new ShowInvitation(issued.Secret).Url}";
-        if (!http.IsDatastar()) return new InvitationIssuedPage(issued, address);
         var done = Button("Done", variant: ButtonVariant.Primary, command: Command.Close(MembersPage.InviteDrawer));
-        return Patch.Widgets(new InvitationLink(issued, address, done)) + Shell.ToastPatch($"Created invitation for {issued.Name}.");
+        return (Patch.Widgets(new InvitationLink(issued, address, done)) + Shell.ToastPatch($"Created invitation for {issued.Name}."))
+            .WithDocument(new InvitationIssuedPage(issued, address));
     }
 }

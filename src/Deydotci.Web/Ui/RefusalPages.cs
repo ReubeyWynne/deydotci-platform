@@ -26,7 +26,7 @@ internal static class RefusalPages
     private static async Task<IResult> ForAsync(Refusal refusal, HttpContext http)
     {
         var message = refusal.Detail ?? "Something went wrong. Try again later.";
-        if (http.IsDatastar())
+        if (http.Request.Headers.ContainsKey("Datastar-Request"))
         {
             if (refusal is { Kind: RefusalKind.SignInPolicy } && http.Request.RouteValues["org"] is string policyOrg)
                 return Patch.Redirect(new ShowOrganisation(policyOrg));

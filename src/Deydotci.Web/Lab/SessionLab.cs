@@ -84,7 +84,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
         Shell.Section("Live stream", [
             // The element that opens the stream stays outside the patches, because replacing it would close the stream.
             Column(key: "lab-live", children: [Tick(0)])
-                .Init(Shown.Handled ? Send(new WatchLabHandled(Shown.KeepDraft), closeWhenRemoved: true) : Send(new WatchLab(), closeWhenRemoved: true)),
+                .Init(Shown.Handled ? Listen(new WatchLabHandled(Shown.KeepDraft)) : Listen(new WatchLab())),
             Notice(null),
         ]),
         Shell.Section("Command", [Shown.KeepDraft ? DraftForm() : NoteForm(), Result("Nothing saved")]),
@@ -93,7 +93,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
         ]),
     ]);
 
-    private Expr Save => Shown.Handled ? Send(new SaveLabNoteHandled(Shown.KeepDraft)) : Send(new SaveLabNote());
+    private Expr Save => Shown.Handled ? Call(new SaveLabNoteHandled(Shown.KeepDraft)) : Call(new SaveLabNote());
 
     private Widget NoteForm() => Form([Field("Note", TextField(Note), key: "note"), SubmitButton("Save note")], onSubmit: Save).Signals(Note, "");
 

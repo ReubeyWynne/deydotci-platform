@@ -1,3 +1,5 @@
+using Deydotci.Web.Live;
+
 namespace Deydotci.Web.Ui;
 
 /// <summary>A clean server-rendered hidden input without Datastar signal binding.</summary>
@@ -41,7 +43,7 @@ internal static class Forms
         ]).Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
         return enhance
-            ? form.On("submit__prevent", Requests.SendForm(action))
+            ? form.On("submit__prevent", Hyper.Widgets.Submit(action))
             : form;
     }
 
@@ -52,7 +54,7 @@ internal static class Forms
             .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
         return enhance
-            ? form.On("submit__prevent", Requests.SendForm(action))
+            ? form.On("submit__prevent", Hyper.Widgets.Submit(action))
             : form;
     }
 
@@ -84,6 +86,13 @@ internal static class Forms
 
     public static Widget Submit(string label, ButtonVariant variant = ButtonVariant.Primary) =>
         Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");
+
+    /// <summary>
+    /// The part that every accepted form adds to its patch: it closes the form's overlay, makes a live list read again, and
+    /// says <paramref name="message"/>.
+    /// </summary>
+    public static Patch Accepted(string message, Key? overlay = null) =>
+        (overlay is { } form ? Patch.Run(Command.Close(form)) : Patch.None) + LiveRegion.ReadAgain() + Shell.ToastPatch(message);
 
     /// <summary>
     /// An ID that the form carries, so that a repeated submission finds the first one's work. It is in time order, which

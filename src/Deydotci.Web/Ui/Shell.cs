@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Deydotci.Theme;
 using Deydotci.Web.Attendance;
 using Deydotci.Web.Home;
@@ -237,16 +236,4 @@ internal static class Shell
     /// <summary>A patch that appends a transient toast notification to the workspace ToastRegion.</summary>
     public static Patch ToastPatch(string message, Status status = Status.Success, string? title = null) =>
         Patch.Append(ToastsKey, Toast("t-" + Guid.NewGuid().ToString("N")[..8], message, status, title));
-
-    /// <summary>A patch that closes a modal dialog or slide-over drawer by element ID.</summary>
-    public static Patch CloseOverlay(string id)
-    {
-#pragma warning disable HW0004 // Value is JSON-encoded via JsonEncodedText before interpolation.
-        return Patch.Script($"document.getElementById({JsString(id)})?.close()");
-#pragma warning restore HW0004
-    }
-
-    /// <summary>Escapes a string literal safely for inline Patch.Script without reflection.</summary>
-    public static string JsString(string value) =>
-        JsonEncodedText.Encode(value).ToString() is var encoded ? $"\"{encoded}\"" : "\"\"";
 }

@@ -13,96 +13,89 @@ public sealed partial record ShowWorker(string Org, string Worker)
 [Route("POST /orgs/{Org}/workers/{Worker}/employments")]
 public sealed partial record StartWorkerEmployment(string Org, string Worker)
 {
-    public static async Task<IResult> Handle(StartWorkerEmployment route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(StartWorkerEmployment route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         await api.StartEmployment(route.Org, route.Worker, new()
         {
             Employment = form.Id("employment"), Employer = form.Id("employer"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
         }, cancellation);
-        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Started employment.", async () =>
-        {
-            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-            return Patch.Widgets(page.EmploymentsRegion(), page.EmploymentOverlays(), page.StartEmploymentForm());
-        }, overlay: WorkerDetailPage.StartEmploymentDrawer);
+        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+        return (Patch.Widgets(page.EmploymentsRegion(), page.EmploymentOverlays(), page.StartEmploymentForm())
+                + Forms.Accepted("Started employment.", WorkerDetailPage.StartEmploymentDrawer))
+            .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }
 
 [Route("POST /orgs/{Org}/workers/{Worker}/employments/{Employment}/assignments")]
 public sealed partial record MoveWorkerToUnit(string Org, string Worker, string Employment)
 {
-    public static async Task<IResult> Handle(MoveWorkerToUnit route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(MoveWorkerToUnit route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         await api.MoveWorker(route.Org, route.Worker, route.Employment, new()
         {
             Assignment = form.Id("assignment"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
         }, cancellation);
-        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Scheduled unit move.", async () =>
-        {
-            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-            return Patch.Widgets(page.EmploymentsRegion(), page.MoveForm(route.Employment));
-        }, overlay: "move-" + route.Employment);
+        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+        return (Patch.Widgets(page.EmploymentsRegion(), page.MoveForm(route.Employment))
+                + Forms.Accepted("Scheduled unit move.", "move-" + route.Employment))
+            .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }
 
 [Route("POST /orgs/{Org}/workers/{Worker}/employments/{Employment}/end")]
 public sealed partial record EndWorkerEmployment(string Org, string Worker, string Employment)
 {
-    public static async Task<IResult> Handle(EndWorkerEmployment route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(EndWorkerEmployment route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         await api.EndEmployment(route.Org, route.Worker, route.Employment, new() { LastDay = form.RequiredDate("last-day") }, cancellation);
-        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Updated employment end date.", async () =>
-        {
-            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-            return Patch.Widgets(page.EmploymentsRegion(), page.EndForm(route.Employment));
-        }, overlay: "end-emp-" + route.Employment);
+        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+        return (Patch.Widgets(page.EmploymentsRegion(), page.EndForm(route.Employment))
+                + Forms.Accepted("Updated employment end date.", "end-emp-" + route.Employment))
+            .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }
 
 [Route("POST /orgs/{Org}/workers/{Worker}/employments/{Employment}/contracts")]
 public sealed partial record AgreeWorkerContract(string Org, string Worker, string Employment)
 {
-    public static async Task<IResult> Handle(AgreeWorkerContract route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(AgreeWorkerContract route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         await api.AgreeContract(route.Org, route.Worker, route.Employment, new()
         {
             Contract = form.Id("contract"), Type = form.Choice<ContractType>("type"), WeeklyHours = form.Decimal("hours"),
             FirstDay = form.RequiredDate("first-day"), LastDay = form.Date("last-day"),
         }, cancellation);
-        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Added contract.", async () =>
-        {
-            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-            return Patch.Widgets(page.EmploymentsRegion(), page.ContractForm(route.Employment));
-        }, overlay: "contract-" + route.Employment);
+        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+        return (Patch.Widgets(page.EmploymentsRegion(), page.ContractForm(route.Employment))
+                + Forms.Accepted("Added contract.", "contract-" + route.Employment))
+            .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }
 
 [Route("POST /orgs/{Org}/workers/{Worker}/employers/{Employer}/number")]
 public sealed partial record SetWorkerNumber(string Org, string Worker, string Employer)
 {
-    public static async Task<IResult> Handle(SetWorkerNumber route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(SetWorkerNumber route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var number = form.Text("number");
         await api.SetEmployeeNumber(route.Org, route.Worker, route.Employer, new() { Number = number }, cancellation);
-        return await http.Saved(new ShowWorker(route.Org, route.Worker), $"Saved employee number {number}.", async () =>
-        {
-            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-            return Patch.Widgets(page.EmploymentsRegion());
-        });
+        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+        return (Patch.Widgets(page.EmploymentsRegion()) + Forms.Accepted($"Saved employee number {number}."))
+            .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }
 
 [Route("POST /orgs/{Org}/workers/{Worker}/details")]
 public sealed partial record RecordWorkerDetail(string Org, string Worker)
 {
-    public static async Task<IResult> Handle(RecordWorkerDetail route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(RecordWorkerDetail route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var kind = form.Choice<DetailKind>("category");
         await api.RecordDetail(route.Org, route.Worker, kind.ToString(), new() { Value = form.Text("value") }, cancellation);
-        return await http.Saved(new ShowWorker(route.Org, route.Worker), $"Saved {Labels.Of(kind).ToLowerInvariant()}.", async () =>
-        {
-            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-            return Patch.Widgets(page.VaultSection(), page.RecordDetailForm());
-        }, overlay: WorkerDetailPage.RecordDetailDrawer);
+        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+        return (Patch.Widgets(page.VaultSection(), page.RecordDetailForm())
+                + Forms.Accepted($"Saved {Labels.Of(kind).ToLowerInvariant()}.", WorkerDetailPage.RecordDetailDrawer))
+            .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }
 
@@ -118,11 +111,8 @@ public sealed partial record RevealWorkerDetail(string Org, string Worker)
         http.Response.Headers.CacheControl = "no-store";
         var attempt = new DiscloseDetail { Kind = form.Choice<DetailKind>("category"), Purpose = form.Choice<DisclosureReason>("purpose") };
         var detail = await api.DiscloseDetail(route.Org, route.Worker, attempt, cancellation);
-        if (!http.IsDatastar()) return new DisclosedDetailPage(new(route.Org, route.Worker), attempt, detail);
-        return Patch.Combine([
-            Shell.CloseOverlay(WorkerDetailPage.RevealDialog),
-            Patch.Widgets(WorkerDetailPage.DisclosedSlot(attempt, detail)),
-        ]);
+        return (Patch.Widgets(WorkerDetailPage.DisclosedSlot(attempt, detail)) + Patch.Run(Command.Close(WorkerDetailPage.RevealDialog)))
+            .WithDocument(new DisclosedDetailPage(new(route.Org, route.Worker), attempt, detail));
     }
 }
 
