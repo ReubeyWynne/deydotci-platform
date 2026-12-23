@@ -7,7 +7,10 @@ namespace Deydotci.Platform.Api;
 
 public static class SessionEndpoints
 {
-    /// <summary>Who the caller is, and what they can open. Without a token, it answers with only the providers.</summary>
+    /// <summary>
+    /// Who the caller is, and what they can open. It names only the providers that are linked to the caller's
+    /// account, because any other one would show who else uses the platform.
+    /// </summary>
     [WolverineGet("/api/session", OperationId = "GetSession")]
     public static async Task<SessionView> Get(HttpContext http, MemberLookup members, IdentityProviders providers, CancellationToken cancellation)
     {
@@ -15,6 +18,6 @@ public static class SessionEndpoints
         var memberships = caller is null ? [] : await members.MembershipsAsync(caller.Identity, cancellation);
         return new(caller is null ? null : new(caller.Identity.ToString(), caller.Name),
             [.. memberships.Select(m => new MembershipView(m.Placement.Organisation.ToTenantId(), m.Placement.Name, m.Placement.Storage.Same<StorageKind>()))],
-            [.. providers.All.Select(p => p.ToView(caller?.LinkedProviders.Contains(p.Key) == true))]);
+            [.. providers.Of(caller?.LinkedProviders ?? []).Select(p => p.ToView(caller!.LinkedProviders))]);
     }
 }

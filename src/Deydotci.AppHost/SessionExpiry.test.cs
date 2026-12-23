@@ -56,7 +56,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
     /// <summary>Signs in through the provider's login page, as on a new day, and waits for the page that the person left.</summary>
     private static async Task SignInAgain(IPage page, string account, string returnsTo)
     {
-        await Link(page, "Sign in with Harbour").ClickAsync();
+        await FindProvider(page, "Harbour");
         await LogIn(page, "harbour", account);
         await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(returnsTo) + "$"));
     }

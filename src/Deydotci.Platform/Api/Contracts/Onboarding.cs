@@ -32,7 +32,8 @@ public sealed record ProvisioningView(string Id, string Name, StorageKind Storag
 /// <summary>The secret part of an invitation's link. It travels in the body, so that no log of addresses holds it.</summary>
 public sealed record InvitationSecret(string Secret);
 
-public sealed record InvitationView(string OrganisationName, string DisplayName);
+/// <summary><see cref="Providers"/> are the ones that the inviting organisation accepts, and no others.</summary>
+public sealed record InvitationView(string OrganisationName, string DisplayName, ProviderView[] Providers);
 
 /// <summary><see cref="Organisation"/> is set once the organisation can be opened.</summary>
 public sealed record JoinView(string Id, string OrganisationName, Progress Progress, string? Reason, string? Organisation);

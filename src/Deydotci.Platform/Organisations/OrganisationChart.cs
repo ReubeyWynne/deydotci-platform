@@ -22,7 +22,7 @@ public record OrganisationChart(RootOrganisationId Id, string Name, Organisation
     public OrganisationUnit Root => Units[0];
 
     /// <summary>The sign-ins that this organisation accepts. An organisation that never set a policy accepts every one.</summary>
-    [JsonIgnore] public SignInPolicy SignIn => Policy ?? SignInPolicy.Open;
+    [JsonIgnore] public SignInPolicy SignIn => Policy ?? SignInPolicy.NotChosen;
 
     /// <summary>The employers in the order that they were added. A new organisation has none, because its root may only administer.</summary>
     [JsonIgnore] public Employer[] Employers => LegalEntities ?? [];

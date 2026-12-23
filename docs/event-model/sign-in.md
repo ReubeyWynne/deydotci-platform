@@ -4,7 +4,7 @@ This board is the editable source for the third slice. It covers the third accep
 
 ## Actors
 
-- A **visitor** signs in at the identity host, through a provider that it trusts.
+- A **visitor** signs in at the identity host, through the provider that their work email address leads to.
 - An **identity** holds one or more verified provider links and any number of memberships.
 - An **organisation administrator** invites members, sets the sign-in policy and revokes memberships. They need authority over the root unit for the last two.
 - A **provider** is an OpenID Connect issuer, such as a customer's Keycloak realm.
@@ -40,6 +40,11 @@ A transient failure is retried. When the retries run out, the join shows as stal
 
 | Given | When | Then | Checked by |
 |---|---|---|---|
+| A visitor opens the home page or the sign-in page | Look for providers | Name none. Ask for a work email address. | `SignInTests` |
+| The domain of a work email address belongs to no provider | Continue | Say that no sign-in was found, and name none. | `SignInTests`, `ProviderSignInTests` |
+| Mia signed in through Meridian | Provision Birch | Birch accepts only Meridian, and its policy form offers nothing else. | `SignInTests`, `ProvisioningTests` |
+| Mia hasn't linked Harbour | Set Birch's policy to Harbour | Reject it with the same answer as for a provider that doesn't exist. | `SignInTests`, `SignInPolicyTests` |
+| Birch accepts only Meridian | Open its invitation | Offer only Meridian. Somebody who joins with another sign-in links Meridian before Birch opens. | `SignInTests` |
 | Nobody has used this provider account before | Sign in | Create nothing. Offer to create an account, and explain how to link an existing one. | `SignInTests` |
 | Ada has accounts with the same email address at two providers | Sign in through each | Never link them automatically. | `SignInTests` |
 | Ada is signed in through the first provider | Sign in at the second and confirm the link | Both sign-ins open the same identity. | `SignInTests` |
@@ -64,7 +69,7 @@ A transient failure is retried. When the retries run out, the join shows as stal
 
 ## Rules that the examples rely on
 
-1. The issuer and the subject identify a provider account. The platform doesn't request, store or compare email addresses.
+1. The issuer and the subject identify a provider account. The platform never compares accounts by email address. It asks a visitor for a work email address only to find the provider, and doesn't store it.
 2. A link needs both proofs in one browser: a signed-in session whose own sign-in is at most ten minutes old, and a completed sign-in at the other provider. The person then confirms it with a form post. An older session signs in again first. Otherwise anyone at an unlocked browser could link their own account and use it to pass [step-up](disclose-details.md).
 3. An access token holds the identity ID, the person's name, the linked providers and, for each provider used, the time of the sign-in. It holds no permission. The platform copies the name into its records when the person founds an organisation.
 4. The policy is checked on every request to an organisation, from the organisation's own stream. A session can't outlive a policy change.

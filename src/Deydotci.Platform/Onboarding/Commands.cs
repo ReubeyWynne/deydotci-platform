@@ -6,7 +6,7 @@ namespace Deydotci.Platform.Onboarding;
 /// Creates a root organisation's chart, its founding member and the founder's administrator grant in one
 /// transaction in the organisation's tenant. The caller generates every ID once and reuses them on a retry, so a
 /// retry can't duplicate anything. <see cref="ProvisioningSaga"/> runs it after preparing the storage and before
-/// linking the founder.
+/// linking the founder. The organisation accepts sign-ins through <paramref name="Provider"/>, which its founder used.
 /// </summary>
 public record ProvisionOrganisation(
     RootOrganisationId Organisation,
@@ -15,14 +15,15 @@ public record ProvisionOrganisation(
     IdentityId Founder,
     string FounderName,
     MembershipId FounderMembership,
-    GrantId FounderGrant);
+    GrantId FounderGrant,
+    string? Provider = null);
 
 /// <summary>
 /// Changes which sign-ins the organisation accepts. <paramref name="Session"/> holds the actor's own sign-ins, which
-/// must meet the new policy.
+/// must meet the new policy. <paramref name="Linked"/> holds the providers that are linked to the actor's account.
 /// </summary>
 public record SetSignInPolicy(RootOrganisationId Organisation, MembershipId Actor, string[] Providers, int? MaxAgeMinutes,
-    SessionAuthentication[] Session);
+    SessionAuthentication[] Session, string[] Linked);
 
 public record AddUnit(RootOrganisationId Organisation, MembershipId Actor, OrganisationUnitId Unit, OrganisationUnitId Parent, string Name);
 

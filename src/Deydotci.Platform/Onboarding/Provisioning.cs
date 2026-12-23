@@ -5,8 +5,11 @@ using Deydotci.Platform.Tenancy;
 
 namespace Deydotci.Platform.Onboarding;
 
-/// <summary>The facts that provisioning appends: the organisation, the founder's membership and the founder's grant.</summary>
-public record Provisioned(OrganisationProvisioned Organisation, MembershipStarted Founder, AccessGranted Grant);
+/// <summary>
+/// The facts that provisioning appends: the organisation, its first sign-in policy, the founder's membership and the
+/// founder's grant.
+/// </summary>
+public record Provisioned(OrganisationProvisioned Organisation, SignInPolicyChanged? Policy, MembershipStarted Founder, AccessGranted Grant);
 
 public static class Provisioning
 {
@@ -35,6 +38,7 @@ public static class Provisioning
 
         return new(
             new OrganisationProvisioned(command.Organisation, name, command.RootUnit, now),
+            command.Provider is { } provider ? new SignInPolicyChanged([provider], null, now) : null,
             new MembershipStarted(command.FounderMembership, command.Founder, founderName, null, now),
             new AccessGranted(command.FounderMembership, command.FounderGrant, RoleCatalogue.Administrator.Id,
                 AccessScope.Subtree(command.RootUnit), new EffectivePeriod(now), null, now));

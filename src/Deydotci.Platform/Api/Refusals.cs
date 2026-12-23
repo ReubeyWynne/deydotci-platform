@@ -45,10 +45,10 @@ public static class Refusals
     /// Why the member check failed. A person who isn't a member learns nothing about the organisation. A member whose
     /// session doesn't meet its sign-in policy learns which sign-ins do.
     /// </summary>
-    public static Refusal Of(MemberResult member, IdentityProviders providers) => member switch
+    public static Refusal Of(MemberResult member, IdentityProviders providers, IReadOnlyCollection<string> linked) => member switch
     {
         { Requirement: { } requirement } => new(StatusCodes.Status403Forbidden, requirement.Reason, RefusalKind.SignInPolicy,
-            requirement.ToSignIn(providers.All), member.OrganisationName),
+            requirement.ToSignIn(providers, linked), member.OrganisationName),
         { Member: not null } => new(StatusCodes.Status403Forbidden, "You don't have permission to do this in this organisation."),
         _ => Missing,
     };
@@ -82,6 +82,6 @@ public sealed class RefusedAccess(IdentityProviders providers) : IAuthorizationM
         {
             { Succeeded: true } => next(http),
             { Challenged: true } => Refusals.WriteAsync(http, new(StatusCodes.Status401Unauthorized, "Your session has ended, or you haven't signed in yet.")),
-            _ => Refusals.WriteAsync(http, Refusals.Of(http.Items[typeof(MemberResult)] as MemberResult? ?? default, providers)),
+            _ => Refusals.WriteAsync(http, Refusals.Of(http.Items[typeof(MemberResult)] as MemberResult? ?? default, providers, Caller.Of(http.User)?.LinkedProviders ?? [])),
         };
 }

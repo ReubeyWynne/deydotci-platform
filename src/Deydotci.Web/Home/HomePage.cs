@@ -15,7 +15,8 @@ public sealed partial record ShowHome
 
 /// <summary>
 /// The landing page. A signed-in identity sees its organisations as a clean ledger and provisions new ones
-/// in a slide-over drawer. A visitor signs in through one of the registered providers.
+/// in a slide-over drawer. A visitor goes to the identity host, which finds their provider.
+/// This page never lists the providers, because each one belongs to a customer.
 /// </summary>
 public sealed record HomePage(SessionView Session) : Page
 {
@@ -28,9 +29,8 @@ public sealed record HomePage(SessionView Session) : Page
     ]);
 
     private Widget SignIn() => Shell.Section("Sign in", [
-        SignInLinks.For(Session.Providers, new ShowHome().Url),
-        Shell.Go(new ChooseSignIn(), "Other ways to sign in"),
-    ], "Choose your organisation's identity provider to continue.");
+        Shell.Go(new ChooseSignIn(), "Sign in"),
+    ], "Continue with your organisation's sign-in.");
 
     private Widget SignedIn() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 36, children: [
         Row(children: [
@@ -50,7 +50,7 @@ public sealed record HomePage(SessionView Session) : Page
                     Text(Labels.Of(organisation.Storage), TextStyle.Muted),
                 ]).Class("dc-ledger-row")),
             ]).Class("dc-ledger"),
-        Session.Providers.Count == 0 ? null : SignIns(),
+        Session.LinkedProviders.Count == 0 ? null : SignIns(),
         Shell.Drawer(ProvisionDrawer, "Provision a root organisation",
             Forms.Post(new ProvisionOrganisation(), "Provision a root organisation", [
                 Forms.Input("provision", "Organisation name", "name"),
@@ -65,12 +65,8 @@ public sealed record HomePage(SessionView Session) : Page
             "You become its founding administrator, with access to every unit."),
     ]);
 
-    private Widget SignIns()
-    {
-        var linked = Session.Providers.Where(provider => provider.Linked).Select(provider => provider.Name).ToArray();
-        return Shell.Section("Your sign-ins", [
-            Text(linked.Length == 0 ? "No provider is linked to this account." : "Linked: " + string.Join(", ", linked)).Class("linked-providers"),
-            SignInLinks.ToLink(Session.Providers.Where(provider => !provider.Linked)),
-        ], "Any linked provider opens this account. An organisation can choose which ones it accepts.");
-    }
+    private Widget SignIns() => Shell.Section("Your sign-ins", [
+        Text("Linked: " + string.Join(", ", Session.LinkedProviders.Select(provider => provider.Name))).Class("linked-providers"),
+        Shell.Go(new ChooseSignIn(Link: true), "Link another sign-in"),
+    ], "Any linked provider opens this account. Each organisation chooses which ones it accepts.");
 }

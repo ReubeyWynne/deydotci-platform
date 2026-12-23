@@ -27,7 +27,7 @@ public record ProvisioningRequest(
     Guid Id, string Name, string FounderName, StorageChoice Storage,
     Guid Organisation, Guid RootUnit, Guid Founder, Guid FounderMembership, Guid FounderGrant,
     ProvisioningStatus Status = ProvisioningStatus.Accepted, string? Failure = null,
-    StorageDecision? Decision = null)
+    StorageDecision? Decision = null, string? Provider = null)
 {
     /// <summary>What the founder reads when staff decline.</summary>
     public const string DeclinedReason = "Our staff declined the request for a dedicated database. You can provision the organisation with a shared database instead.";
@@ -36,12 +36,12 @@ public record ProvisioningRequest(
     /// Validates the inputs and allocates every ID. It throws before anything is stored, so a rejected form
     /// leaves no request, placement, tenant assignment or database. A dedicated database waits for staff to approve it.
     /// </summary>
-    public static ProvisioningRequest Create(Guid id, IdentityId founder, string name, string founderName, StorageChoice storage)
+    public static ProvisioningRequest Create(Guid id, IdentityId founder, string name, string founderName, StorageChoice storage, string? provider = null)
     {
         Provisioning.Validate(name, founderName, storage);
         return new(id, name.Trim(), founderName.Trim(), storage,
             RootOrganisationId.New().Value, OrganisationUnitId.New().Value, founder.Value, MembershipId.New().Value, GrantId.New().Value,
-            storage == StorageChoice.Dedicated ? ProvisioningStatus.AwaitingApproval : ProvisioningStatus.Accepted);
+            storage == StorageChoice.Dedicated ? ProvisioningStatus.AwaitingApproval : ProvisioningStatus.Accepted, Provider: provider);
     }
 
     /// <summary>Records what staff decided, or returns nothing when the request no longer waits for them.</summary>
@@ -57,9 +57,10 @@ public record ProvisioningRequest(
     public RootOrganisationId Root => new(Organisation);
 
     public ProvisionOrganisation Command() =>
-        new(new(Organisation), new(RootUnit), Name, new(Founder), FounderName, new(FounderMembership), new(FounderGrant));
+        new(new(Organisation), new(RootUnit), Name, new(Founder), FounderName, new(FounderMembership), new(FounderGrant), Provider);
 
-    /// <summary>Whether another submission is a retry of this one: the same founder with the same inputs.</summary>
+    /// <summary>Whether another submission is a retry of this one: the same founder with the same inputs. The first
+    /// submission's provider counts, because the founder may have signed in again since.</summary>
     public bool IsRetryOf(ProvisioningRequest other) =>
         other.Id == Id && other.Founder == Founder && other.Name == Name && other.FounderName == FounderName && other.Storage == Storage;
 

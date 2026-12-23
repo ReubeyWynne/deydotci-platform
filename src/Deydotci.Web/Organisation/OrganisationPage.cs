@@ -135,7 +135,7 @@ public sealed record OrganisationPage(OrganisationView View) : Page
     {
         var policy = View.SignInPolicy!;
         var accepted = policy.Providers.Count == 0
-            ? "Any trusted provider"
+            ? "Not chosen yet"
             : string.Join(" or ", policy.Providers.Select(key => policy.Available.FirstOrDefault(p => p.Key == key)?.Name ?? key));
         var maxAge = policy.MaxAgeMinutes is { } minutes
             ? Ages.FirstOrDefault(a => a.Value == minutes.ToString(CultureInfo.InvariantCulture)).Label ?? $"{minutes} minutes"
@@ -164,7 +164,7 @@ public sealed record OrganisationPage(OrganisationView View) : Page
         var provider = string.Join(",", policy.Providers);
         var age = policy.MaxAgeMinutes?.ToString(CultureInfo.InvariantCulture) ?? "";
         IEnumerable<(string Value, string Label)> providers =
-            [("", "Any provider that the platform trusts"), .. policy.Available.Select(p => (p.Key, "Only " + p.Name))];
+            policy.Available.Select(p => (p.Key, "Only " + p.Name));
         if (policy.Providers.Count > 1)
             providers = providers.Append((provider, string.Join(" or ", policy.Providers.Select(key => policy.Available.FirstOrDefault(p => p.Key == key)?.Name ?? key))));
         IEnumerable<(string Value, string Label)> ages = Ages.Any(a => a.Value == age) ? Ages : Ages.Append((age, $"{age} minutes"));
@@ -173,7 +173,7 @@ public sealed record OrganisationPage(OrganisationView View) : Page
 
         return Container(key: "edit-policy-form", child:
             Forms.Post(new ChangeSignInPolicy(View.Context.Id), "Set the sign-in policy", [
-                Forms.Choice("policy", "Accepted sign-ins", "providers", CurrentFirst(providers, provider), required: false),
+                Forms.Choice("policy", "Accepted sign-ins", "providers", CurrentFirst(providers, provider)),
                 Forms.Choice("policy", "Maximum age of a sign-in", "max-age", CurrentFirst(ages, age), required: false),
                 Forms.Submit("Save policy"),
             ], formKey: PolicyDrawer));

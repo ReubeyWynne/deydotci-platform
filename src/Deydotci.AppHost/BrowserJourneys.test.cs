@@ -269,11 +269,27 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await page.Locator("#kc-login").ClickAsync();
     }
 
+    /// <summary>Follows the provider's own link on an invitation. Everywhere else, a work email address leads to the provider.</summary>
+    internal static async Task ChooseProvider(IPage page, string provider)
+    {
+        if (new Uri(page.Url).AbsolutePath.StartsWith("/invitations/", StringComparison.Ordinal))
+        {
+            await Link(page, $"Sign in with {provider}").ClickAsync();
+            return;
+        }
+        await Link(page, "Sign in").ClickAsync();
+        await FindProvider(page, provider);
+    }
+
+    /// <summary>Fills in the identity host's page, which asks for a work email address.</summary>
+    internal static Task FindProvider(IPage page, string provider) =>
+        Submit(page, "Find your sign-in", "Continue", ("Work email address", $"someone@{provider.ToLowerInvariant()}.example"));
+
     /// <summary>Signs in with a new account at the provider, and creates an identity for it. Returns the account.</summary>
     internal static async Task<string> Register(PlatformFixture platform, IPage page, string provider, string name)
     {
         var account = await platform.NewAccountAsync(provider.ToLowerInvariant(), name);
-        await Link(page, $"Sign in with {provider}").ClickAsync();
+        await ChooseProvider(page, provider);
         await LogIn(page, provider.ToLowerInvariant(), account);
         await Submit(page, "Create your account", "Create account");
         return account;
@@ -319,7 +335,9 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Register(platform, ada, "Meridian", "Ada");
         var birch = await Provision(ada, "Birch");
         await Link(ada, "deydotci").ClickAsync();
-        await Link(ada, "Link Harbour").ClickAsync();
+        await Expect(ada.GetByText("Harbour")).ToHaveCountAsync(0);
+        await Link(ada, "Link another sign-in").ClickAsync();
+        await FindProvider(ada, "Harbour");
         await LogIn(ada, "harbour", await platform.NewAccountAsync("harbour", "Ada"));
         await Submit(ada, "Link this sign-in", "Link this sign-in");
         await Expect(ada.GetByText("Linked: Harbour, Meridian")).ToBeVisibleAsync();
@@ -332,7 +350,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 
         // Signing out ends the platform's session only. Meridian still knows the browser, so it shows no login page.
         await Submit(ada, "Sign out", "Sign out");
-        await Link(ada, "Sign in with Meridian").ClickAsync();
+        await ChooseProvider(ada, "Meridian");
         await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
         await ada.GotoAsync(birch);
         await Expect(ada.GetByText("This organisation doesn't accept the way you signed in.")).ToBeVisibleAsync();

@@ -17,6 +17,9 @@ public sealed class ProviderSettings
     public string ClientId { get; set; } = "";
     public string ClientSecret { get; set; } = "";
 
+    /// <summary>The domains of its people's work email addresses. A visitor types an address, and its domain leads here.</summary>
+    public string[] Domains { get; set; } = [];
+
     /// <summary>Where the host reads the provider's metadata, when it can't reach the address that browsers use.</summary>
     public string? MetadataAddress { get; set; }
 
@@ -25,12 +28,20 @@ public sealed class ProviderSettings
 }
 
 /// <summary>One OpenID Connect provider that this host trusts. <see cref="Key"/> is stable: addresses, tokens and organisations' policies refer to it.</summary>
-public sealed record Provider(string Key, string Name);
+/// <remarks>Each one belongs to a customer, so no page lists them to a visitor.</remarks>
+public sealed record Provider(string Key, string Name, IReadOnlyList<string> Domains)
+{
+    /// <summary>Whether the provider signs in the people of this email address. A subdomain needs an entry of its own.</summary>
+    public bool Serves(string email) => email.Trim().Split('@') is [{ Length: > 0 }, var domain] && Domains.Contains(domain, StringComparer.OrdinalIgnoreCase);
+}
 
 /// <summary>The registered providers. The host reads them from configuration at start-up.</summary>
 public sealed class Providers(IEnumerable<Provider> providers)
 {
     public IReadOnlyList<Provider> All { get; } = [.. providers];
+
+    /// <summary>The provider for a work email address. Only its domain matters, and the host stores no part of it.</summary>
+    public Provider? ForEmail(string email) => All.FirstOrDefault(provider => provider.Serves(email));
 
     public Provider Find(string key) => All.FirstOrDefault(provider => provider.Key == key)
         ?? throw new RefusedException(StatusCodes.Status404NotFound, "Nobody can sign in with this provider.");
@@ -62,7 +73,9 @@ public static partial class ProviderSignIn
     {
         var settings = configuration.GetSection("Auth:Providers").GetChildren()
             .Select(section => (section.Key, Value: section.Get<ProviderSettings>() ?? new())).ToArray();
-        authentication.Services.AddSingleton(new Providers(settings.Select(s => new Provider(s.Key, s.Value.Name))));
+        var shared = settings.SelectMany(s => s.Value.Domains).GroupBy(domain => domain, StringComparer.OrdinalIgnoreCase).FirstOrDefault(domain => domain.Count() > 1);
+        if (shared is not null) throw new InvalidOperationException($"The domain '{shared.Key}' can lead to only one provider.");
+        authentication.Services.AddSingleton(new Providers(settings.Select(s => new Provider(s.Key, s.Value.Name, s.Value.Domains))));
         authentication.AddCookie(PendingScheme, options =>
         {
             options.Cookie.Name = PendingScheme;
@@ -73,7 +86,7 @@ public static partial class ProviderSignIn
         foreach (var (key, provider) in settings)
         {
             // These are this host's own paths under /sign-in.
-            if (!KeyPattern().IsMatch(key) || key is CompletedSignIn.Development or "complete" or "failed" or "link" or "register")
+            if (!KeyPattern().IsMatch(key) || key is CompletedSignIn.Development or "complete" or "failed" or "find" or "link" or "register")
                 throw new InvalidOperationException($"'{key}' can't be a provider key. Use lower-case letters, digits and hyphens, and avoid this host's own words.");
             if (provider is { Name: "" } or { Authority: "" } or { ClientId: "" })
                 throw new InvalidOperationException($"The provider '{key}' needs a Name, an Authority and a ClientId.");

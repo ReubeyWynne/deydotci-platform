@@ -52,8 +52,8 @@ internal static class Shell
 
     public static Widget Hidden(string key, string name, string value) => new HiddenField(name, value);
 
-    public static Widget Input(string key, string label, string name, string value) =>
-        Field(label, TextField(Bind(key, name), name: name, required: true).Attr("value", value), key: Ident(key, name));
+    public static Widget Input(string key, string label, string name, string value, InputType type = default) =>
+        Field(label, TextField(Bind(key, name), type: type, name: name, required: true).Attr("value", value), key: Ident(key, name));
 
     public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]).Class("dc-form-actions");
 }
