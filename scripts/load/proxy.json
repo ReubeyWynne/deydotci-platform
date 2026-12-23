@@ -1,0 +1,14 @@
+{
+  "Logging": { "LogLevel": { "Default": "Error" } },
+  "ReverseProxy": {
+    "Routes": { "api": { "ClusterId": "api", "Match": { "Path": "{**all}" } } },
+    "Clusters": {
+      "api": {
+        "LoadBalancingPolicy": "RoundRobin",
+        "HealthCheck": { "Active": { "Enabled": true, "Path": "/health", "Interval": "00:00:01", "Timeout": "00:00:01" } },
+        "HttpRequest": { "ActivityTimeout": "00:00:30" },
+        "Destinations": { "platform": { "Address": "http://localhost:5120" }, "platform-2": { "Address": "http://localhost:5121" } }
+      }
+    }
+  }
+}

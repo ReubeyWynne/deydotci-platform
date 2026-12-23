@@ -123,6 +123,18 @@ dotnet inlay test --project Deydotci.AppHost -- --explicit only   # the cases th
 dotnet inlay test --project Deydotci.Platform   # the hosts and their rules
 ```
 
+### Measure live pages under load
+
+The load test runs release builds of two copies of the pages and two of the API, with empty databases. It needs Docker and Linux, and no test in CI runs it. [ADR 013](docs/adr/013-live-pages.md) has the results so far.
+
+```sh
+scripts/load/setup.sh build && scripts/load/setup.sh up
+taskset -c 3 dotnet run -c Release scripts/load/live-pages.cs -- delay   # or crash, or crowd
+scripts/load/setup.sh down
+```
+
+The hosts use cores 0 to 2, unless `CORES` names others. Compare only results from one machine.
+
 ## API
 
 Only the pages call the API. Each request carries the person's access token, which lasts five minutes. A development host describes the API at `/api/openapi.json`. The endpoints and the types in `Api/Contracts` are the only source. When you change one, write the new document and commit it:
