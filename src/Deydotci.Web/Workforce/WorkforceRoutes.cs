@@ -1,5 +1,6 @@
 using System.Text;
 using Deydotci.Web.Client;
+using Deydotci.Web.Live;
 using Deydotci.Web.Ui;
 
 namespace Deydotci.Web.Workforce;
@@ -8,7 +9,17 @@ namespace Deydotci.Web.Workforce;
 public sealed partial record ListWorkers(string Org, int? Page = null)
 {
     public static async Task<IResult> Handle(ListWorkers route, IPlatformApi api, CancellationToken cancellation) =>
-        new WorkersPage(await api.ListWorkers(route.Org, route.Page, cancellation));
+        new WorkersPage(await api.ListWorkers(route.Org, route.Page, cancellation), route.Page);
+}
+
+/// <summary>Keeps the list of an open workforce page current. The page states what it shows, and which release drew it.</summary>
+[Route("GET /orgs/{Org}/workers/live")]
+public sealed partial record WatchWorkers(string Org, string Release = "", string Version = "", string Choices = "", int? Page = null)
+{
+    [LiveStream]
+    internal static IResult Handle(WatchWorkers route, HttpContext http, IPlatformApi api, LiveStream live) =>
+        live.Follow(http, new(route.Org, [Areas.Workforce, Areas.Access, Areas.Organisation], route.Release, route.Version, new ListWorkers(route.Org, route.Page)),
+            async cancellation => new WorkersPage(await api.ListWorkers(route.Org, route.Page, cancellation), route.Page).Live(route.Choices));
 }
 
 [Route("POST /orgs/{Org}/workers")]

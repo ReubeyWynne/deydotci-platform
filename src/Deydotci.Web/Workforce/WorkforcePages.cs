@@ -1,42 +1,65 @@
 using System.Globalization;
+using System.Text;
+using System.Text.Json;
 using Deydotci.Web.Attendance;
+using Deydotci.Web.Live;
 using Deydotci.Web.SignIn;
 using Deydotci.Web.Ui;
 
 namespace Deydotci.Web.Workforce;
 
-/// <summary>The workers that the viewer can read, and the form that registers one.</summary>
-public sealed record WorkersPage(WorkersView View) : Page
+/// <summary>
+/// The workers that the viewer can read, and the form that registers one. The list stays current while the page is open.
+/// No patch touches the form, so nobody loses what they are typing.
+/// </summary>
+public sealed record WorkersPage(WorkersView View, int? Shown = null) : Page
 {
+    private const string List = "worker-list", Outdated = "worker-choices";
+
     public override string Title => $"Workforce of {View.Context.Name} · deydotci";
 
     private string Org => View.Context.Id;
 
+    private string Version => LiveStream.VersionOf(JsonSerializer.SerializeToUtf8Bytes(View, PlatformApiSerializerContext.Default.WorkersView));
+
+    /// <summary>Changes when the form to register a worker would offer something else.</summary>
+    private string Choices => LiveStream.VersionOf(Encoding.UTF8.GetBytes(string.Join('\n',
+        [.. View.WritableUnits.Select(unit => unit.Id + unit.Name), "", .. View.Employers.Select(employer => employer.Id + employer.Name)])));
+
     protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Workforce, [
-        Shell.Section("Workforce records", [
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                Expanded(Text($"Records you can read: {View.Paging.Total}").Class("total")),
-                Shell.Go(new ExportWorkers(Org), "Export CSV"),
-            ]),
-            View.Rows.Count == 0 ? null : DataList(View.Rows, [
-                new("Name", worker => Shell.Go(new ShowWorker(Org, worker.Id), worker.Name)) { Width = ColumnWidth.Flex() },
-                new("Units", worker => Text(string.Join(", ", worker.Units))) { Width = ColumnWidth.Flex() },
-                new("Employers", worker => Text(string.Join(", ", worker.Employers))) { Width = ColumnWidth.Flex() },
-                new("Status", worker => Shell.Dot(worker.Status)),
-            ], worker => worker.Id),
-            Shell.Pages(View.Paging, page => new ListWorkers(Org, page)),
-        ], "People who work in your units, will start there, or left from there."),
-        View.WritableUnits.Count == 0 ? null : Shell.Section("Register a worker", [
-            View.Employers.Count == 0 ? Text("This organisation has no employer yet. An administrator of the whole organisation adds one on the overview page.") : Forms.Post(new RegisterWorker(Org), "Register a worker", [
-                Forms.Input("worker", "Name", "name"),
-                Forms.Employers("worker", View.Employers),
-                Forms.Units("worker", "Unit", "unit", View.WritableUnits),
-                Forms.Input("worker", "First day", "first-day", type: InputType.Date),
-                Forms.Hidden("worker", "worker", Forms.NewId()),
-                Forms.Submit("Register worker"),
+        LiveStream.Content(new WatchWorkers(Org, LiveStream.Release, Version, Choices, Shown), [
+            Workers(),
+            LiveStream.Notice(Outdated),
+            View.WritableUnits.Count == 0 ? null : Shell.Section("Register a worker", [
+                View.Employers.Count == 0 ? Text("This organisation has no employer yet. An administrator of the whole organisation adds one on the overview page.") : Forms.Post(new RegisterWorker(Org), "Register a worker", [
+                    Forms.Input("worker", "Name", "name"),
+                    Forms.Employers("worker", View.Employers),
+                    Forms.Units("worker", "Unit", "unit", View.WritableUnits),
+                    Forms.Input("worker", "First day", "first-day", type: InputType.Date),
+                    Forms.Hidden("worker", "worker", Forms.NewId()),
+                    Forms.Submit("Register worker"),
+                ]),
             ]),
         ]),
     ], heading: "Workforce");
+
+    /// <summary>The list for a page whose form offers <paramref name="choices"/>, with a note when that form is out of date.</summary>
+    internal LiveView Live(string choices) => new(Version, Patch.Widgets(Workers(), choices == Choices ? LiveStream.Notice(Outdated)
+        : LiveStream.Notice(Outdated, "The units or employers that you can choose have changed since you opened this page. Reload it before you register a worker.", Shell.Go(new ListWorkers(Org, Shown), "Reload the page"))));
+
+    private Widget Workers() => Container(key: List, child: Shell.Section("Workforce records", [
+        Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
+            Expanded(Text($"Records you can read: {View.Paging.Total}").Class("total")),
+            Shell.Go(new ExportWorkers(Org), "Export CSV"),
+        ]),
+        View.Rows.Count == 0 ? null : DataList(View.Rows, [
+            new("Name", worker => Shell.Go(new ShowWorker(Org, worker.Id), worker.Name)) { Width = ColumnWidth.Flex() },
+            new("Units", worker => Text(string.Join(", ", worker.Units))) { Width = ColumnWidth.Flex() },
+            new("Employers", worker => Text(string.Join(", ", worker.Employers))) { Width = ColumnWidth.Flex() },
+            new("Status", worker => Shell.Dot(worker.Status)),
+        ], worker => worker.Id),
+        Shell.Pages(View.Paging, page => new ListWorkers(Org, page)),
+    ], "People who work in your units, will start there, or left from there."));
 }
 
 /// <summary>

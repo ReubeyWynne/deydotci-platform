@@ -10,7 +10,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Deydotci.AppHost;
 
 /// <summary>
-/// The live members page in a real browser, with two copies of the pages and two of the API behind proxies. The rules behind
+/// The live members and workforce pages in a real browser, with two copies of the pages and two of the API behind proxies. The rules behind
 /// the stream have their own checks in Deydotci.Platform and Deydotci.Web.
 /// </summary>
 [Collection(BrowserTests.Name)]
@@ -104,6 +104,30 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         }
         Assert.Equal(0, loads);
         await Expect(watching.Locator("#live-status")).ToBeEmptyAsync();
+    }
+
+    [Fact]
+    public async Task ANewWorkerAppearsBesideAHalfFilledForm()
+    {
+        var changing = await platform.NewPersonAsync();
+        await Register(platform, changing, "Harbour", "Ada");
+        var path = await Provision(changing, "Hazel");
+        await Submit(changing, "Add an employer", "Add employer");
+        await changing.GotoAsync(new Uri(platform.Proxy, path + "/workers").ToString());
+        var watching = await changing.Context.NewPageAsync();
+        await watching.GotoAsync(changing.Url);
+        var name = Form(watching, "Register a worker").GetByLabel("Name", new() { Exact = true });
+        await name.FillAsync(Draft);
+
+        await Submit(changing, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await Expect(Link(changing, "Nell")).ToBeVisibleAsync();
+        await Expect(Link(watching, "Nell")).ToBeVisibleAsync();
+        await Expect(watching.GetByText("Records you can read: 1")).ToBeVisibleAsync();
+        await Expect(name).ToHaveValueAsync(Draft);
+        await Expect(name).ToBeFocusedAsync();
+        // The link belongs to the new list, and still loads a whole document.
+        await Link(watching, "Nell").ClickAsync();
+        await Expect(watching).ToHaveURLAsync(new Regex("/workers/[0-9a-f]{32}$"));
     }
 
     [Fact]

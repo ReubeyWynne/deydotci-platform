@@ -53,7 +53,7 @@ Auth__Providers__acme__ClientId="deydotci"
 Auth__Providers__acme__ClientSecret="..."
 ```
 
-The pages are native HTML forms, so they work while Datastar's CDN is unreachable. The members list also updates itself while it is open, which needs Datastar.
+The pages are native HTML forms, so they work while Datastar's CDN is unreachable. The members list and the workforce list also update themselves while they are open, which needs Datastar.
 
 To run two copies of the pages and two of the API behind proxies, set `Platform__Copies=2`. [ADR 013](docs/adr/013-live-pages.md) says what a proxy in production must do.
 
