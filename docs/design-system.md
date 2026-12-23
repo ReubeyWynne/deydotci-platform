@@ -8,7 +8,7 @@ deydotci manages organisations, delegated authority, employment history, confide
 
 - **Palette ("Parchment & Oxblood")**: Warm stone paper grounds, espresso-charcoal ink, a single restrained oxblood focal accent for active navigation, links and focus rings, plus muted sage/ochre/brick status hues.
 - **Typography**: Editorial optical-size serif (`Newsreader`) for page headlines and hero figures, crisp humanist sans (`Instrument Sans`) for UI, navigation, section titles, and tables, and `IBM Plex Mono` strictly for opaque IDs, invitation links, UTC audit timestamps, and disclosed secrets.
-- **Geometry & rhythm**: Open paper canvas with hairline horizontal rules (`PanelStyle = "ruled"`) instead of nested bordered boxes. Soft `3–6px` corners and a warm tinted sidebar rail give structure without visual noise.
+- **Geometry & rhythm**: Open paper canvas with hairline horizontal rules (`PanelStyle = "ruled"`) instead of nested bordered boxes. Rounded corners (`6px` for small parts, `10px` for controls, `16px` for dialogs and sheets) and a warm tinted sidebar rail give structure without visual noise.
 - **Motion**: `MotionStyles.Precise` — crisp, restrained transitions naming explicit CSS properties only (never `transition: all`). Always honour `prefers-reduced-motion: reduce`.
 - **Colour scheme**: Follows the operating system automatically via CSS `light-dark()`. One button cycles between the system's mode, light and dark, and shows the icon of the current mode. It sits in the top bar of the pages and below the card on the identity host. Hyper keeps the choice in the `hw-theme` cookie, so the server sends each page in the right mode.
 
@@ -101,7 +101,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - **The top bar says who and where.** The signed-in person's display name opens a menu with Profile, Organisations and Sign out. A mouse opens it by pointing, and a tap or click also works. Beside it, the organisation's name opens the organisation picker. The search and the colour mode are square icon buttons on the right.
 - **The organisation picker searches on the server.** It shows at most ten organisations and says when there are more, because one person can belong to very many. Enter opens the best match. No page loads the whole list, except the list of organisations on the home page.
 - **Areas move with the screen.** They are a rail beside the page from `900px`, and a bar at the bottom below that. There is no menu button.
-- **Phones keep frequent actions near the thumb** (`<= 640px`). The page's one primary action floats above the areas, and menus and pickers open from the bottom edge. A picker's search field sits below its results, so it doesn't move while they change.
+- **Phones keep frequent actions near the thumb** (`<= 640px`). All of the page's actions float together above the areas in one rounded cluster, and menus and pickers open from the bottom edge. A picker's search field sits below its results, so it doesn't move while they change.
 - **`⌘K` / `Ctrl+K` search**: Jump to any area of the open organisation, or to another organisation, without touching the mouse.
 - **Hierarchical `Kit.Tree`**: Render the organisation chart as an accessible WAI-ARIA tree with arrow-key navigation and contextual `+ Sub-unit` buttons that pre-select the parent unit in the drawer.
 - **Instant filtering & search**: Client-side instant filtering on loaded lists (members, disclosure audit); server-side debounced `?q=` search on Workforce records.

@@ -1021,20 +1021,47 @@ body {
   .dc-account-name {
     font-size: 1.0625rem;
   }
-  /* The page's one primary action stays above the areas, where a thumb reaches it. */
-  .dc-shell .dc-page-head-actions > [data-hw-variant='primary'] {
+  /* All of the page's actions float together above the areas, where a thumb reaches them. */
+  .dc-shell,
+  .dc-frame {
+    --dc-cluster-bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  }
+  .dc-shell {
+    --dc-cluster-bottom: calc(var(--dc-nav-height) + env(safe-area-inset-bottom) + 0.75rem);
+  }
+  .dc-page-head-actions {
     position: fixed;
     inset-inline-end: 1rem;
-    bottom: calc(var(--dc-nav-height) + env(safe-area-inset-bottom) + 0.75rem);
+    bottom: var(--dc-cluster-bottom);
     z-index: 9;
+    max-width: calc(100vw - 2rem);
+    gap: 0.25rem;
+    border-radius: 999px;
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
   }
-  .dc-shell:has(.dc-page-head-actions > [data-hw-variant='primary']) {
+  .dc-page-head-actions:has(> * + *, > .dc-week-nav, > .ui-outline) {
+    padding: 0.25rem;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface-raised);
+  }
+  .dc-page-head-actions > *,
+  .dc-week-nav a {
+    border-radius: 999px;
+  }
+  .dc-page-head-actions > .ui-outline,
+  .dc-page-head-actions > .dc-week-nav {
+    border-color: transparent;
+    background: transparent;
+  }
+  .dc-page-head-actions > .dc-week-nav a {
+    border: 0;
+  }
+  :is(.dc-shell, .dc-frame):has(.dc-page-head-actions) {
     .dc-canvas {
-      padding-bottom: 5.5rem;
+      padding-bottom: 6rem;
     }
     .ui-toast-region {
-      inset-block-end: calc(var(--dc-nav-height) + 4.5rem);
+      inset-block-end: calc(var(--dc-cluster-bottom) + 4rem);
     }
   }
   /* Menus and finders open from the bottom edge. The search field sits below its results, so it stays put as they change. */

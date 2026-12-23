@@ -604,9 +604,14 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
             }
         }
 
-        // On a phone, the areas and the page's primary action sit in the lower part of the screen.
+        // On a phone, the areas and all of the page's actions sit in the lower part of the screen.
         await ada.GotoAsync(alder + "/members");
-        foreach (var control in new[] { Link(ada, "Workforce"), ada.GetByRole(AriaRole.Button, new() { Name = "Invite member", Exact = true }) })
+        foreach (var control in new[]
+        {
+            Link(ada, "Workforce"),
+            ada.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }),
+            ada.GetByRole(AriaRole.Button, new() { Name = "Invite member", Exact = true }),
+        })
             Assert.True((await control.BoundingBoxAsync())!.Y > 844 * 2 / 3);
     }
 }

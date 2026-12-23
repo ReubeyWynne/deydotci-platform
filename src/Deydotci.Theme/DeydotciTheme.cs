@@ -59,9 +59,9 @@ public static class DeydotciTheme
         .With(TextRoles.Body, Length.Rem(0.9375), FontWeight.W400)
         .With(TextRoles.Small, Length.Rem(0.8125), FontWeight.W400)
         // Geometry & structure.
-        .With(CoreTokens.RadiusSm, 3)
-        .With(CoreTokens.RadiusMd, 4)
-        .With(CoreTokens.RadiusLg, 6)
+        .With(CoreTokens.RadiusSm, 6)
+        .With(CoreTokens.RadiusMd, 10)
+        .With(CoreTokens.RadiusLg, 16)
         .With(Tokens.ControlHeight, 34)
         .With(Tokens.TouchTarget, 44)
         .With(Tokens.ControlPadding, 12)

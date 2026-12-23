@@ -55,7 +55,7 @@ internal static class Shell
                     Headline(heading),
                     subtitle is null ? null : Subtitle(subtitle),
                 ]).Class("dc-page-head-copy")),
-                actions is { Count: > 0 } ? Row(children: actions).Class("dc-page-head-actions") : null,
+                actions?.Any(action => action is not null) == true ? Row(children: actions).Class("dc-page-head-actions") : null,
             ]).Class("dc-page-head");
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [head, .. content, .. overlays ?? []]).Class("dc-page");
     }
