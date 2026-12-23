@@ -643,6 +643,11 @@ body {
   color: var(--ui-ink-muted);
 }
 
+/* The kit gives the body of a compact dialog no padding of its own. */
+.ui-dialog-compact {
+  --hw-dialog-padding: 1rem;
+}
+
 /* Slide-over Drawer (desktop inline-end rail, mobile swipe-down bottom sheet) */
 .dc-drawer.ui-sheet {
   --hw-dialog-width: 30rem;
