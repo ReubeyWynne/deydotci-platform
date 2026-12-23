@@ -88,11 +88,16 @@ internal static class Forms
         Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");
 
     /// <summary>
-    /// The part that every accepted form adds to its patch: it closes the form's overlay, makes a live list read again, and
-    /// says <paramref name="message"/>.
+    /// The part that every accepted form adds to its patch: it closes the form's overlay and empties the form, makes a live
+    /// list read again, and says <paramref name="message"/>.
     /// </summary>
     public static Patch Accepted(string message, Key? overlay = null) =>
-        (overlay is { } form ? Patch.Run(Command.Close(form)) : Patch.None) + LiveRegion.ReadAgain() + Shell.ToastPatch(message);
+        (overlay is { } form ? Patch.Run(Command.Close(form)) + Empty(form) : Patch.None) + LiveRegion.ReadAgain() + Shell.ToastPatch(message);
+
+    /// <summary>A patch keeps what a person typed, so only a reset stops the next record from starting with the last one's values.</summary>
+#pragma warning disable HW0004 // A key holds only letters, digits, hyphens and underscores.
+    private static Patch Empty(Key overlay) => Patch.Script($"document.querySelector('[id=\"{overlay.Value}\"] form')?.reset()");
+#pragma warning restore HW0004
 
     /// <summary>
     /// An ID that the form carries, so that a repeated submission finds the first one's work. It is in time order, which

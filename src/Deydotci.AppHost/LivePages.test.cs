@@ -181,7 +181,12 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await OpenDrawerAndSubmit(changing, "Add employer", "Add an employer", "Add employer");
         await Expect(changing.Locator(".employer")).ToHaveCountAsync(1);
         await changing.GotoAsync(new Uri(platform.Proxy, path + "/workers").ToString());
-        Task RegisterWorker(string name) => OpenDrawerAndSubmit(changing, "Register worker", "Register a worker", "Register worker", ("Name", name), ("First day", "2026-01-05"));
+        var form = Form(changing, "Register a worker");
+        async Task RegisterWorker(string name)
+        {
+            await OpenDrawerAndSubmit(changing, "Register worker", "Register a worker", "Register worker", ("Name", name), ("First day", "2026-01-05"));
+            await Expect(form).ToBeHiddenAsync();
+        }
         await RegisterWorker("Nell");
         await Expect(Link(changing, "Nell")).ToBeVisibleAsync();
 
@@ -192,10 +197,14 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await search.PressSequentiallyAsync("Sol");
         await Expect(watching.GetByText("No workers match")).ToBeVisibleAsync();
 
-        await changing.ReloadAsync();
+        // A saved form is empty again, so the next worker doesn't start with the last one's details.
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Register worker", Exact = true }).First.ClickAsync();
+        await Expect(form.GetByLabel("Name", new() { Exact = true })).ToHaveValueAsync("");
+        await Expect(form.GetByLabel("First day", new() { Exact = true })).ToHaveValueAsync("");
+        await changing.Keyboard.PressAsync("Escape");
+        await Expect(form).ToBeHiddenAsync();
         await RegisterWorker("Nora");
         await Expect(Link(changing, "Nora")).ToBeVisibleAsync();
-        await changing.ReloadAsync();
         await RegisterWorker("Sol");
         await Expect(Link(watching, "Sol")).ToBeVisibleAsync();
         await Expect(watching.GetByText("Records you can read: 1")).ToBeVisibleAsync();
