@@ -25,7 +25,7 @@ A list on an open page went out of date until someone reloaded it. The pages and
 - A stream request doesn't count as activity. The cookie keeps the time of the last other request, so a page that stays open doesn't extend the 12-hour limit. Deyci hasn't decided this yet, and `Session.NoteActivity` is the only place to change.
 - The page works without the stream, and without script.
 
-The members list and the workforce list are live. The pages that follow the setup of an organisation, or a join, still reload themselves through the `Refresh` header. They last a second or two and hold no form, and the header works without script. Their progress is in the control plane, which sends no signals.
+The members list and the workforce list are live. The pages that follow the setup of an organisation, or a join, still reload themselves through the `Refresh` header. They usually last seconds and hold no form, and the header works without script. Their progress is in the control plane, which sends no signals.
 
 ## What the hosts need
 
