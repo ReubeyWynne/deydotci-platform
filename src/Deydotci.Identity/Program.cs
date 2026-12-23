@@ -5,6 +5,7 @@ using Deydotci.Identity.SignIn;
 using Deydotci.Identity.Tokens;
 using Deydotci.Identity.Ui;
 using Deydotci.SessionKeys;
+using Deydotci.Theme;
 using Hyper.Generated;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -61,8 +62,7 @@ builder.Services.AddOpenIddict()
 
 builder.Services.AddHyper(options =>
 {
-    options.UseHyperUI();
-    options.AddCss(Shell.Css);
+    options.UseDeydotciTheme();
     options.VerifyTemplates = builder.Environment.IsDevelopment();
 });
 
@@ -80,6 +80,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 TokenEndpoints.Map(app);
 app.MapHyperAssets();
+app.MapDeydotciThemeAssets();
 app.MapGet("/health", () => Results.Ok());
 var pages = app.MapGroup("");
 pages.AddEndpointFilter(MessagePage.ShowRefusalsAsync);

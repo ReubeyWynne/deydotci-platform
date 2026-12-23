@@ -5,37 +5,51 @@ using Deydotci.Web.Workforce;
 
 namespace Deydotci.Web.Attendance;
 
-/// <summary>One week of time in the units where the viewer can read it, day by day.</summary>
+/// <summary>One week of time in the units where the viewer can read it, rendered as a warm editorial ledger.</summary>
 public sealed record TimePage(TimeView View) : Page
 {
     public override string Title => $"Attendance of {View.Context.Name} · deydotci";
 
     private string Org => View.Context.Id;
 
-    protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Attendance, [
-        Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 16, children: [
-            Expanded(Headline(TimeForm.Week(View.Monday))),
-            Shell.Go(new ListTime(Org, View.Monday.AddDays(-7)), "Previous"),
-            Shell.Go(new ListTime(Org, View.Monday.AddDays(7)), "Next"),
-        ]),
+    protected override Widget Scaffold() => Shell.Organisation(
+        View.Context,
+        Area.Attendance,
+        [
+            Summary(),
+            Entries(),
+        ],
+        heading: TimeForm.Week(View.Monday),
+        subtitle: "Recorded and approved time for the units in your scope.",
+        actions: [
+            Row(children: [
+                Shell.Go(new ListTime(Org, View.Monday.AddDays(-7)), "Previous", "dc-week-link"),
+                Shell.Go(new ListTime(Org), "This week", "dc-week-link"),
+                Shell.Go(new ListTime(Org, View.Monday.AddDays(7)), "Next", "dc-week-link"),
+            ]).Class("dc-week-nav"),
+        ]);
+
+    internal Widget Summary() => Container(key: "time-summary", child:
+        View.Rows.Count == 0 ? null : Row(children: [
+            Shell.Kpi(TimeForm.Length(View.WaitingMinutes), "Waiting for approval", "waiting"),
+            Shell.Kpi(TimeForm.Length(View.ApprovedMinutes), "Approved", "approved"),
+            Shell.Kpi(View.Paging.Total.ToString(CultureInfo.InvariantCulture), View.Paging.Total == 1 ? "Entry" : "Entries"),
+        ]).Class("dc-kpis"));
+
+    internal Widget Entries() => Column(key: "time-list", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
         View.Rows.Count == 0
             ? Text("Nobody has recorded time for this week in the units that you can read. Open a worker to record some.", TextStyle.Muted)
-            : Row(spacing: 40, children: [Figure("Waiting for approval", View.WaitingMinutes, "waiting"), Figure("Approved", View.ApprovedMinutes, "approved")]),
+            : null,
         .. View.Rows.GroupBy(entry => entry.Worked.Day).Select(day => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             Heading(HeadingLevel.H2, TimeForm.LongDay(day.Key), TextStyle.Title).Class("day-title"),
             .. day.Select(Entry),
         ])),
         Shell.Pages(View.Paging, page => new ListTime(Org, View.Monday, page)),
-    ], heading: null);
-
-    private static Widget Figure(string label, int minutes, string name) => Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
-        Tabular(TimeForm.Length(minutes)).Class("figure"),
-        Text(label, TextStyle.Muted),
-    ]).Class(name);
+    ]);
 
     private Widget Entry(TimeEntryView entry) => Row(children: [
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
-            Shell.Go(new ShowTime(Org, entry.WorkerId, entry.Id), entry.Worker).Class("plain entry-name"),
+            Shell.Go(new ShowTime(Org, entry.WorkerId, entry.Id), entry.Worker, "dc-plain-link entry-name"),
             Text(entry.Unit, TextStyle.Muted),
         ]),
         Tabular(TimeForm.Times(entry.Worked)).Class("entry-times"),
@@ -52,25 +66,40 @@ public sealed record TimePage(TimeView View) : Page
         ]);
 }
 
-/// <summary>One entry, what the viewer may do with it, and everything that happened to it.</summary>
+/// <summary>One entry, what the viewer may do with it, and its chronological history. Dialogs live outside morphed regions.</summary>
 public sealed record TimeEntryPage(TimeDetailView View) : Page
 {
-    private const string Correct = "correct-time", Void = "void-time";
+    public const string CorrectDrawer = "correct-time";
+    public const string VoidDialog = "void-time";
 
     public override string Title => $"Time of {View.Entry.Worker} · deydotci";
 
     private string Org => View.Context.Id;
     private TimeEntryView Entry => View.Entry;
 
-    protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Attendance, [
-        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 6, children: [
+    protected override Widget Scaffold() => Shell.Organisation(
+        View.Context,
+        Area.Attendance,
+        [
+            DetailBody(),
+        ],
+        heading: $"{Entry.Worker}, {TimeForm.LongDay(Entry.Worked.Day)}",
+        breadcrumb: Row(children: [
             Shell.Go(new ListTime(Org, Entry.Worked.Day), "Back to the week"),
-            Headline($"{Entry.Worker}, {TimeForm.LongDay(Entry.Worked.Day)}"),
-        ]),
-        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
-            Tabular(TimeForm.Times(Entry.Worked)).Class(Entry.Status == TimeState.Voided ? "hero voided" : "hero"),
+        ]).Class("dc-breadcrumb"),
+        actions: [
+            Shell.Go(new ShowWorker(Org, Entry.WorkerId), "Open worker", "ui-btn ui-outline"),
+        ],
+        overlays: [
+            !Entry.CanChange ? null : Shell.Drawer(CorrectDrawer, "Correct this time", CorrectForm()),
+            !Entry.CanChange ? null : CompactDialog(VoidDialog, "Void this time", VoidForm()).Attr("role", "alertdialog"),
+        ]);
+
+    internal Widget DetailBody() => Column(key: "time-detail-body", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 28, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+            Tabular(TimeForm.Times(Entry.Worked)).Class(Entry.Status == TimeState.Voided ? "dc-hero voided" : "dc-hero"),
             Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 16, children: [
-                Text($"{TimeForm.Length(Entry.Worked.Minutes)} worked"),
+                Text($"{TimeForm.Length(Entry.Worked.Minutes)} worked").Class("dc-num"),
                 Shell.Dot(Entry.Status),
             ]),
         ]),
@@ -85,29 +114,34 @@ public sealed record TimeEntryPage(TimeDetailView View) : Page
                 SubmitButton("Approve"),
                 TimeForm.Revision("approve", Entry),
             ]),
-            !Entry.CanChange ? null : Button("Correct", variant: ButtonVariant.Outline, command: Command.ShowModal(Correct)),
-            !Entry.CanChange ? null : Button("Void", variant: ButtonVariant.Ghost, command: Command.ShowModal(Void)),
-            Expanded(SizedBox()),
-            Shell.Go(new ShowWorker(Org, Entry.WorkerId), "Open worker"),
+            !Entry.CanChange ? null : Button("Correct", variant: ButtonVariant.Outline, command: Command.ShowModal(CorrectDrawer)),
+            !Entry.CanChange ? null : Button("Void", variant: ButtonVariant.Ghost, command: Command.ShowModal(VoidDialog)),
         ]),
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             Heading(HeadingLevel.H2, "History", TextStyle.Title).Class("day-title"),
             .. View.Changes.Reverse().Select(Change),
         ]).Class("changes"),
-        !Entry.CanChange ? null : Dialog(Correct, "Correct this time", Forms.Post(new CorrectWorkedTime(Org, Entry.WorkerId, Entry.Id), "Correct this time", [
+    ]);
+
+    internal Widget CorrectForm() => Container(key: "correct-time-form", child: !Entry.CanChange ? null :
+        Forms.Post(new CorrectWorkedTime(Org, Entry.WorkerId, Entry.Id), "Correct this time", [
             TimeForm.Fields("correct", Entry.Worked),
             Forms.Choice("correct", "Reason", "reason", Enum.GetValues<TimeCorrection>()),
             TimeForm.Revision("correct", Entry),
             Entry.Status == TimeState.Approved ? Text("The corrected time needs approval again.", TextStyle.Muted) : null,
             Forms.Submit("Save correction"),
-        ])),
-        !Entry.CanChange ? null : Dialog(Void, "Void this time", Forms.Post(new VoidWorkedTime(Org, Entry.WorkerId, Entry.Id), "Void this time", [
+        ], formKey: CorrectDrawer));
+
+    internal Widget VoidForm() => Container(key: "void-time-form", child: !Entry.CanChange ? null :
+        Forms.Post(new VoidWorkedTime(Org, Entry.WorkerId, Entry.Id), "Void this time", [
             Text("Voided time never counts again. If it was worked after all, record it again."),
             Forms.Choice("void", "Reason", "reason", Enum.GetValues<TimeVoiding>()),
             TimeForm.Revision("void", Entry),
-            Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton("Void time", ButtonVariant.Danger)]),
-        ])),
-    ], heading: null);
+            Row(mainAxisAlignment: MainAxisAlignment.End, spacing: 8, children: [
+                Button("Cancel", variant: ButtonVariant.Outline, command: Command.Close(VoidDialog)).Attr("autofocus"),
+                SubmitButton("Void time", ButtonVariant.Danger),
+            ]).Class("dc-form-actions"),
+        ], formKey: VoidDialog));
 
     private static Widget Fact(string label, string value) => Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [Text(label, TextStyle.Muted), Text(value)]);
 

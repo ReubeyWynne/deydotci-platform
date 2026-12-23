@@ -53,7 +53,7 @@ public sealed record InvitationPage(InvitationView Invitation, ShowInvitation Ad
             Text($"You are invited as {Invitation.DisplayName}."),
             Session.Account is null
                 ? SignInLinks.For(Session.Providers, Address.Url)
-                : Forms.Post(new AcceptInvitation(Address.Secret), "Accept the invitation", [Forms.Submit("Accept the invitation")]),
+                : Forms.Post(new AcceptInvitation(Address.Secret), "Accept the invitation", [Forms.Submit("Accept the invitation")], enhance: false),
         ], Session.Account is null ? "Sign in first. If you already have an account here, use the same sign-in as before." : null),
     ]);
 }

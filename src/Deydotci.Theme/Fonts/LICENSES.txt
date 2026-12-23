@@ -1,0 +1,16 @@
+Embedded font licenses for Deydotci.Theme (all SIL Open Font License 1.1):
+
+1. Newsreader (variable optical-size & weight, Latin subset)
+   Source: @fontsource-variable/newsreader (Google Fonts / Production Type)
+   Files: newsreader-latin.woff2, newsreader-latin-italic.woff2
+   License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+
+2. Instrument Sans (variable weight, Latin subset)
+   Source: @fontsource-variable/instrument-sans (Google Fonts / Rodrigo Fuenzalida)
+   File: instrument-sans-latin.woff2
+   License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+
+3. IBM Plex Mono (weights 400 and 500, Latin subset)
+   Source: @fontsource/ibm-plex-mono (IBM Corp.)
+   Files: ibm-plex-mono-400.woff2, ibm-plex-mono-500.woff2
+   License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL

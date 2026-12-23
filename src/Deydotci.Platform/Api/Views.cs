@@ -21,7 +21,8 @@ public static class Views
     public static OrganisationContext ToContext(this SignedInMember member, DateTimeOffset now) => new(member.Tenant, member.Chart.Name, member.Access.DisplayName,
         AccessPolicy.PermittedUnits(member.Access, member.Chart, PermissionKey.AccessDelegate, now).Count > 0,
         member.Access.HoldsAnywhere(PermissionKey.WorkforceAudit, now),
-        member.Access.HoldsAnywhere(PermissionKey.AttendanceRead, now));
+        member.Access.HoldsAnywhere(PermissionKey.AttendanceRead, now),
+        member.Organisations ?? []);
 
     public static UnitView[] ToTree(this OrganisationChart chart) =>
         [.. chart.InTreeOrder().Select(unit => new UnitView(unit.Id.ToString(), unit.Name, chart.Depth(unit.Id)))];

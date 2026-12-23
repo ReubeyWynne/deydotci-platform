@@ -32,30 +32,57 @@ public sealed partial record RecordWorkedTime(string Org, string Worker, string 
 [Route("POST /orgs/{Org}/workers/{Worker}/time/{Entry}")]
 public sealed partial record CorrectWorkedTime(string Org, string Worker, string Entry)
 {
-    public static async Task<IResult> Handle(CorrectWorkedTime route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(CorrectWorkedTime route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
         await api.CorrectTime(route.Org, route.Worker, route.Entry, new() { Revision = form.Revision(), Times = TimeForm.Read(form), Reason = form.Choice<TimeCorrection>("reason") }, cancellation);
-        return Results.Redirect(new ShowTime(route.Org, route.Worker, route.Entry).Url);
+        if (!http.IsDatastar()) return Results.Redirect(new ShowTime(route.Org, route.Worker, route.Entry).Url);
+        var page = new TimeEntryPage(await api.GetTime(route.Org, route.Worker, route.Entry, cancellation));
+        return Patch.Combine([
+            Shell.CloseOverlay(TimeEntryPage.CorrectDrawer),
+            Patch.Widgets(page.DetailBody(), page.CorrectForm(), page.VoidForm()),
+            Shell.ToastPatch("Saved correction."),
+        ]);
     }
 }
 
-/// <summary>Returns to the week and page of the list, so that someone can approve one entry after another.</summary>
+/// <summary>One-click approval: Datastar patches KPIs and row in place without losing scroll position.</summary>
 [Route("POST /orgs/{Org}/workers/{Worker}/time/{Entry}/approval")]
 public sealed partial record ApproveWorkedTime(string Org, string Worker, string Entry)
 {
-    public static async Task<IResult> Handle(ApproveWorkedTime route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(ApproveWorkedTime route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
         await api.ApproveTime(route.Org, route.Worker, route.Entry, new() { Revision = form.Revision() }, cancellation);
-        return Results.Redirect(form.Date("day") is { } day ? new ListTime(route.Org, day, form.Number("page")).Url : new ShowTime(route.Org, route.Worker, route.Entry).Url);
+        var day = form.Date("day");
+        if (!http.IsDatastar())
+            return Results.Redirect(day is { } d ? new ListTime(route.Org, d, form.Number("page")).Url : new ShowTime(route.Org, route.Worker, route.Entry).Url);
+        if (day is { } weekDay)
+        {
+            var page = new TimePage(await api.ListTime(route.Org, weekDay, form.Number("page"), cancellation));
+            return Patch.Combine([
+                Patch.Widgets(page.Summary(), page.Entries()),
+                Shell.ToastPatch("Approved time entry."),
+            ]);
+        }
+        var detail = new TimeEntryPage(await api.GetTime(route.Org, route.Worker, route.Entry, cancellation));
+        return Patch.Combine([
+            Patch.Widgets(detail.DetailBody(), detail.CorrectForm(), detail.VoidForm()),
+            Shell.ToastPatch("Approved time entry."),
+        ]);
     }
 }
 
 [Route("POST /orgs/{Org}/workers/{Worker}/time/{Entry}/void")]
 public sealed partial record VoidWorkedTime(string Org, string Worker, string Entry)
 {
-    public static async Task<IResult> Handle(VoidWorkedTime route, FormInput form, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(VoidWorkedTime route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
         await api.VoidTime(route.Org, route.Worker, route.Entry, new() { Revision = form.Revision(), Reason = form.Choice<TimeVoiding>("reason") }, cancellation);
-        return Results.Redirect(new ShowTime(route.Org, route.Worker, route.Entry).Url);
+        if (!http.IsDatastar()) return Results.Redirect(new ShowTime(route.Org, route.Worker, route.Entry).Url);
+        var detail = new TimeEntryPage(await api.GetTime(route.Org, route.Worker, route.Entry, cancellation));
+        return Patch.Combine([
+            Shell.CloseOverlay(TimeEntryPage.VoidDialog),
+            Patch.Widgets(detail.DetailBody(), detail.CorrectForm(), detail.VoidForm()),
+            Shell.ToastPatch("Voided time entry."),
+        ]);
     }
 }

@@ -62,9 +62,12 @@ internal sealed class LiveStream(Changes changes, IHostApplicationLifetime host,
     /// </summary>
     public static Widget Content(IRoute stream, IReadOnlyList<Widget?> children) =>
         Column(key: Region, crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
-            Notice(Status).Init(KeepOpen(stream)),
+            Opener(stream),
             .. children,
         ]);
+
+    /// <summary>The element that owns the page's stream. A patch with another stream closes the old one and opens the new one.</summary>
+    public static Widget Opener(IRoute stream) => Notice(Status).Init(KeepOpen(stream));
 
     /// <summary>A line that a patch can fill. It takes no space while it is empty.</summary>
     public static Widget Notice(string key, string? message = null, Widget? action = null) =>

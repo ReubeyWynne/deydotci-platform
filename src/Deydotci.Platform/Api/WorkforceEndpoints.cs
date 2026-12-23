@@ -13,10 +13,10 @@ public static class WorkforceEndpoints
 {
     /// <summary>Every member may ask. The answer holds only the workers within their scope, which may be none.</summary>
     [WolverineGet("/api/orgs/{org}/workers", OperationId = "ListWorkers"), RequireMember]
-    public static async Task<WorkersView> List(int? page, SignedInMember member, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
+    public static async Task<WorkersView> List(int? page, string? q, SignedInMember member, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
         var now = clock.GetUtcNow();
-        var workers = await bus.InvokeForTenantAsync<WorkerPage>(member.Tenant, new ListWorkers(member.Organisation, member.Id, page ?? 1), cancellation);
+        var workers = await bus.InvokeForTenantAsync<WorkerPage>(member.Tenant, new ListWorkers(member.Organisation, member.Id, page ?? 1, Search: q), cancellation);
         return new(member.ToContext(now), [.. workers.Rows.Select(ToView)], new(workers.Page, workers.PageCount, workers.Total),
             member.UnitsWith(PermissionKey.WorkforceWrite, now), member.Chart.ToEmployers());
     }

@@ -55,7 +55,7 @@ public static class WorkforceQueries
 /// One page of the workforce records that the actor can read, ordered by name and then ID. The list query and the
 /// organisation page both fetch it, so their rows and totals always agree.
 /// </summary>
-public sealed record ReadWorkerPage(OrganisationChart Chart, MemberAccess Actor, DateTimeOffset Now, int Page = 1, int PageSize = 25)
+public sealed record ReadWorkerPage(OrganisationChart Chart, MemberAccess Actor, DateTimeOffset Now, int Page = 1, int PageSize = 25, string? Search = null)
     : IQueryPlan<WorkerPage>
 {
     public async Task<WorkerPage> Fetch(IQuerySession session, CancellationToken token)
@@ -65,10 +65,27 @@ public sealed record ReadWorkerPage(OrganisationChart Chart, MemberAccess Actor,
         var units = WorkforceQueries.ReadableUnits(Chart, Actor, Now);
         if (units.Length == 0) return new([], page, size, 0);
 
-        var readable = WorkforceQueries.Readable(session, units, Now.ToDay());
+        var today = Now.ToDay();
+        var readable = WorkforceQueries.Readable(session, units, today);
+        if (Search?.Trim() is { Length: > 0 } term)
+        {
+            // Unit and employer names live on the chart; match only against units inside the reader's scope.
+            var matchingUnits = Chart.InTreeOrder()
+                .Where(unit => units.Contains(unit.Id.Value) && unit.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Select(unit => unit.Id.Value)
+                .ToArray();
+            var matchingEmployers = Chart.Employers
+                .Where(employer => employer.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Select(employer => employer.Id.Value)
+                .ToArray();
+            readable = readable.Where(record =>
+                record.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (matchingUnits.Length > 0 && record.Places.Any(place => matchingUnits.Contains(place.UnitId) && place.VisibleUntil >= today))
+                || (matchingEmployers.Length > 0 && record.Places.Any(place => units.Contains(place.UnitId) && matchingEmployers.Contains(place.EmployerId) && place.VisibleUntil >= today)));
+        }
         var total = await readable.LongCountAsync(token);
         var records = await readable.Skip((page - 1) * size).Take(size).ToListAsync(token);
-        return new([.. records.Select(r => WorkforceQueries.Row(r, Chart, units, Now.ToDay()))], page, size, total);
+        return new([.. records.Select(r => WorkforceQueries.Row(r, Chart, units, today))], page, size, total);
     }
 }
 
@@ -78,7 +95,7 @@ public static class ListWorkersHandler
         [ReadModel(nameof(ListWorkers.Organisation), OnMissing = OnMissing.ThrowException)] OrganisationChart chart,
         [ReadModel(nameof(ListWorkers.Actor), OnMissing = OnMissing.ThrowException)] MemberAccess actor,
         IQuerySession session, TimeProvider clock, CancellationToken cancellation) =>
-        session.QueryByPlanAsync(new ReadWorkerPage(chart, actor, clock.GetUtcNow(), query.Page, query.PageSize), cancellation);
+        session.QueryByPlanAsync(new ReadWorkerPage(chart, actor, clock.GetUtcNow(), query.Page, query.PageSize, query.Search), cancellation);
 }
 
 public static class GetWorkerHandler

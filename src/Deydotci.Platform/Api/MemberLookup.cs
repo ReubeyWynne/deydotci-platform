@@ -52,7 +52,7 @@ public sealed class MemberAuthorization(MemberLookup members, TimeProvider clock
 /// The member that the request's authorisation found, with the organisation's chart at that moment. It serves for names
 /// and choices. Every command and query reads both streams again before it decides anything.
 /// </summary>
-public record SignedInMember(Caller Caller, MemberAccess Access, OrganisationChart Chart)
+public record SignedInMember(Caller Caller, MemberAccess Access, OrganisationChart Chart, Contracts.OrganisationLink[]? Organisations = null)
 {
     public RootOrganisationId Organisation => Chart.Organisation;
     public MembershipId Id => Access.Membership;
@@ -109,13 +109,19 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
         var identity = caller.Identity;
         IdentityMembership? link;
         OrganisationPlacement? placement;
+        Contracts.OrganisationLink[] organisations;
         await using (var session = control.QuerySession())
         {
             placement = await session.LoadAsync<OrganisationPlacement>(organisation.Value, cancellation);
             if (placement is not { IsActive: true }) return default;
             link = await session.LoadAsync<IdentityMembership>(IdentityMembership.KeyOf(identity, organisation), cancellation);
+            if (link is not { Confirmed: true, Ended: false }) return default;
+            var links = await session.Query<IdentityMembership>().Where(row => row.IdentityKey == identity.Value && row.Confirmed && !row.Ended).ToListAsync(cancellation);
+            var placements = await session.LoadManyAsync<OrganisationPlacement>(cancellation, links.Select(row => row.OrganisationKey));
+            organisations = [.. links
+                .Join(placements.Where(p => p.IsActive), row => row.OrganisationKey, p => p.Id, (row, p) => new Contracts.OrganisationLink(p.Organisation.ToTenantId(), p.Name))
+                .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
-        if (link is not { Confirmed: true, Ended: false }) return default;
         await using var tenant = tenants.LightweightSession(organisation.ToTenantId());
         var access = await tenant.Events.FetchLatest<MemberAccess>(link.MembershipKey, cancellation);
         if (access is not { Linked: true, Ended: false } || access.Identity != identity) return default;
@@ -123,6 +129,6 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
         if (chart is null) return default;
         return chart.SignIn.Check(caller.SignIns, clock.GetUtcNow()) is { } requirement
             ? new(null, requirement, placement.Name)
-            : new(new(caller, access, chart), null, placement.Name);
+            : new(new(caller, access, chart, organisations), null, placement.Name);
     }
 }

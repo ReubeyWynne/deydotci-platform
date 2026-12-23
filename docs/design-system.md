@@ -1,0 +1,117 @@
+# deydotci design system & UX specification
+
+This document defines the visual language, typography, theme tokens, interaction patterns, and hard UX constraints for `Deydotci.Web` and `Deydotci.Identity`. Both hosts share these tokens, fonts, and base styles through the pure `Deydotci.Theme` library.
+
+## 1. Aesthetic identity: Warm editorial ledger
+
+deydotci manages organisations, delegated authority, employment history, confidential worker details, and worked time. It should feel like a calm, authoritative European ledger — not a SaaS marketing site and not a stack of default CRUD forms.
+
+- **Palette ("Parchment & Oxblood")**: Warm stone paper grounds, espresso-charcoal ink, a single restrained oxblood focal accent for active navigation, links, focus rings, and vault seals, plus muted sage/ochre/brick status hues.
+- **Typography**: Editorial optical-size serif (`Newsreader`) for page headlines and hero figures, crisp humanist sans (`Instrument Sans`) for UI, navigation, section titles, and tables, and `IBM Plex Mono` strictly for opaque IDs, invitation links, UTC audit timestamps, and disclosed secrets.
+- **Geometry & rhythm**: Open paper canvas with hairline horizontal rules (`PanelStyle = "ruled"`) instead of nested bordered boxes. Soft `3–6px` corners and a warm tinted sidebar rail give structure without visual noise.
+- **Motion**: `MotionStyles.Precise` — crisp, restrained transitions naming explicit CSS properties only (never `transition: all`). Always honour `prefers-reduced-motion: reduce`.
+- **Colour scheme**: Follows the operating system automatically via CSS `light-dark()`. An explicit `Light / System / Dark` switcher in the workspace and identity footer stores the user's preference in `localStorage` (`deydotci-theme`) and sets `data-theme` on `<html>` before paint.
+
+## 2. Colour tokens
+
+All tokens live in `Deydotci.Theme/DeydotciTheme.cs` and are derived from Hyper's `Drafting.Theme`.
+
+| Token | Light (Parchment) | Dark (Obsidian Ledger) | Role |
+|---|---|---|---|
+| `Canvas` (`--hw-canvas`) | `#f6f3ec` | `#141210` | Page background behind chrome and content |
+| `Surface` (`--ui-surface`) | `#fcfaf5` | `#1b1815` | Primary paper workspace and auth card |
+| `SurfaceSubtle` (`--ui-surface-subtle`) | `#efeae0` | `#24201c` | Sidebar rail, subtle table headers, hover wells |
+| `SurfaceRaised` (`--ui-surface-raised`) | `#fffdf9` | `#28231e` | Drawers, dialogs, popovers, command palette, toasts |
+| `Ink` (`--hw-ink`) | `#1b1917` | `#f3eee4` | Primary headings and body text (WCAG AAA on Canvas/Surface) |
+| `InkMuted` (`--ui-ink-muted`) | `#5a554e` | `#afa79b` | Secondary copy, timestamps, labels (WCAG AA+ >= 6.4:1) |
+| `InkSubtle` (`--ui-ink-subtle`) | `#736d65` | `#8c8478` | Hairline separators, slash dividers, placeholders (WCAG AA >= 4.7:1) |
+| `Border` (`--ui-border`) | `#ded8cb` | `#312b25` | Quiet hairline rules between rows and sections |
+| `BorderStrong` (`--ui-border-strong`) | `#332e29` | `#665c52` | Section header rules and input borders |
+| `Primary` (`--ui-primary`) | `#1b1917` | `#f3eee4` | Primary button fill (keeps oxblood rare) |
+| `OnPrimary` (`--ui-on-primary`) | `#fcfaf5` | `#141210` | Primary button label |
+| `Accent` (`--ui-accent`) | `#8c2424` | `#e07668` | Links, active nav rule, focus rings, vault seals |
+| `OnAccent` (`--ui-on-accent`) | `#fcfaf5` | `#141210` | Text on solid accent fills |
+| `AccentSoft` (`--ui-accent-soft`) | 9% accent on surface | 9% accent on surface | Active nav hover wash and subtle highlight |
+| `Success` (`--ui-success`) | `#22643b` | `#65c989` | Active grants, approved time, current employments |
+| `Warning` (`--ui-warning`) | `#965b10` | `#e8b255` | Expired/scheduled alerts, waiting indicators |
+| `Danger` (`--ui-danger`) | `#b42318` | `#f0746b` | Destructive actions, revoked grants, inline error alerts |
+
+### Scoped `Vault` theme (`Theme("vault")`)
+
+Confidential worker details and one-time invitation links sit inside a distinct recessed vault surface with a `3px` oxblood start seal:
+
+| Token | Light | Dark |
+|---|---|---|
+| `Surface` | `#ede8de` | `#211d19` |
+| `SurfaceSubtle` | `#e5dfd2` | `#2a2520` |
+| `Border` | `#cfc6b5` | `#3d352d` |
+| `BorderStrong` | `#8c2424` | `#e07668` |
+
+## 3. Typography scale & rules
+
+All fonts are self-hosted OFL WOFF2 subsets embedded in `Deydotci.Theme` and served from `/_theme/fonts/{file}` with immutable cache headers. Zero external font CDN calls.
+
+| Role | Font | Size | Weight | Usage |
+|---|---|---|---|---|
+| `Display` | `Newsreader` | `clamp(1.875rem, 1.4rem + 2vi, 2.625rem)` | `500` | Hero figures (worked hours/times on detail view) and auth display |
+| `Headline` | `Newsreader` | `clamp(1.5rem, 1.2rem + 1.2vi, 2rem)` | `500` | Page headings (`h1`) and week headings |
+| `Title` | `Instrument Sans` | `1.0625rem` (17px) | `600` | Section titles, drawer/dialog titles, member names |
+| `Body` | `Instrument Sans` | `0.9375rem` (15px) | `400` | Prose, table cells, form labels, controls |
+| `Small` | `Instrument Sans` | `0.8125rem` (13px) | `400` | Hints, metadata, badges, table headers, footer controls |
+| `Mono` | `IBM Plex Mono` | `0.8125rem–0.9375rem` | `400/500` | Opaque IDs, invitation links, UTC audit timestamps, disclosed values |
+
+Rules:
+- Minimum UI text size is `0.8125rem` (13px).
+- Sentence case for all labels, navigation items, headings, and table headers.
+- Use `Tabular` (`font-variant-numeric: tabular-nums`) for aligned numbers, KPIs, hours, dates, and times.
+- Reserve monospace strictly for codes, IDs, links, UTC audit timestamps, and disclosed values — never for general UI chrome.
+- At most three body sizes below the page heading.
+
+## 4. Ergonomic UX patterns & hard constraints
+
+### 4.1 Pure read views
+Never stack permanent creation or editing forms beneath lists or detail views. Every screen opens directly onto live content:
+- Read surfaces stay calm, scannable, and ledger-clean.
+- Creation and edit workflows open in right-hand **slide-over drawers** on desktop (`>= 640px`), inheriting Hyper's native swipe-down **bottom sheet** on phones (`< 640px`).
+- Confirmations and focused single-purpose prompts open in **compact dialogs**.
+- Safe single-field edits (such as Employee number) use an **inline micro-editor** right where the value lives.
+
+### 4.2 Progressive enhancement with Datastar-first UX
+- Every form emits a valid semantic HTML `<form method="post" action="..." aria-label="...">` with exact field `name`s and standard `<input type="hidden" name="..." value="...">` elements (never signal-bound hidden inputs that could clobber server values).
+- Enhanced browsers intercept submit via Datastar (`@post(action, {contentType: 'form'})`) to patch only the changed region, close the active drawer/dialog, refresh idempotency keys, and append a `Kit.Toast` confirmation.
+- Non-Datastar requests (disabled JS, direct HTTP clients, integration tests) keep full-page POST-redirect-GET semantics and exact HTTP status codes.
+
+### 4.3 Zero form-wiping error pages
+- When a Datastar form submission fails (400/403/409/422), `RefusalPages` returns a `Patch` targeting the form's keyed inline alert slot (`role="alert"`) **without closing the drawer or discarding what the user typed**.
+- One-click inline actions that fail surface a `Status.Danger` toast.
+- Step-up (`RefusalKind.StepUp`) and sign-in policy refusals (`RefusalKind.SignInPolicy`) keep explicit recovery links to the right provider.
+- Non-Datastar HTML requests continue returning `MessagePage` with the matching HTTP status code.
+
+### 4.4 Friction proportional to risk
+| Risk tier | Examples | Interaction pattern |
+|---|---|---|
+| Routine & reversible | Approve time | One-click in-place patch + live KPI update + toast |
+| Safe micro-edit | Set employee number | Inline toggle editor in place + save/cancel + toast |
+| Standard mutation | Add unit, add employer, register worker, grant access, agree contract, move worker, edit policy, record time, correct time | Slide-over drawer with inline validation and fresh idempotency ID on success |
+| Irreversible / destructive | Revoke grant, end membership, void time, end employment | `alertdialog` confirmation with Cancel autofocused and `ButtonVariant.Danger` confirm |
+| Confidential / audited | Record or reveal worker secret | Scoped `Theme("vault")`, explicit purpose prompt, recent sign-in check, `Cache-Control: no-store`, revealed value inside vault with Copy + "Hide it" action |
+
+### 4.5 Workspace chrome & keyboard-first power
+- **Persistent `AppShell` sidebar** (`>= 900px` docked rail, `< 900px` slide-out drawer): Organisation switcher popover, icon-paired area navigation (`Overview`, `Members`, `Workforce`, `Attendance`, `Audit`), signed-in identity, `Light / System / Dark` mode switcher, and `Sign out`.
+- **`⌘K` / `Ctrl+K` Command Palette**: Jump directly to any organisation, any area in the current organisation, or `All organisations` without touching the mouse.
+- **Hierarchical `Kit.Tree`**: Render the organisation chart as an accessible WAI-ARIA tree with arrow-key navigation and contextual `+ Sub-unit` buttons that pre-select the parent unit in the drawer.
+- **Instant filtering & search**: Client-side instant filtering on loaded lists (members, disclosure audit); server-side debounced `?q=` search on Workforce records.
+
+### 4.6 Geometry, spacing & responsive checks
+- Desktop workspace canvas max-width `72rem` with responsive inline gutters (`1.25rem` phone, `2rem–2.5rem` desktop).
+- Verify all key screens at `1440×900`, `1366×768`, and `390×844` with zero horizontal overflow (`scrollWidth <= innerWidth`), loaded embedded fonts, and clean Light/Dark contrast.
+
+## 5. Anti-patterns (do not ship)
+- Stacking permanent creation/edit forms underneath data lists or detail panels.
+- Using `<details>` folds as a substitute for contextual drawers or dialogs.
+- Unconfirmed destructive ghost buttons (`Revoke`, `End membership`).
+- Throwing users onto a full-page error screen that discards form input during interactive use.
+- Decorative eyebrow pills, marketing hero banners, or gratuitous numbering on app screens.
+- Nested bordered cards inside bordered cards — group with whitespace and hairline rules.
+- `transition: all` or animations that ignore `prefers-reduced-motion: reduce`.
+- External font CDNs or unverified inline `<script>` tags outside Hyper's CSP nonce pipeline.
