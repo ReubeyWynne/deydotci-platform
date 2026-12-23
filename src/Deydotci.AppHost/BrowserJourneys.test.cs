@@ -389,6 +389,43 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(mia.Locator(".waiting")).ToContainTextAsync("7 h 15 min");
     }
 
+    /// <summary>Each step starts from the page that the last one left, because a patch must bring every part up to date.</summary>
+    [Fact]
+    public async Task TheWorkerPageStaysCorrectThroughSeveralEditsWithoutAReload()
+    {
+        var ada = await platform.NewPersonAsync();
+        await Register(platform, ada, "Harbour", "Ada");
+        await Provision(ada, "Birch");
+        await OpenDrawerAndSubmit(ada, "Add employer", "Add an employer", "Add employer");
+        await Expect(ada.Locator(".employer")).ToHaveCountAsync(1);
+        await OpenDrawerAndSubmit(ada, "Add unit", "Add a unit", "Add unit", ("Unit name", "North"));
+        await Expect(ada.GetByText("North", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Link(ada, "Workforce").ClickAsync();
+        await OpenDrawerAndSubmit(ada, "Register worker", "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await Link(ada, "Nell").ClickAsync();
+        await ada.WaitForURLAsync(new Regex("/workers/[0-9a-f]{32}$"));
+        var loads = 0;
+        ada.Load += (_, _) => loads++;
+
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Move unit", Exact = true }).ClickAsync();
+        const string move = "Move within the employment with Birch from 5 Jan 2026";
+        await Form(ada, move).GetByLabel("New unit").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await Submit(ada, move, "Move worker", ("First day there", "2026-01-06"));
+        await Expect(ada.Locator("#page-subtitle")).ToContainTextAsync("Unit: North");
+
+        // The page had nothing to reveal when it loaded.
+        await OpenDrawerAndSubmit(ada, "Record detail", "Record a confidential detail", "Save detail", ("New value", "1 High Street"));
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Reveal detail", Exact = true }).ClickAsync();
+        await Submit(ada, "Reveal a confidential detail", "Reveal");
+        await Expect(ada.Locator(".disclosed")).ToHaveTextAsync("1 High Street");
+
+        await OpenDrawerAndSubmit(ada, "End employment", "End the employment with Birch from 5 Jan 2026", "End employment", ("Last day of the employment", "2026-02-27"));
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Correct last day", Exact = true }).ClickAsync();
+        var correction = ada.GetByRole(AriaRole.Alertdialog, new() { Name = "Correct the last day", Exact = true });
+        await Expect(correction.GetByLabel("Last day of the employment")).ToHaveValueAsync("2026-02-27");
+        Assert.Equal(0, loads);
+    }
+
     [Fact]
     public async Task AnOldSignInMustBeRepeatedAtTheProviderBeforeADetailIsRevealed()
     {

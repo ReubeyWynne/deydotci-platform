@@ -111,7 +111,7 @@ internal static class Shell
                 Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                     breadcrumb,
                     heading is null ? null : Headline(heading),
-                    subtitle is null ? null : Text(subtitle, TextStyle.Muted),
+                    subtitle is null ? null : Subtitle(subtitle),
                 ]).Class("dc-page-head-copy")),
                 actions is { Count: > 0 } ? Row(children: actions).Class("dc-page-head-actions") : null,
             ]).Class("dc-page-head");
@@ -126,6 +126,9 @@ internal static class Shell
 
         return AppShell(topTitle, sidebar, body, actions: topActions).Class("dc-shell");
     }
+
+    /// <summary>The line under the page's heading. A patch replaces it when an action changes what it says.</summary>
+    public static Widget Subtitle(string text) => Text(text, TextStyle.Muted, key: "page-subtitle");
 
     private static Widget NavLink(IRoute route, string label, SvgIcon icon, bool active)
     {
@@ -170,7 +173,7 @@ internal static class Shell
         ])).Attr("role", "alertdialog").StaysOpen();
 
     /// <summary>The browser owns the <c>open</c> attribute of a dialog. Without this, a patch of an open dialog closes it.</summary>
-    private static Widget StaysOpen(this Widget dialog) => dialog.Attr("data-preserve-attr", "open");
+    public static Widget StaysOpen(this Widget dialog) => dialog.Attr("data-preserve-attr", "open");
 
     /// <summary>A button that opens a drawer or dialog while optionally pre-selecting a field value inside it.</summary>
     public static Widget OpenPreselected(string label, string dialogId, string fieldName, string value, ButtonVariant variant = ButtonVariant.Outline) =>
