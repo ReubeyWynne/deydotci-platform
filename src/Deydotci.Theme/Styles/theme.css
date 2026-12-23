@@ -946,7 +946,7 @@ body {
   padding: 2rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 1.25rem;
   box-shadow: 0 2px 12px rgb(27 25 23 / 0.04);
 }
 .dc-auth-head {

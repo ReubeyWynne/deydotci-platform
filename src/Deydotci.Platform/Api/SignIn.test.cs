@@ -421,7 +421,8 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         var page = await mia.Site.Page(birch);
         Assert.Equal(["Meridian"], Mentioned(page));
         Assert.Equal(["Only Meridian"], page.QuerySelectorAll("select[name='providers'] option").Select(option => option.TextContent.Trim()));
-        Assert.Equal(["Meridian"], Mentioned(await mia.Site.Page("/")));
+        Assert.Empty(Mentioned(await mia.Site.Page("/")));
+        Assert.Equal(["Meridian"], Mentioned(await mia.Site.Page("/profile")));
 
         // The answer is the same for another customer's provider and for one that doesn't exist.
         var answers = new List<string>();

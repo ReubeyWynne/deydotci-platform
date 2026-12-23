@@ -97,6 +97,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 | Confidential / audited | Record or reveal worker secret | Scoped `Theme("vault")`, explicit purpose prompt, recent sign-in check, `Cache-Control: no-store`, revealed value inside vault with Copy + "Hide it" action |
 
 ### 4.5 Workspace chrome & keyboard-first power
+- **One layout draws the chrome.** `Program.cs` gives `Shell.Layout` to the pages' route group, and a page returns only `Shell.Content`. A page of an organisation implements `IOrganisationPage`, so the layout knows the organisation and the current area. The identity host has its own layout.
 - **The top bar says who and where.** The signed-in person's display name opens a menu with Profile, Organisations and Sign out. A mouse opens it by pointing, and a tap or click also works. Beside it, the organisation's name opens the organisation picker. The search and the colour mode are square icon buttons on the right.
 - **The organisation picker searches on the server.** It shows at most ten organisations and says when there are more, because one person can belong to very many. Enter opens the best match. No page loads the whole list, except the list of organisations on the home page.
 - **Areas move with the screen.** They are a rail beside the page from `900px`, and a bar at the bottom below that. There is no menu button.
