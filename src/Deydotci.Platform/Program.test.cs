@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using AngleSharp.Html.Dom;
 using Deydotci.Platform.Access;
@@ -321,6 +322,52 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         var names = (await founder.Page("/")).QuerySelectorAll(".list-link").Select(a => a.TextContent.Trim()).Order().ToArray();
         Assert.Equal(["First Root", "Second Root", "Third Root"], names);
+    }
+
+    [Fact]
+    public async Task TheSwitcherSearchesTheViewersOtherOrganisationsAndShowsTenAtMost()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        using var founder = app.NewBrowser();
+        await founder.SignUp("Olive");
+        var home = await founder.Provision("Switch Home");
+        var elm = await founder.Provision("Switch Elm");
+        await using (var session = app.Services.GetRequiredService<Tenancy.IControlPlaneStore>().LightweightSession())
+        {
+            // Eleven more memberships, one that has ended, and an organisation that belongs to somebody else.
+            var root = Guid.ParseExact(home.Split('/')[^1], "N");
+            var membership = await session.Query<Identity.IdentityMembership>().SingleAsync(link => link.OrganisationKey == root, cancel);
+            var placement = (await session.LoadAsync<Tenancy.OrganisationPlacement>(root, cancel))!;
+            foreach (var name in Enumerable.Range(0, 11).Select(i => $"Switch {i:00}").Append("Switch Ended").Append("Switch Stranger"))
+            {
+                var id = Guid.NewGuid();
+                session.Store(placement with { Id = id, Name = name });
+                if (name != "Switch Stranger")
+                    session.Store(membership with { Id = Guid.NewGuid(), OrganisationKey = id, OrganisationName = name, Ended = name == "Switch Ended" });
+            }
+            await session.SaveChangesAsync(cancel);
+        }
+
+        async Task<string[]> Find(string search)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{home}/switch?q={search}");
+            request.Headers.Add("Datastar-Request", "true");
+            using var answer = await founder.Client.SendAsync(request, cancel);
+            return [.. Regex.Matches(await answer.Content.ReadAsStringAsync(cancel), "data-command-search=\"([^\"]+)\"").Select(match => match.Groups[1].Value)];
+        }
+
+        var first = await Find("");
+        Assert.Equal([.. Enumerable.Range(0, 10).Select(i => $"Switch {i:00}"), "All organisations"], first);
+        var found = await Find("ELM");
+        Assert.Equal(["Switch Elm", "All organisations"], found);
+        var ended = await Find("Ended");
+        Assert.Equal(["All organisations"], ended);
+        var stranger = await Find("Stranger");
+        Assert.Equal(["All organisations"], stranger);
+
+        // Enter submits the form, which opens the best match.
+        using var opened = await founder.Get($"{home}/switch?q=elm");
+        Assert.Equal(elm, opened.Headers.Location?.OriginalString);
     }
 
     [Fact, Verifies(typeof(Identity.ReserveMembershipHandler), nameof(Identity.ReserveMembershipHandler.Handle)), Verifies(typeof(AddMemberHandler), nameof(AddMemberHandler.Handle)), Verifies(typeof(Delegation), nameof(Delegation.AddMember))]

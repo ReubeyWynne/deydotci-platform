@@ -141,7 +141,7 @@ public sealed class Browser(PlatformHost hosts) : IDisposable
     private readonly PlatformHost.TestNetwork network = new(hosts);
     private HttpClient? client;
 
-    private HttpClient Client => client ??= new(new CookieJarHandler(cookies) { InnerHandler = network }) { BaseAddress = PlatformHost.WebAddress };
+    public HttpClient Client => client ??= new(new CookieJarHandler(cookies) { InnerHandler = network }) { BaseAddress = PlatformHost.WebAddress };
 
     /// <summary>
     /// Stores all cookies of one answer together, as a real browser does. CookieContainerHandler stores them one by one,

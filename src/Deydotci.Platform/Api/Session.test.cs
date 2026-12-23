@@ -37,7 +37,7 @@ public class SessionTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         browser.SetCookie(Cookie, Format.Protect(ticket));
     }
 
-    private static async Task<bool> SignedIn(Browser browser) => (await browser.Page("/")).Body!.TextContent.Contains("Signed in as");
+    private static async Task<bool> SignedIn(Browser browser) => (await browser.Page("/")).QuerySelector(".dc-account-name") is not null;
 
     private async Task<HttpStatusCode> Ask(Action<HttpRequestMessage> prepare)
     {
@@ -112,7 +112,7 @@ public class SessionTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         foreach (var address in new[] { "/sign-out", "/provisioning", new Uri(PlatformHost.IdentityAddress, "/development/sign-in").ToString() })
             using (var refused = await ada.Post(address, new Dictionary<string, string> { ["name"] = "Mallory" }, "https://evil.example"))
                 Assert.Equal((address, HttpStatusCode.Forbidden), (address, refused.StatusCode));
-        Assert.Contains("Signed in as Targeted Ada", (await ada.Page("/")).Body!.TextContent);
+        Assert.Equal("Targeted Ada", (await ada.Page("/")).QuerySelector(".dc-account-name")?.TextContent);
     }
 
     [Fact]

@@ -31,7 +31,7 @@ internal static class Shell
                 .. content,
             ]).Class("dc-auth-card"),
             Column(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                DeydotciTheme.ModeSwitcher(),
+                DeydotciTheme.ModeButton(),
             ]).Class("dc-auth-footer"),
         ]).Class("dc-auth-frame");
 

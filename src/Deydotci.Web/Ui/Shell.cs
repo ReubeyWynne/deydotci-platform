@@ -1,49 +1,24 @@
-using Deydotci.Theme;
-using Deydotci.Web.Attendance;
-using Deydotci.Web.Home;
-using Deydotci.Web.Members;
-using Deydotci.Web.Organisation;
-using Deydotci.Web.SignIn;
-using Deydotci.Web.Workforce;
-
 namespace Deydotci.Web.Ui;
 
-/// <summary>The areas of an organisation, in the order of its navigation.</summary>
-internal enum Area { Overview, Members, Workforce, Attendance, Audit }
-
 /// <summary>
-/// Workspace frames, slide-over drawers, confirmation dialogs, command palette, toasts, and shared ledger primitives.
+/// Workspace frames, slide-over drawers, confirmation dialogs, toasts, and shared ledger primitives.
 /// Links load whole documents because live pages and CSRF/form state belong to each route.
 /// </summary>
 internal static class Shell
 {
     public const string ToastsKey = "dc-toasts";
-    public const string PaletteKey = "cmd-palette";
 
-    private static readonly Signal<string> PaletteQuery = new("dc_palette_q");
-
-    /// <summary>Standalone editorial frame for Home, Invitations, Refusals, and Step-up pages.</summary>
-    public static Widget Frame(string? signedInAs, IReadOnlyList<Widget?> content, Widget? headerActions = null) =>
+    /// <summary>The frame of a page outside any organisation: Home, the profile, invitations, refusals and step-up.</summary>
+    public static Widget Frame(string? signedInAs, IReadOnlyList<Widget?> content) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                Link(new ShowHome(), DeydotciBrand.Wordmark(), navigation: LinkNavigation.Document).Class("dc-brand"),
-                Expanded(SizedBox()),
-                headerActions,
-                signedInAs is null ? null : Text($"Signed in as {signedInAs}", TextStyle.Muted).Class("dc-who"),
-                signedInAs is null ? null : Forms.PostInline(new SignOut(), "Sign out", [SubmitButton("Sign out", ButtonVariant.Ghost)], enhance: false),
-            ]).Class("dc-frame-bar"),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                .. content,
-            ]).Class("dc-canvas dc-canvas-narrow"),
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                DeydotciTheme.ModeSwitcher(),
-            ]).Class("dc-frame-footer"),
+            TopBar.Of(signedInAs),
+            Column(tag: SemanticTag.Main, crossAxisAlignment: CrossAxisAlignment.Stretch, children: content).Class("dc-canvas dc-canvas-narrow"),
             ToastRegion(ToastsKey),
         ]).Class("dc-frame");
 
     /// <summary>
-    /// Persistent AppShell workspace for one organisation: warm tinted sidebar rail with org switcher and icon navigation,
-    /// compact top bar with command palette trigger, responsive body canvas, toast region, and ⌘K command palette.
+    /// The frame of an organisation's pages. The areas are a rail beside the page on a wide screen, and a bar at the bottom
+    /// of a narrow one, where a thumb reaches them. A phone also keeps the page's primary action there.
     /// </summary>
     public static Widget Organisation(
         OrganisationContext context,
@@ -55,57 +30,6 @@ internal static class Shell
         Widget? breadcrumb = null,
         IReadOnlyList<Widget?>? overlays = null)
     {
-        (Area Area, string Label, IRoute Route, SvgIcon Icon)[] areas =
-        [
-            (Area.Overview, "Overview", new ShowOrganisation(context.Id), DeydotciIcons.Overview),
-            .. context.CanDelegate ? [(Area.Members, "Members", new ListMembers(context.Id), DeydotciIcons.Members)] : Array.Empty<(Area, string, IRoute, SvgIcon)>(),
-            (Area.Workforce, "Workforce", new ListWorkers(context.Id), DeydotciIcons.Workforce),
-            .. context.CanReadTime ? [(Area.Attendance, "Attendance", new ListTime(context.Id), DeydotciIcons.Attendance)] : Array.Empty<(Area, string, IRoute, SvgIcon)>(),
-            .. context.CanAudit ? [(Area.Audit, "Audit", new ListDisclosures(context.Id), DeydotciIcons.Audit)] : Array.Empty<(Area, string, IRoute, SvgIcon)>(),
-        ];
-
-        var topTitle = Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-            Link(new ShowHome(), DeydotciBrand.Wordmark(), navigation: LinkNavigation.Document).Class("dc-brand"),
-            Text("/").Class("dc-crumb-slash").Attr("aria-hidden", "true"),
-            Text(context.Name).Class("dc-crumb-org"),
-        ]);
-
-        var topActions = Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-            RawButton(Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                Icon(DeydotciIcons.Search, 14),
-                Text("Jump to…"),
-                Text("⌘K").Class("dc-kbd"),
-            ]), command: Command.ShowModal(PaletteKey)).Class("dc-cmd-trigger").Attr("type", "button").Attr("aria-label", "Open command palette"),
-        ]);
-
-        var switcherItems = new List<MenuItem>();
-        foreach (var org in context.Organisations)
-            switcherItems.Add(new MenuItem(org.Name) { Href = new ShowOrganisation(org.Id).Url, Navigation = LinkNavigation.Document });
-        if (!context.Organisations.Any(o => o.Id == context.Id))
-            switcherItems.Add(new MenuItem(context.Name) { Href = new ShowOrganisation(context.Id).Url, Navigation = LinkNavigation.Document });
-        switcherItems.Add(new MenuItem("All organisations") { Href = new ShowHome().Url, Navigation = LinkNavigation.Document });
-
-        var sidebar = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
-                Container(child: Menu("org-switcher", context.Name, switcherItems, ButtonVariant.Outline)).Class("dc-org-switcher"),
-                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 2, children: [
-                    .. areas.Select(a => NavLink(a.Route, a.Label, a.Icon, a.Area == area)),
-                ]).Class("dc-sidebar-nav").Attr("aria-label", context.Name),
-            ]).Class("dc-sidebar-top"),
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-                Text($"Signed in as {context.SignedInAs}", TextStyle.Muted).Class("dc-who"),
-                DeydotciTheme.ModeSwitcher(),
-                Forms.PostInline(new SignOut(), "Sign out", [SubmitButton("Sign out", ButtonVariant.Ghost)], enhance: false),
-            ]).Class("dc-sidebar-footer"),
-        ]).Class("dc-sidebar");
-
-        var paletteCommands = new List<PaletteCommand>();
-        foreach (var a in areas)
-            paletteCommands.Add(PaletteCommand.Link(a.Label, a.Route, navigation: LinkNavigation.Document, group: context.Name, description: $"Open {a.Label}"));
-        foreach (var org in context.Organisations.Where(o => o.Id != context.Id))
-            paletteCommands.Add(PaletteCommand.Link(org.Name, new ShowOrganisation(org.Id), navigation: LinkNavigation.Document, group: "Switch organisation", description: "Switch workspace"));
-        paletteCommands.Add(PaletteCommand.Link("All organisations", new ShowHome(), navigation: LinkNavigation.Document, group: "Navigation", description: "Return to home"));
-
         var pageHead = heading is null && breadcrumb is null && (actions is null || actions.Count == 0) ? null
             : Row(children: [
                 Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
@@ -116,23 +40,22 @@ internal static class Shell
                 actions is { Count: > 0 } ? Row(children: actions).Class("dc-page-head-actions") : null,
             ]).Class("dc-page-head");
 
-        var body = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            pageHead,
-            .. content,
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            // Ctrl+K opens the first finder of the document, so this one comes before the bar's.
+            JumpTo.Finder(context),
+            TopBar.Of(context),
+            Column(tag: SemanticTag.Nav, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                .. AreaLink.Of(context).Select(link => NavLink(link, link.Area == area)),
+            ]).Class("dc-nav").Attr("aria-label", context.Name),
+            Column(tag: SemanticTag.Main, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [pageHead, .. content, .. overlays ?? []]).Class("dc-canvas"),
             ToastRegion(ToastsKey),
-            CommandPalette(PaletteKey, PaletteQuery, paletteCommands, title: "Jump to", placeholder: "Search areas or organisations…"),
-            .. overlays ?? [],
-        ]).Class("dc-canvas");
-
-        return AppShell(topTitle, sidebar, body, actions: topActions).Class("dc-shell");
+        ]).Class("dc-shell");
     }
 
-    private static Widget NavLink(IRoute route, string label, SvgIcon icon, bool active)
+    private static Widget NavLink(AreaLink area, bool active)
     {
-        var link = Link(route, Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 10, children: [
-            Icon(icon, 16).Class("dc-nav-icon"),
-            Text(label),
-        ]), navigation: LinkNavigation.Document).Class("dc-nav-link");
+        var link = Link(area.Route, Row(children: [Icon(area.Icon, 16).Class("dc-nav-icon"), Text(area.Label)]).Class("dc-nav-item"),
+            navigation: LinkNavigation.Document).Class("dc-nav-link");
         return active ? link.Attr("aria-current", "page") : link;
     }
 

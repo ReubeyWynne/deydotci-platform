@@ -42,15 +42,15 @@ public sealed record HomePage(SessionView Session) : Page
                 Button("Provision organisation", variant: ButtonVariant.Primary, command: Command.ShowModal(ProvisionDrawer)),
             ]).Class("dc-page-head-actions"),
         ]).Class("dc-page-head"),
+        Session.Organisations.Count <= 10 ? null : Shell.FilterBar("organisations", "Filter organisations…", "organisation-count", $"{Session.Organisations.Count}"),
         Session.Organisations.Count == 0
             ? Text("You aren't a member of any organisation yet.", TextStyle.Muted)
-            : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: "organisations", children: [
                 .. Session.Organisations.Select(organisation => Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
                     Expanded(Shell.Go(new ShowOrganisation(organisation.Organisation), organisation.Name, "dc-plain-link entry-name list-link")),
                     Text(Labels.Of(organisation.Storage), TextStyle.Muted),
-                ]).Class("dc-ledger-row")),
+                ]).Class("dc-ledger-row").Attr("data-filter-item", "").Attr("data-filter-text", organisation.Name)),
             ]).Class("dc-ledger"),
-        Session.Providers.Count == 0 ? null : SignIns(),
         Shell.Drawer(ProvisionDrawer, "Provision a root organisation",
             Forms.Post(new ProvisionOrganisation(), "Provision a root organisation", [
                 Forms.Input("provision", "Organisation name", "name"),
@@ -64,13 +64,4 @@ public sealed record HomePage(SessionView Session) : Page
             ], formKey: ProvisionDrawer, enhance: false),
             "You become its founding administrator, with access to every unit."),
     ]);
-
-    private Widget SignIns()
-    {
-        var linked = Session.Providers.Where(provider => provider.Linked).Select(provider => provider.Name).ToArray();
-        return Shell.Section("Your sign-ins", [
-            Text(linked.Length == 0 ? "No provider is linked to this account." : "Linked: " + string.Join(", ", linked)).Class("linked-providers"),
-            SignInLinks.ToLink(Session.Providers.Where(provider => !provider.Linked)),
-        ], "Any linked provider opens this account. An organisation can choose which ones it accepts.");
-    }
 }

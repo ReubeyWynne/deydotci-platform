@@ -43,7 +43,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
     {
         var page = await platform.NewPersonAsync();
         var account = await Register(platform, page, "Harbour", "Ada");
-        await Expect(page.GetByText("Signed in as")).ToBeVisibleAsync();
+        await Expect(page.Locator(".dc-account-name")).ToBeVisibleAsync();
         await page.GotoAsync(url);
         await Submit(page, "End the session", "End it in 4 seconds");
         await Expect(page.Locator("#lab-tick")).ToHaveTextAsync(new Regex("Tick [1-9]"));

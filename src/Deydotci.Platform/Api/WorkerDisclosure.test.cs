@@ -229,7 +229,7 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         using (var offered = await ada.Follow("/sign-in/meridian", mallory))
         using (var linked = await ada.Submit(offered, "Link this sign-in"))
             Assert.Equal(HttpStatusCode.Forbidden, linked.StatusCode);
-        Assert.Equal("Linked: Harbour", (await ada.Site.Page("/")).QuerySelector(".linked-providers")!.TextContent);
+        Assert.Equal("Linked: Harbour", (await ada.Site.Page("/profile")).QuerySelector(".linked-providers")!.TextContent);
 
         // After a new sign-in through Harbour, the link carries on by itself and asks for confirmation.
         var again = (await Browser.Read(refused)).QuerySelector("a[href^='/sign-in/harbour']")!.GetAttribute("href")!;

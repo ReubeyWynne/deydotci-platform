@@ -17,4 +17,10 @@ public static class DeydotciIcons
     public static SvgIcon Eye => IconName.Eye;
     public static SvgIcon Building => IconName.Home;
     public static SvgIcon ArrowLeft => IconName.ArrowLeft;
+
+    /// <summary>A screen, for the colour mode that follows the device.</summary>
+    public static SvgIcon SystemMode { get; } = SvgIcon.FromShapes("0 0 24 24", [
+        SvgNode.Rect(3, 4, 18, 12, ("rx", "2")),
+        SvgNode.Path("M9 20h6M12 16v4"),
+    ]);
 }

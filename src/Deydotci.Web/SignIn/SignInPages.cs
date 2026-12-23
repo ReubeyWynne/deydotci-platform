@@ -10,7 +10,7 @@ internal static class SignInLinks
 
     public static Widget For(SignInNeeded needed, string returnTo, string verb = "Sign in with") => For(needed.Providers, returnTo, verb, needed.Fresh);
 
-    public static Widget ToLink(IEnumerable<ProviderView> providers) => List(providers, "Link", provider => new(provider.Key, Link: true));
+    public static Widget ToLink(IEnumerable<ProviderView> providers, string returnTo) => List(providers, "Link", provider => new(provider.Key, returnTo, Link: true));
 
     public static Widget ToStepUp(SignInNeeded needed, string returnTo) => needed.Providers.Count == 0
         ? Text("None of the providers that are linked to your account can do this.", TextStyle.Muted)
@@ -45,7 +45,7 @@ public sealed record SignInRequiredPage(string Organisation, string Path, SignIn
         Shell.Section($"Sign in again to open {Organisation}", [
             Text(Needed.Reason),
             SignInLinks.For(Needed, Path),
-            Text("The provider must be linked to your account first. You can link one from the home page.", TextStyle.Muted),
+            Text("The provider must be linked to your account first. You can link one from your profile.", TextStyle.Muted),
             Shell.Go(new ShowHome(), "Back to your organisations"),
         ]),
     ]);

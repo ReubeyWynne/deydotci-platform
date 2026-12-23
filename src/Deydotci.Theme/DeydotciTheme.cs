@@ -106,17 +106,19 @@ public static class DeydotciTheme
         return app;
     }
 
-    /// <summary>Light / System / Dark colour-scheme switcher controlled by <c>theme.js</c>.</summary>
-    public static Widget ModeSwitcher() =>
-        Container(tag: SemanticTag.Div, child: Row(children: [
-            ModeButton("light", "Light"),
-            ModeButton("system", "System"),
-            ModeButton("dark", "Dark"),
-        ]).Class("dc-mode-switch")).Attr("role", "group").Attr("aria-label", "Appearance");
+    /// <summary>
+    /// One button that cycles the colour mode between the system's, light and dark. Hyper keeps the choice in a cookie, and
+    /// its CSS shows the icon and the name of the current mode, so the HTML is the same in every mode.
+    /// </summary>
+    public static Widget ModeButton() =>
+        Button(Row(mainAxisSize: MainAxisSize.Min, children: [
+            Mode("system", "System", DeydotciIcons.SystemMode),
+            Mode("light", "Light", IconName.Sun),
+            Mode("dark", "Dark", IconName.Moon),
+        ]), Js("hyperTheme.cycle()"), ButtonVariant.Ghost).Class("ui-icon-btn").Attr("title", "Change between the system, light and dark themes");
 
-    private static Widget ModeButton(string mode, string label) =>
-        new PlainButton(Text(label)).Class("dc-mode-btn").Attr("data-theme-set", mode)
-            .Attr("aria-pressed", mode == "system" ? "true" : "false");
+    private static Widget Mode(string mode, string label, SvgIcon icon) =>
+        Row(mainAxisSize: MainAxisSize.Min, children: [Icon(icon), Text("Theme: " + label).Class("dc-visually-hidden")]).Class("hw-mode hw-mode-" + mode);
 
     private static Dictionary<string, byte[]> LoadFonts()
     {

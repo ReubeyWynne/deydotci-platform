@@ -6,11 +6,11 @@ This document defines the visual language, typography, theme tokens, interaction
 
 deydotci manages organisations, delegated authority, employment history, confidential worker details, and worked time. It should feel like a calm, authoritative European ledger — not a SaaS marketing site and not a stack of default CRUD forms.
 
-- **Palette ("Parchment & Oxblood")**: Warm stone paper grounds, espresso-charcoal ink, a single restrained oxblood focal accent for active navigation, links, focus rings, and vault seals, plus muted sage/ochre/brick status hues.
+- **Palette ("Parchment & Oxblood")**: Warm stone paper grounds, espresso-charcoal ink, a single restrained oxblood focal accent for active navigation, links and focus rings, plus muted sage/ochre/brick status hues.
 - **Typography**: Editorial optical-size serif (`Newsreader`) for page headlines and hero figures, crisp humanist sans (`Instrument Sans`) for UI, navigation, section titles, and tables, and `IBM Plex Mono` strictly for opaque IDs, invitation links, UTC audit timestamps, and disclosed secrets.
 - **Geometry & rhythm**: Open paper canvas with hairline horizontal rules (`PanelStyle = "ruled"`) instead of nested bordered boxes. Soft `3–6px` corners and a warm tinted sidebar rail give structure without visual noise.
 - **Motion**: `MotionStyles.Precise` — crisp, restrained transitions naming explicit CSS properties only (never `transition: all`). Always honour `prefers-reduced-motion: reduce`.
-- **Colour scheme**: Follows the operating system automatically via CSS `light-dark()`. An explicit `Light / System / Dark` switcher in the workspace and identity footer stores the user's preference in `localStorage` (`deydotci-theme`) and sets `data-theme` on `<html>` before paint.
+- **Colour scheme**: Follows the operating system automatically via CSS `light-dark()`. One button cycles between the system's mode, light and dark, and shows the icon of the current mode. It sits in the top bar of the pages and below the card on the identity host. Hyper keeps the choice in the `hw-theme` cookie, so the server sends each page in the right mode.
 
 ## 2. Colour tokens
 
@@ -29,7 +29,7 @@ All tokens live in `Deydotci.Theme/DeydotciTheme.cs` and are derived from Hyper'
 | `BorderStrong` (`--ui-border-strong`) | `#332e29` | `#665c52` | Section header rules and input borders |
 | `Primary` (`--ui-primary`) | `#1b1917` | `#f3eee4` | Primary button fill (keeps oxblood rare) |
 | `OnPrimary` (`--ui-on-primary`) | `#fcfaf5` | `#141210` | Primary button label |
-| `Accent` (`--ui-accent`) | `#8c2424` | `#e07668` | Links, active nav rule, focus rings, vault seals |
+| `Accent` (`--ui-accent`) | `#8c2424` | `#e07668` | Links, active navigation, focus rings, vault buttons |
 | `OnAccent` (`--ui-on-accent`) | `#fcfaf5` | `#141210` | Text on solid accent fills |
 | `AccentSoft` (`--ui-accent-soft`) | 9% accent on surface | 9% accent on surface | Active nav hover wash and subtle highlight |
 | `Success` (`--ui-success`) | `#22643b` | `#65c989` | Active grants, approved time, current employments |
@@ -38,7 +38,7 @@ All tokens live in `Deydotci.Theme/DeydotciTheme.cs` and are derived from Hyper'
 
 ### Scoped `Vault` theme (`Theme("vault")`)
 
-Confidential worker details and one-time invitation links sit inside a distinct recessed vault surface with a `3px` oxblood start seal:
+Confidential worker details and one-time invitation links sit inside a distinct recessed vault surface:
 
 | Token | Light | Dark |
 |---|---|---|
@@ -97,8 +97,11 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 | Confidential / audited | Record or reveal worker secret | Scoped `Theme("vault")`, explicit purpose prompt, recent sign-in check, `Cache-Control: no-store`, revealed value inside vault with Copy + "Hide it" action |
 
 ### 4.5 Workspace chrome & keyboard-first power
-- **Persistent `AppShell` sidebar** (`>= 900px` docked rail, `< 900px` slide-out drawer): Organisation switcher popover, icon-paired area navigation (`Overview`, `Members`, `Workforce`, `Attendance`, `Audit`), signed-in identity, `Light / System / Dark` mode switcher, and `Sign out`.
-- **`⌘K` / `Ctrl+K` Command Palette**: Jump directly to any organisation, any area in the current organisation, or `All organisations` without touching the mouse.
+- **The top bar says who and where.** The signed-in person's display name opens a menu with Profile, Organisations and Sign out. A mouse opens it by pointing, and a tap or click also works. Beside it, the organisation's name opens the organisation picker. The search and the colour mode are square icon buttons on the right.
+- **The organisation picker searches on the server.** It shows at most ten organisations and says when there are more, because one person can belong to very many. Enter opens the best match. No page loads the whole list, except the list of organisations on the home page.
+- **Areas move with the screen.** They are a rail beside the page from `900px`, and a bar at the bottom below that. There is no menu button.
+- **Phones keep frequent actions near the thumb** (`<= 640px`). The page's one primary action floats above the areas, and menus and pickers open from the bottom edge. A picker's search field sits below its results, so it doesn't move while they change.
+- **`⌘K` / `Ctrl+K` search**: Jump to any area of the open organisation, or to another organisation, without touching the mouse.
 - **Hierarchical `Kit.Tree`**: Render the organisation chart as an accessible WAI-ARIA tree with arrow-key navigation and contextual `+ Sub-unit` buttons that pre-select the parent unit in the drawer.
 - **Instant filtering & search**: Client-side instant filtering on loaded lists (members, disclosure audit); server-side debounced `?q=` search on Workforce records.
 
@@ -107,6 +110,9 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - Verify all key screens at `1440×900`, `1366×768`, and `390×844` with zero horizontal overflow (`scrollWidth <= innerWidth`), loaded embedded fonts, and clean Light/Dark contrast.
 
 ## 5. Anti-patterns (do not ship)
+- A coloured or thicker border on one side of an element, for active items, callouts, notices or toasts. Use a tint and an even border, or colour and weight.
+- Text at the top left of its control. Hyper lays out every element as a column from the top left, so a control with a minimum height must centre its content on both axes. A browser test measures this on every main page.
+- A list of organisations, people or units without a limit inside a menu.
 - Stacking permanent creation/edit forms underneath data lists or detail panels.
 - Using `<details>` folds as a substitute for contextual drawers or dialogs.
 - Unconfirmed destructive ghost buttons (`Revoke`, `End membership`).
