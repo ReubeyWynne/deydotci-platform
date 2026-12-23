@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>Deydotci.Theme</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" />
+    <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts/*.woff2" LogicalName="Deydotci.Theme.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Styles/theme.css" LogicalName="Deydotci.Theme.Styles.theme.css" />
+    <EmbeddedResource Include="Scripts/theme.js" LogicalName="Deydotci.Theme.Scripts.theme.js" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Hyper" />
+    <Using Include="Hyper.UI" />
+    <Using Include="Hyper.Widgets" Static="true" />
+    <Using Include="Hyper.UI.Kit" Static="true" />
+  </ItemGroup>
+</Project>

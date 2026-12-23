@@ -1,28 +1,46 @@
 using Deydotci.Identity.Accounts;
 using Deydotci.Identity.SignIn;
+using Deydotci.Theme;
 
 namespace Deydotci.Identity.Ui;
 
-/// <summary>The frame and the forms of this host's few pages. Each form posts and redirects, so every page works without script.</summary>
+/// <summary>A clean server-rendered hidden input without Datastar signal binding.</summary>
+internal sealed record HiddenField(string Name, string Value) : Widget
+{
+    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
+
+    protected override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.Element("input", Key, (false, false)).Attr("type", "hidden").Attr("name", Name).Attr("value", Value);
+        el.Open();
+        el.Close();
+    }
+}
+
+/// <summary>The centered editorial auth card and forms for the identity host. Every form posts natively with no script required.</summary>
 internal static class Shell
 {
-    public const string Css = """
-        .platform { box-sizing: border-box; width: 100%; max-width: 40rem; margin-inline: auto; padding: 1.5rem 1.25rem 3rem; height: auto; min-height: 100%; }
-        .platform a:not(.brand) { color: var(--ui-accent); text-decoration: underline; text-underline-offset: 0.2em; }
-        .brand { font-weight: 700; color: var(--hw-ink); text-decoration: none; }
-        """;
+    public static Widget Frame(string heading, IReadOnlyList<Widget?> content, string? subtitle = null) =>
+        Column(children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
+                    Link(new ShowApp(), DeydotciBrand.Wordmark(), navigation: LinkNavigation.Document).Class("dc-brand"),
+                    Headline(heading),
+                    subtitle is null ? null : Text(subtitle, TextStyle.Muted),
+                ]).Class("dc-auth-head"),
+                .. content,
+            ]).Class("dc-auth-card"),
+            Column(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
+                DeydotciTheme.ModeSwitcher(),
+            ]).Class("dc-auth-footer"),
+        ]).Class("dc-auth-frame");
 
-    public static Widget Frame(IReadOnlyList<Widget?> content) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children:
-            [Row(children: [Go(new ShowApp(), "deydotci").Class("brand")]), Rule(), .. content]).Class("platform");
-
-    public static Widget Section(string title, IReadOnlyList<Widget?> children, string? note = null) =>
-        Panel(title, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [note is null ? null : Text(note, TextStyle.Muted), .. children]));
-
-    public static Widget Go(IRoute route, string label) => Link(route, Text(label), navigation: LinkNavigation.Document);
+    public static Widget Go(IRoute route, string label) => Link(route, Text(label), navigation: LinkNavigation.Document).Class("dc-link");
 
     public static Widget Links(IEnumerable<Provider> providers, string verb, Func<Provider, StartSignIn> route) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [.. providers.Select(provider => Go(route(provider), $"{verb} {provider.Name}"))]);
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
+            .. providers.Select(provider => Link(route(provider), Text($"{verb} {provider.Name}"), navigation: LinkNavigation.Document).Class("dc-provider-link")),
+        ]).Class("dc-auth-providers");
 
     private static string Ident(string key, string name) => new([.. (key + "_" + name).Where(char.IsAsciiLetterOrDigit)]);
 
@@ -32,13 +50,12 @@ internal static class Shell
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, tag: SemanticTag.Form, children: children)
             .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
-    public static Widget Hidden(string key, string name, string value) =>
-        SizedBox(width: 0, height: 0, child: RawInput(Bind(key, name), name: name).Attr("value", value).Attr("hidden", "hidden"));
+    public static Widget Hidden(string key, string name, string value) => new HiddenField(name, value);
 
     public static Widget Input(string key, string label, string name, string value) =>
         Field(label, TextField(Bind(key, name), name: name, required: true).Attr("value", value), key: Ident(key, name));
 
-    public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]);
+    public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]).Class("dc-form-actions");
 }
 
 /// <summary>A submitted form.</summary>
@@ -59,7 +76,10 @@ public sealed record MessagePage(string Heading, string Message, int Status) : P
     public override string Title => $"{Heading} · deydotci";
     public override int StatusCode => Status;
 
-    protected override Widget Scaffold() => Shell.Frame([Shell.Section(Heading, [Text(Message), Shell.Go(new ShowApp(), "Back to your organisations")])]);
+    protected override Widget Scaffold() => Shell.Frame(Heading, [
+        Text(Message),
+        Shell.Go(new ShowApp(), "Back to your organisations"),
+    ]);
 
     public static async ValueTask<object?> ShowRefusalsAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {

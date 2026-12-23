@@ -77,6 +77,7 @@ builder.Services.AddMarten(options =>
     options.Schema.For<TimeEntry>().MultiTenanted().Index(entry => entry.EmploymentId).Index(entry => entry.Day);
     options.Schema.For<WorkerTime>().MultiTenanted().UseOptimisticConcurrency(true);
 }).IntegrateWithWolverine(wolverine => wolverine.MainDatabaseConnectionString = limited is null ? controlPlane : LimitedDataSources.Limit(controlPlane)).UseLightweightSessions();
+if (!runsCommand) builder.Services.AddHostedService<TenantSchemaStartup>();
 
 // The control plane: memberships of global identities, placements and provisioning requests, outside every tenant.
 builder.Services.AddMartenStore<IControlPlaneStore>(options =>

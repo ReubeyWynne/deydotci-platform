@@ -281,9 +281,16 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 
     internal static async Task<string> Provision(IPage page, string name)
     {
+        await page.GetByRole(AriaRole.Button, new() { Name = "Provision organisation", Exact = true }).ClickAsync();
         await Submit(page, "Provision a root organisation", "Provision", ("Organisation name", name));
         await Expect(Link(page, "Overview")).ToBeVisibleAsync(new() { Timeout = 30_000 });
         return new Uri(page.Url).AbsolutePath;
+    }
+
+    internal static async Task OpenDrawerAndSubmit(IPage page, string trigger, string form, string button, params (string Label, string Value)[] fields)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = trigger, Exact = true }).ClickAsync();
+        await Submit(page, form, button, fields);
     }
 
     [Fact]
@@ -293,7 +300,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Register(platform, ada, "Harbour", "Ada");
         var acme = await Provision(ada, "Acme");
         await Link(ada, "Members").ClickAsync();
-        await Submit(ada, "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
+        await OpenDrawerAndSubmit(ada, "Invite member", "Invite a member", "Create invitation", ("Name of the person to invite", "Ben"));
         var invitation = await ada.Locator(".invitation-link").InnerTextAsync();
 
         var ben = await platform.NewPersonAsync();
@@ -318,10 +325,10 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(ada.GetByText("Linked: Harbour, Meridian")).ToBeVisibleAsync();
 
         await Link(ada, "Birch").ClickAsync();
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Set the sign-in policy", Exact = true }).ClickAsync();
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Edit policy", Exact = true }).ClickAsync();
         await Form(ada, "Set the sign-in policy").GetByLabel("Accepted sign-ins").SelectOptionAsync("Only Harbour");
         await Submit(ada, "Set the sign-in policy", "Save policy");
-        await Expect(Link(ada, "Overview")).ToBeVisibleAsync();
+        await Expect(ada.Locator("#org-policy")).ToContainTextAsync("Harbour");
 
         // Signing out ends the platform's session only. Meridian still knows the browser, so it shows no login page.
         await Submit(ada, "Sign out", "Sign out");
@@ -360,10 +367,11 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         var mia = await platform.NewPersonAsync();
         await Register(platform, mia, "Meridian", "Mia");
         await Provision(mia, "Cedar");
-        await mia.GetByRole(AriaRole.Button, new() { Name = "Add an employer", Exact = true }).ClickAsync();
-        await Submit(mia, "Add an employer", "Add employer");
+        await OpenDrawerAndSubmit(mia, "Add employer", "Add an employer", "Add employer");
+        await Expect(mia.Locator(".employer")).ToContainTextAsync("Cedar");
         await Link(mia, "Workforce").ClickAsync();
-        await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await OpenDrawerAndSubmit(mia, "Register worker", "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await Expect(Link(mia, "Nell")).ToBeVisibleAsync();
         await Link(mia, "Nell").ClickAsync();
         await mia.GetByRole(AriaRole.Button, new() { Name = "Record time", Exact = true }).ClickAsync();
         await Submit(mia, "Record time in the employment with Cedar from 5 Jan 2026", "Record time",
@@ -390,23 +398,26 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
             account = await Register(platform, mia, "Meridian", "Mia");
 
         var cedar = await Provision(mia, "Cedar");
-        await mia.GetByRole(AriaRole.Button, new() { Name = "Add an employer", Exact = true }).ClickAsync();
-        await Submit(mia, "Add an employer", "Add employer");
+        await OpenDrawerAndSubmit(mia, "Add employer", "Add an employer", "Add employer");
+        await Expect(mia.Locator(".employer")).ToContainTextAsync("Cedar");
         await Link(mia, "Workforce").ClickAsync();
-        await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await OpenDrawerAndSubmit(mia, "Register worker", "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await Expect(Link(mia, "Nell")).ToBeVisibleAsync();
         await Link(mia, "Nell").ClickAsync();
-        // The forms that change a worker stay folded away until someone opens one. Opening a second closes the first.
-        await Expect(mia.GetByRole(AriaRole.Form)).ToHaveCountAsync(1);
-        await mia.GetByText("Set the employee number", new() { Exact = true }).ClickAsync();
-        await mia.GetByText("Add a contract", new() { Exact = true }).ClickAsync();
-        await Expect(Form(mia, "Set the number for the employment with Cedar from 5 Jan 2026")).ToHaveCountAsync(0);
-        await Submit(mia, "Add a contract to the employment with Cedar from 5 Jan 2026", "Add contract", ("Weekly hours", "37.5"));
+
+        // Inline micro-editor for employee number works directly inside the employment section without a modal.
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Set", Exact = true }).ClickAsync();
+        await Submit(mia, "Set the number for the employment with Cedar from 5 Jan 2026", "Save number", ("Employee number", "EMP-42"));
+        await Expect(mia.Locator(".employee-number")).ToContainTextAsync("EMP-42");
+
+        // Contract and confidential details open in contextual drawers.
+        await OpenDrawerAndSubmit(mia, "Add contract", "Add a contract to the employment with Cedar from 5 Jan 2026", "Add contract", ("Weekly hours", "37.5"));
         await Expect(mia.Locator(".contracts")).ToContainTextAsync("Permanent");
-        await mia.GetByText("Record a detail", new() { Exact = true }).ClickAsync();
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Record detail", Exact = true }).ClickAsync();
         await Form(mia, "Record a confidential detail").GetByLabel("Detail").SelectOptionAsync("Bank account");
         await Submit(mia, "Record a confidential detail", "Save detail", ("New value", "GB00 TEST 1234"));
         await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);
-        await Expect(Form(mia, "Reveal a confidential detail")).ToHaveCountAsync(0);
+        await Expect(mia.GetByRole(AriaRole.Button, new() { Name = "Reveal detail", Exact = true })).ToHaveCountAsync(0);
         var worker = mia.Url;
 
         // Mia still has a session at Meridian, and the provider asks for her password all the same.
@@ -414,9 +425,10 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await LogIn(mia, "meridian", account);
         await Expect(mia).ToHaveURLAsync(worker);
 
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Reveal detail", Exact = true }).ClickAsync();
         await Submit(mia, "Reveal a confidential detail", "Reveal");
         await Expect(mia.Locator(".disclosed")).ToHaveTextAsync("GB00 TEST 1234");
-        await Link(mia, "Hide it and go back").ClickAsync();
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Hide it", Exact = true }).ClickAsync();
         await Expect(mia.GetByLabel("Hidden")).ToHaveCountAsync(1);
         await Expect(mia.GetByText("GB00 TEST 1234")).ToHaveCountAsync(0);
 
@@ -424,5 +436,44 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(mia).ToHaveURLAsync(new Regex(Regex.Escape(cedar) + "/disclosures$"));
         await Expect(mia.Locator("tbody tr")).ToHaveCountAsync(1);
         await Expect(mia.Locator("tbody tr")).ToContainTextAsync("Revealed");
+    }
+
+    [Fact]
+    public async Task TheDesignSystemLoadsFontsSwitchesModesPreservesInlineErrorsAndNeverOverflows()
+    {
+        var ada = await platform.NewPersonAsync();
+        await Register(platform, ada, "Harbour", "Ada");
+        await Provision(ada, "Ledger");
+        await OpenDrawerAndSubmit(ada, "Add employer", "Add an employer", "Add employer");
+        await Expect(ada.Locator(".employer")).ToContainTextAsync("Ledger");
+
+        // Embedded OFL fonts load cleanly.
+        var loadedFonts = await ada.EvaluateAsync<string[]>(
+            "async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family); }");
+        Assert.Contains(loadedFonts, f => f.Contains("Newsreader", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(loadedFonts, f => f.Contains("Instrument Sans", StringComparison.OrdinalIgnoreCase));
+
+        // Inline Datastar validation refusal stays inside the open drawer without wiping input.
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Add unit", Exact = true }).ClickAsync();
+        var unitForm = Form(ada, "Add a unit");
+        await unitForm.GetByLabel("Unit name").FillAsync("   ");
+        await unitForm.GetByRole(AriaRole.Button, new() { Name = "Add unit", Exact = true }).ClickAsync();
+        await Expect(unitForm.Locator(".dc-form-error")).Not.ToBeEmptyAsync();
+        await Expect(unitForm.GetByLabel("Unit name")).ToHaveValueAsync("   ");
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true }).ClickAsync();
+
+        // Dark mode switcher updates data-theme on <html>.
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Dark", Exact = true }).ClickAsync();
+        await Expect(ada.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Light", Exact = true }).ClickAsync();
+        await Expect(ada.Locator("html")).ToHaveAttributeAsync("data-theme", "light");
+
+        // Zero horizontal overflow across desktop and phone viewports.
+        foreach (var (width, height) in new[] { (1440, 900), (1366, 768), (390, 844) })
+        {
+            await ada.SetViewportSizeAsync(width, height);
+            var metrics = await ada.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, window.innerWidth]");
+            Assert.True(metrics[0] <= metrics[1] + 1, $"Horizontal overflow detected at {width}x{height}: scrollWidth={metrics[0]}, innerWidth={metrics[1]}.");
+        }
     }
 }

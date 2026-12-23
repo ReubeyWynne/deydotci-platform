@@ -5,7 +5,10 @@ using Deydotci.Web.SignIn;
 
 namespace Deydotci.Web.Ui;
 
-/// <summary>Shows every refusal of the API as a page with the same status, so that no page handles one itself.</summary>
+/// <summary>
+/// Shows API refusals without wiping interactive forms. Datastar submissions receive an inline alert patch inside
+/// the active form (or a toast for one-click actions). Plain HTML requests receive a full page with the exact status code.
+/// </summary>
 internal static class RefusalPages
 {
     public static async ValueTask<object?> ShowAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -16,14 +19,30 @@ internal static class RefusalPages
         }
         catch (RefusedException ex)
         {
-            return For(ex.Refusal, context.HttpContext);
+            return await ForAsync(ex.Refusal, context.HttpContext);
         }
     }
 
-    private static IResult For(Refusal refusal, HttpContext http)
+    private static async Task<IResult> ForAsync(Refusal refusal, HttpContext http)
     {
+        var message = refusal.Detail ?? "Something went wrong. Try again later.";
+        if (http.IsDatastar())
+        {
+            if (refusal is { Kind: RefusalKind.SignInPolicy } && http.Request.RouteValues["org"] is string policyOrg)
+                return Patch.Redirect(new ShowOrganisation(policyOrg));
+
+            if (http.Request.HasFormContentType)
+            {
+                var form = await http.Request.ReadFormAsync(http.RequestAborted);
+                var errKey = form["_err"].ToString();
+                if (errKey.Length > 0)
+                    return Patch.Widgets(Forms.ErrorSlot(errKey, message));
+            }
+            return Shell.ToastPatch(message, Status.Danger, TitleOf(refusal.Status));
+        }
+
         if (refusal is not { Kind: RefusalKind.SignInPolicy, SignIn: { } needed } || http.Request.RouteValues["org"] is not string org)
-            return new MessagePage(TitleOf(refusal.Status), refusal.Detail ?? "Something went wrong. Try again later.", refusal.Status);
+            return new MessagePage(TitleOf(refusal.Status), message, refusal.Status);
         // Only the organisation's own page explains its policy. The others lead there, and a form can't be sent again.
         var organisation = new ShowOrganisation(org);
         return HttpMethods.IsGet(http.Request.Method) && http.Request.Path != organisation.Url
@@ -53,7 +72,7 @@ internal static class RefusalPages
         refusal.Kind == RefusalKind.SignInPolicy ? Shell.Go(page, "See what this organisation accepts") : Shell.Go(new ShowHome(), "Back to your organisations"),
     ]);
 
-    private static string TitleOf(int status) => status switch
+    internal static string TitleOf(int status) => status switch
     {
         StatusCodes.Status401Unauthorized => "Sign in first",
         StatusCodes.Status403Forbidden => "Access denied",
@@ -87,7 +106,7 @@ internal static class ProgressPage
             case Client.Progress.Refused:
                 throw new RefusedException(new Refusal { Status = StatusCodes.Status409Conflict, Detail = reason ?? "This can't be finished." });
             case Client.Progress.Paused:
-                return new MessagePage(words.Paused, reason ?? "It paused.", Action: Forms.Post(retry, "Retry", [Forms.Submit("Try again")]));
+                return new MessagePage(words.Paused, reason ?? "It paused.", Action: Forms.Post(retry, "Retry", [Forms.Submit("Try again")], enhance: false));
             default:
                 http.Response.Headers["Refresh"] = "1";
                 return new MessagePage(words.Working, words.Message);

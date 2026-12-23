@@ -44,6 +44,8 @@ public sealed class TenantDatabases(IDocumentStore tenants, TenantDatabaseOption
         {
             await CreateIfMissingAsync(options.ServerConnectionString, options.Prefix + databaseId, cancellation);
             await tenants.Advanced.AddDatabaseToPoolAsync(databaseId, ConnectionStringFor(databaseId), cancellation);
+            var database = await tenants.Storage.FindOrCreateDatabase(databaseId);
+            await database.ApplyAllConfiguredChangesToDatabaseAsync();
         }
         await tenants.Advanced.AddTenantToShardAsync(organisation.ToTenantId(), databaseId, cancellation);
     }
