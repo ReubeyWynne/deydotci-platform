@@ -57,7 +57,7 @@ Auth__Providers__acme__Domains__0="acme.example"
 
 The domains are those of the work email addresses of its people. Two providers can't share one. Add `Providers__acme="Acme"` to the platform's settings too.
 
-The pages are native HTML forms, so they work while Datastar's CDN is unreachable. The members list also updates itself while it is open, which needs Datastar.
+The pages are native HTML forms, so they work while Datastar's CDN is unreachable. The members list and the workforce list also update themselves while they are open, which needs Datastar.
 
 To run two copies of the pages and two of the API behind proxies, set `Platform__Copies=2`. [ADR 013](docs/adr/013-live-pages.md) says what a proxy in production must do.
 

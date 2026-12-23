@@ -887,6 +887,10 @@ body {
 }
 
 /* Status notice bar (live stream) */
+/* Hidden until the script finds that the form is out of date, and always without script. */
+.dc-outdated:not(.dc-shown) {
+  display: none;
+}
 .notice:empty {
   display: none;
 }
@@ -922,6 +926,7 @@ body {
 }
 .dc-auth-card {
   width: 100%;
+  margin-inline: auto;
   max-width: 28rem;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);

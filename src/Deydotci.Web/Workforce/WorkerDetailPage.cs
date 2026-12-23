@@ -6,76 +6,6 @@ using Deydotci.Web.Ui;
 
 namespace Deydotci.Web.Workforce;
 
-/// <summary>The workers register with debounced search, CSV export, and a slide-over drawer to register workers.</summary>
-public sealed record WorkersPage(WorkersView View, string? Query = null) : Page
-{
-    public const string RegisterDrawer = "register-worker-drawer";
-    private const string TableKey = "workers-table";
-
-    public override string Title => $"Workforce of {View.Context.Name} · deydotci";
-
-    private string Org => View.Context.Id;
-
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Workforce,
-        [
-            SearchBar(),
-            Table(),
-        ],
-        heading: "Workforce",
-        subtitle: "People who work in your units, will start there, or left from there.",
-        actions: [
-            Shell.Go(new ExportWorkers(Org), "Export CSV", "ui-btn ui-outline"),
-            View.WritableUnits.Count == 0 ? null : Button("Register worker", variant: ButtonVariant.Primary, command: Command.ShowModal(RegisterDrawer)),
-        ],
-        overlays: [
-            View.WritableUnits.Count == 0 ? null : Shell.Drawer(RegisterDrawer, "Register a worker", RegisterForm(),
-                "Creates a worker record, first employment, and unit assignment."),
-        ]);
-
-    private Widget SearchBar()
-    {
-        var route = new ListWorkers(Org);
-        var input = TextField(new Signal<string>("workers_q"), type: InputType.Search, name: "q", placeholder: "Search name, unit, or employer…")
-            .Class("dc-filter-input")
-            .Attr("aria-label", "Search workers")
-            .On("input__debounce.200ms", new Expr($"@get('{route.Url}', {{contentType: 'form'}})"));
-        return Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, tag: SemanticTag.Form, children: [
-            Expanded(Query is null ? input : input.Attr("value", Query)),
-            SubmitButton("Search", ButtonVariant.Outline),
-        ]).Class("dc-filter-bar").Attr("method", "get").Attr("action", route.Url)
-          .On("submit__prevent", new Expr($"@get('{route.Url}', {{contentType: 'form'}})")).Attr("aria-label", "Search workers");
-    }
-
-    internal Widget Table() => Container(key: TableKey, child: Shell.Section("Workforce records", [
-        Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-            Expanded(Text($"Records you can read: {View.Paging.Total}", TextStyle.Muted).Class("total dc-num")),
-        ]),
-        View.Rows.Count == 0
-            ? Text(string.IsNullOrWhiteSpace(Query) ? "No workforce records in your scope yet." : $"No workers match \"{Query}\".", TextStyle.Muted)
-            : DataList(View.Rows, [
-                new("Name", worker => Shell.Go(new ShowWorker(Org, worker.Id), worker.Name, "dc-plain-link entry-name")) { Width = ColumnWidth.Flex() },
-                new("Units", worker => Text(string.Join(", ", worker.Units))) { Width = ColumnWidth.Flex() },
-                new("Employers", worker => Text(string.Join(", ", worker.Employers))) { Width = ColumnWidth.Flex() },
-                new("Status", worker => Shell.Dot(worker.Status)),
-            ], worker => worker.Id),
-        Shell.Pages(View.Paging, page => new ListWorkers(Org, page, Query)),
-    ]));
-
-    internal Widget RegisterForm() => Container(key: "register-worker-form", child:
-        View.Employers.Count == 0
-            ? Text("This organisation has no employer yet. An administrator of the whole organisation adds one on the overview page.")
-            : Forms.Post(new RegisterWorker(Org), "Register a worker", [
-                Forms.Input("worker", "Name", "name"),
-                Forms.Employers("worker", View.Employers),
-                Forms.Units("worker", "Unit", "unit", View.WritableUnits),
-                Forms.Input("worker", "First day", "first-day", type: InputType.Date),
-                Forms.Hidden("worker", "worker", Forms.NewId()),
-                Forms.Submit("Register worker"),
-            ], formKey: RegisterDrawer));
-}
-
 /// <summary>
 /// One worker record: employment history with inline employee-number micro-editing, contextual drawers/dialogs
 /// kept outside morphed regions, and a scoped confidential vault.
@@ -356,32 +286,4 @@ public sealed record DisclosedDetailPage(ShowWorker Worker, DiscloseDetail Attem
                 ]).Class("dc-vault")),
         ],
         heading: "Confidential detail");
-}
-
-/// <summary>Who revealed confidential details, or tried to, within the viewer's audit scope. It never shows a value.</summary>
-public sealed record DisclosureAuditPage(DisclosuresView View) : Page
-{
-    public override string Title => "Disclosure audit · deydotci";
-
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Audit,
-        [
-            View.Rows.Count == 0
-                ? Text("There are no attempts that you can see.", TextStyle.Muted)
-                : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-                    Shell.FilterBar("audit-list", "Filter audit by member, worker, detail, or outcome…", "audit-count", $"{View.Rows.Count} shown"),
-                    Container(key: "audit-list", child: DataList(View.Rows, [
-                        new("Time (UTC)", row => Mono(row.At.UtcDateTime.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture))),
-                        new("Member", row => Text(row.Member)),
-                        new("Worker", row => Text(row.Worker)),
-                        new("Detail", row => Text(Labels.Of(row.Kind))),
-                        new("Purpose", row => Text(Labels.Of(row.Purpose))),
-                        new("Outcome", row => StatusDot(row.Result == DisclosureResult.Disclosed ? Status.Success : Status.Warning, Labels.Of(row.Result))),
-                    ])),
-                ]),
-            Shell.Pages(View.Paging, page => new ListDisclosures(View.Context.Id, page)),
-        ],
-        heading: "Disclosure audit",
-        subtitle: "Attempts to reveal a confidential detail that you can see, newest first. The audit names the kind of detail and never its value.");
 }

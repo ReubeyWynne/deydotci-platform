@@ -360,8 +360,8 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
             // Her own session has no Meridian sign-in yet, so this policy would lock her out.
             Assert.Equal(HttpStatusCode.BadRequest, await ada.Submit(acme, "Set the sign-in policy", OnlyMeridian));
             await ada.Link("meridian", meridian);
-            Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Set the sign-in policy", new(OnlyMeridian) { ["max-age"] = "60" }));
-            Assert.Equal(HttpStatusCode.Found, await ada.Submit(birch, "Set the sign-in policy", new() { ["providers"] = "harbour" }));
+            Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme, "Set the sign-in policy", new(OnlyMeridian) { ["max-age"] = "60" }));
+            Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(birch, "Set the sign-in policy", new() { ["providers"] = "harbour" }));
         }
 
         using var again = app.NewPerson();
@@ -483,7 +483,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         Assert.Equal(birch, await ben.Join(await ada.Invite(birch, "Ben")));
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await ben.Status(acme), await ben.Status(birch)));
 
-        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme + "/members", "End the membership of Ben"));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "End the membership of Ben"));
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (await ben.Status(acme), await ben.Status(birch)));
         Assert.DoesNotContain("Ben", (await ada.Site.Page(acme + "/members")).Body!.TextContent);
 
@@ -494,7 +494,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         var second = await ada.Invite(acme, "Ben");
         Assert.Equal(acme, await ben.Join(second));
         Assert.Equal(HttpStatusCode.OK, await ben.Status(acme));
-        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme + "/members", "End the membership of Ben"));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "End the membership of Ben"));
         await NoLongerListed(ben, acme);
 
         // Neither used invitation works again, and trying them doesn't block a third.
@@ -522,12 +522,12 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using var ada = app.NewPerson();
         await ada.Register("harbour", await app.NewAccount("harbour", "Ada"), "Ada");
         var acme = await ada.Provision("Acme");
-        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Add a unit", new() { ["name"] = "North" }));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme, "Add a unit", new() { ["name"] = "North" }));
         using var nadia = app.NewPerson();
         await nadia.Register("harbour", await app.NewAccount("harbour", "Nadia"), "Nadia");
         await nadia.Join(await ada.Invite(acme, "Nadia"));
         var north = (await ada.Site.Page(acme + "/members")).QuerySelectorAll("select[name='unit'] option").First(o => o.TextContent.Contains("North")).GetAttribute("value")!;
-        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme + "/members", "Grant access", new() { ["role"] = "administrator", ["unit"] = north, ["scope"] = "subtree" }));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "Grant access", new() { ["role"] = "administrator", ["unit"] = north, ["scope"] = "subtree" }));
 
         var members = await Members(acme);
         var (founder, delegated) = (members.Single(m => m.DisplayName == "Ada"), members.Single(m => m.DisplayName == "Nadia"));
@@ -548,7 +548,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
 
         // Nadia may invite while she administers North. Once her membership ends, her open invitation joins nobody.
         var invitation = await nadia.Invite(acme, "Olga");
-        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme + "/members", "End the membership of Nadia"));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "End the membership of Nadia"));
         using var olga = app.NewPerson();
         await olga.Register("harbour", await app.NewAccount("harbour", "Olga"), "Olga");
         string progress;

@@ -14,56 +14,41 @@ public sealed partial record ShowOrganisation(string Org)
 [Route("POST /orgs/{Org}/units")]
 public sealed partial record CreateUnit(string Org)
 {
-    public static async Task<IResult> Handle(CreateUnit route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(CreateUnit route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var name = form.Text("name");
         await api.AddUnit(route.Org, new() { Parent = form.Text("parent"), Name = name }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowOrganisation(route.Org).Url);
-        var view = await api.GetOrganisation(route.Org, cancellation);
-        var page = new OrganisationPage(view);
-        return Patch.Combine([
-            Patch.Widgets(page.ChartSection(), page.KpiStrip(), page.AddUnitForm()),
-            Shell.CloseOverlay(OrganisationPage.AddUnitDrawer),
-            Shell.ToastPatch($"Added unit {name}."),
-        ]);
+        var page = new OrganisationPage(await api.GetOrganisation(route.Org, cancellation));
+        return (Patch.Widgets(page.ChartSection(), page.KpiStrip(), page.AddUnitForm()) + Forms.Accepted($"Added unit {name}.", OrganisationPage.AddUnitDrawer))
+            .WithDocumentAt(new ShowOrganisation(route.Org));
     }
 }
 
 [Route("POST /orgs/{Org}/employers")]
 public sealed partial record CreateEmployer(string Org)
 {
-    public static async Task<IResult> Handle(CreateEmployer route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(CreateEmployer route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         var name = form.Text("name");
         await api.AddEmployer(route.Org, new() { Name = name }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowOrganisation(route.Org).Url);
-        var view = await api.GetOrganisation(route.Org, cancellation);
-        var page = new OrganisationPage(view);
-        return Patch.Combine([
-            Patch.Widgets(page.EmployersSection(), page.KpiStrip(), page.AddEmployerForm()),
-            Shell.CloseOverlay(OrganisationPage.AddEmployerDrawer),
-            Shell.ToastPatch($"Added employer {name}."),
-        ]);
+        var page = new OrganisationPage(await api.GetOrganisation(route.Org, cancellation));
+        return (Patch.Widgets(page.EmployersSection(), page.KpiStrip(), page.AddEmployerForm()) + Forms.Accepted($"Added employer {name}.", OrganisationPage.AddEmployerDrawer))
+            .WithDocumentAt(new ShowOrganisation(route.Org));
     }
 }
 
 [Route("POST /orgs/{Org}/sign-in-policy")]
 public sealed partial record ChangeSignInPolicy(string Org)
 {
-    public static async Task<IResult> Handle(ChangeSignInPolicy route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
+    public static async Task<IResult> Handle(ChangeSignInPolicy route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
         await api.SetSignInPolicy(route.Org, new()
         {
             Providers = form.Text("providers").Split(',', StringSplitOptions.RemoveEmptyEntries), MaxAgeMinutes = form.Number("max-age"),
         }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowOrganisation(route.Org).Url);
-        var view = await api.GetOrganisation(route.Org, cancellation);
-        var page = new OrganisationPage(view);
-        return Patch.Combine([
-            Patch.Widgets(page.PolicySection(), page.PolicyForm()),
-            Shell.CloseOverlay(OrganisationPage.PolicyDrawer),
-            Shell.ToastPatch("Saved sign-in policy."),
-        ]);
+        var page = new OrganisationPage(await api.GetOrganisation(route.Org, cancellation));
+        return (Patch.Widgets(page.PolicySection(), page.PolicyForm()) + Forms.Accepted("Saved sign-in policy.", OrganisationPage.PolicyDrawer))
+            .WithDocumentAt(new ShowOrganisation(route.Org));
     }
 }
 

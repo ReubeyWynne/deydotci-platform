@@ -18,12 +18,27 @@ A list on an open page went out of date until someone reloaded it. The pages and
 
 ## Rules for a live page
 
-- A stream patches lists and totals, and never a form. A line above the form says when its choices are out of date.
+- A stream patches lists and totals, and never a form. The form and the stream each state a fingerprint of the choices on offer. The browser compares them and shows a line above the form when they differ.
+- Only the stream patches a live list. A search replaces the stream, and a saved form starts it again, so it reads at once. The handler of a form therefore doesn't need to know which search or page of the list is open.
+- An open dialog stays open through a patch, because the browser owns its `open` attribute.
 - A viewer has one mark and no queue. It reads at most once a second, and one copy of the pages runs at most 4 of these reads at a time, so that they don't delay the pages that people open.
 - When the session is over, the page shows a link to sign in and keeps what the person was typing. A viewer who lost access loses the content too.
 - The last patch of a stream carries the ID `over`. Datastar can ask once more with that ID, when it reads the end of the stream before it has dropped the replaced element. It then gets an answer without content, which is the only thing that always stops it.
 - A stream request doesn't count as activity. The cookie keeps the time of the last other request, so a page that stays open doesn't extend the 12-hour limit. Deyci hasn't decided this yet, and `Session.NoteActivity` is the only place to change.
 - The page works without the stream, and without script.
+
+The members list and the workforce list are live. The pages that follow the setup of an organisation, or a join, still reload themselves through the `Refresh` header. They usually last seconds and hold no form, and the header works without script. Their progress is in the control plane, which sends no signals.
+
+The code has one part for each job:
+
+| Part | Job |
+|---|---|
+| `Changes` | Receives the signals and marks the open pages that they concern |
+| `ViewerReads` | Reads from the API as the viewer, with a limit for the whole host |
+| `LiveStream` | Decides when a page reads, when it gets a patch and when its stream ends |
+| `LiveRegion` | Draws the part of the page that needs access, and opens the stream |
+| `OutdatedForm` | Says when the choices of a form are out of date |
+| The page, such as `WorkersPage` | Decides which of its components a change patches |
 
 ## What the hosts need
 
@@ -47,7 +62,7 @@ A list on an open page went out of date until someone reloaded it. The pages and
 
 ## Measurements
 
-`scripts/load` measured this on 22 December 2026, on a machine with four cores. The two copies of the pages, the two of the API, the identity host, the proxy and PostgreSQL shared three of them. The figures show how the design behaves and not what a larger setup can carry.
+`scripts/load` measured this on 22 December 2026, on a machine with four cores. The two copies of the pages, the two of the API, the identity host, the proxy and PostgreSQL shared three of them. The figures show how the design behaves and not what a larger setup can carry. Since then, a stream also sends one patch when a page opens, which these figures leave out.
 
 | Measure | Target | Result |
 |---|---|---|
