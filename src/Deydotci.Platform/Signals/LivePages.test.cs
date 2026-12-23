@@ -112,7 +112,7 @@ public sealed class TwoOfEachHost : PlatformHost, IAsyncLifetime
     }
 }
 
-/// <summary>The live members page across copies of the hosts, when everything runs and when something stops.</summary>
+/// <summary>The live members and workforce pages across copies of the hosts, when everything runs and when something stops.</summary>
 [Verifies(typeof(ChangeSender)), Verifies(typeof(ChangeFeed)), Verifies(typeof(CommitListener)), Verifies(typeof(SignalEndpoints)), Verifies(typeof(SignalConnections)), Verifies(typeof(SignalsSetup))]
 public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEachHost>
 {
@@ -149,7 +149,7 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
     private static async Task Done(Task<HttpResponseMessage> request)
     {
         using var answer = await request;
-        Assert.Equal(HttpStatusCode.Found, answer.StatusCode);
+        Assert.True(answer.StatusCode is HttpStatusCode.Found or HttpStatusCode.SeeOther, $"Expected a redirect but got {(int)answer.StatusCode}.");
     }
 
     private static async Task Grant(Browser from, string organisation, string member, string role, string unit)
@@ -174,7 +174,7 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
         await first.Shows("Ben");
         await second.Shows("Ben");
         // The form still offers the members from before, and the page says so.
-        await second.Shows("Reload it before you grant access.");
+        await second.Until(() => second.FormIsOutdated, "the page said that its form is out of date");
         await Grant(ada, organisation, "Ben", "workforce-reader", $"Live Ada {storage}'s organisation");
         await first.Shows("Workforce reader on");
         await second.Shows("Workforce reader on");
@@ -207,6 +207,46 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
         await Grant(ada, organisation, "Sam", "workforce-reader", "North");
         await north.Shows("Sam");
         Assert.DoesNotContain("South", north.Text);
+        ada.Dispose();
+    }
+
+    [Fact]
+    public async Task TheWorkersListFollowsEachViewersScope()
+    {
+        var (ada, organisation) = await Founder("Hiring Ada");
+        var workers = organisation + "/workers";
+        await AddUnit(ada, organisation, "North");
+        await AddUnit(ada, organisation, "South");
+        await Done(ada.Submit(await ada.Page(organisation), "Add an employer", new Dictionary<string, string> { ["name"] = "Acme" }));
+        using var nadia = await Joined(ada, organisation, "Nadia");
+        await Grant(ada, organisation, "Nadia", "workforce-reader", "North");
+        await using var all = await LiveTab.OpenAsync(ada, hosts.PagesCopy(0), workers);
+        await using var north = await LiveTab.OpenAsync(nadia, hosts.PagesCopy(1), workers);
+
+        var form = await ada.Page(workers);
+        string Unit(string name) => form.QuerySelectorAll("select[name=unit] option").Single(option => option.TextContent.Trim().EndsWith(name)).GetAttribute("value")!;
+        Task Register(string name, string unit) => Done(ada.Post(workers, new Dictionary<string, string>
+        {
+            ["worker"] = Guid.CreateVersion7().ToString("N"), ["name"] = name, ["unit"] = Unit(unit), ["first-day"] = "2026-01-05",
+            ["employer"] = form.QuerySelector("[name=employer]") is IHtmlSelectElement choice ? choice.Options[0].Value : form.QuerySelector("[name=employer]")!.GetAttribute("value")!,
+        }));
+        await Register("Sol", "South");
+        await all.Shows("Sol");
+        // Nadia's stream read again and found nothing new, so nothing says that somebody started in South.
+        await Task.Delay(1500, Cancel);
+        Assert.Equal(0, north.Patches);
+        await Register("Nell", "North");
+        await north.Shows("Nell");
+        await all.Shows("Records you can read: 2");
+        Assert.DoesNotContain("Sol", north.Text);
+
+        // The form still offers the units from before, and the page says so.
+        Assert.False(all.FormIsOutdated);
+        await AddUnit(ada, organisation, "West");
+        await all.Until(() => all.FormIsOutdated, "the page said that its form is out of date");
+
+        await Done(ada.Submit(await ada.Page(organisation + "/members"), "Revoke Workforce reader from Nadia"));
+        await north.Hides("Nell");
         ada.Dispose();
     }
 

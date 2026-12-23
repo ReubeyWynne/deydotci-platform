@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Deydotci.Theme;
 using Deydotci.Web.Attendance;
 using Deydotci.Web.Home;
@@ -155,7 +154,7 @@ internal static class Shell
         Sheet(key, title, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
             subtitle is null ? null : Text(subtitle, TextStyle.Muted),
             body,
-        ])).Class("dc-drawer");
+        ])).Class("dc-drawer").StaysOpen();
 
     /// <summary>A compact confirmation dialog for destructive actions with Cancel focused first.</summary>
     public static Widget ConfirmAction(Key key, string title, string message, IRoute action, string formLabel, string confirmLabel, IReadOnlyList<Widget?>? hiddenFields = null, bool enhance = true) =>
@@ -168,7 +167,10 @@ internal static class Shell
                     SubmitButton(confirmLabel, ButtonVariant.Danger),
                 ]).Class("dc-form-actions"),
             ], formKey: key.Value, enhance: enhance),
-        ])).Attr("role", "alertdialog");
+        ])).Attr("role", "alertdialog").StaysOpen();
+
+    /// <summary>The browser owns the <c>open</c> attribute of a dialog. Without this, a patch of an open dialog closes it.</summary>
+    private static Widget StaysOpen(this Widget dialog) => dialog.Attr("data-preserve-attr", "open");
 
     /// <summary>A button that opens a drawer or dialog while optionally pre-selecting a field value inside it.</summary>
     public static Widget OpenPreselected(string label, string dialogId, string fieldName, string value, ButtonVariant variant = ButtonVariant.Outline) =>
@@ -234,16 +236,4 @@ internal static class Shell
     /// <summary>A patch that appends a transient toast notification to the workspace ToastRegion.</summary>
     public static Patch ToastPatch(string message, Status status = Status.Success, string? title = null) =>
         Patch.Append(ToastsKey, Toast("t-" + Guid.NewGuid().ToString("N")[..8], message, status, title));
-
-    /// <summary>A patch that closes a modal dialog or slide-over drawer by element ID.</summary>
-    public static Patch CloseOverlay(string id)
-    {
-#pragma warning disable HW0004 // Value is JSON-encoded via JsonEncodedText before interpolation.
-        return Patch.Script($"document.getElementById({JsString(id)})?.close()");
-#pragma warning restore HW0004
-    }
-
-    /// <summary>Escapes a string literal safely for inline Patch.Script without reflection.</summary>
-    public static string JsString(string value) =>
-        JsonEncodedText.Encode(value).ToString() is var encoded ? $"\"{encoded}\"" : "\"\"";
 }

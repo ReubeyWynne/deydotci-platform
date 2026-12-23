@@ -29,6 +29,7 @@ internal sealed class LiveTab : IAsyncDisposable
     private CancellationTokenSource connection = new();
     private SseParser<string>? events;
     private string? lastId;
+    private string? offer;
 
     private LiveTab(HttpClient client, IHtmlDocument page)
     {
@@ -36,13 +37,18 @@ internal sealed class LiveTab : IAsyncDisposable
         following = Task.Run(FollowAsync);
     }
 
-    /// <summary>How often the stream was opened, and how many patches changed the page.</summary>
+    /// <summary>How often the stream was opened, and how many patches came after the first one, which repeats the page.</summary>
     public int Connections { get; private set; }
 
     public int Patches { get; private set; }
 
     /// <summary>Whether the page has stopped asking for updates.</summary>
     public bool Ended => following.IsCompleted;
+
+    /// <summary>Whether the browser would say that the page's form is out of date. The form and each patch state an offer.</summary>
+    public bool FormIsOutdated { get { lock (gate) return offer is not null && offer != OfferIn(page.QuerySelector("[data-signals\\:_offer]")!.GetAttribute("data-signals:_offer")!); } }
+
+    private static string OfferIn(string signals) => Regex.Match(signals, "\"fingerprint\":\"([0-9a-f]+)\"").Groups[1].Value;
 
     public string Text { get { lock (gate) return page.Body!.TextContent; } }
 
@@ -53,7 +59,8 @@ internal sealed class LiveTab : IAsyncDisposable
         using var answer = await client.GetAsync(path, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         var tab = new LiveTab(client, await Browser.Read(answer));
-        await tab.Until(() => tab.LastId is not null, "the stream opened");
+        await tab.Until(() => tab.Patches > 0, "the stream opened");
+        tab.Patches = 0;
         return tab;
     }
 
@@ -89,6 +96,7 @@ internal sealed class LiveTab : IAsyncDisposable
 
     private void Apply(string data)
     {
+        if (data.StartsWith("signals ") && data.Contains("_offer")) lock (gate) offer = OfferIn(data);
         var html = string.Join('\n', data.Split('\n').Where(line => line.StartsWith("elements ")).Select(line => line["elements ".Length..]));
         if (html.Length == 0) return;
         lock (gate)

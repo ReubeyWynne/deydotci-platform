@@ -95,6 +95,9 @@ public sealed record TimeEntryPage(TimeDetailView View) : Page
             !Entry.CanChange ? null : CompactDialog(VoidDialog, "Void this time", VoidForm()).Attr("role", "alertdialog"),
         ]);
 
+    /// <summary>What a correction, an approval or a voiding changes on this page.</summary>
+    internal Patch Changed() => Patch.Widgets(DetailBody(), CorrectForm(), VoidForm());
+
     internal Widget DetailBody() => Column(key: "time-detail-body", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 28, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
             Tabular(TimeForm.Times(Entry.Worked)).Class(Entry.Status == TimeState.Voided ? "dc-hero voided" : "dc-hero"),

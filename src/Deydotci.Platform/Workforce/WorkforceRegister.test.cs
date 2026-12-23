@@ -39,12 +39,12 @@ public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<Platfor
             return response.StatusCode;
         }
         foreach (var unit in new[] { "North", "South" })
-            Assert.Equal(HttpStatusCode.Found, await Submit(org, "Add a unit", new() { ["name"] = unit }));
+            Assert.Equal(HttpStatusCode.SeeOther, await Submit(org, "Add a unit", new() { ["name"] = unit }));
 
         // Without an employer there is no form, only a sentence that says what is missing.
         Assert.Contains("no employer yet", (await founder.Page(org + "/workers")).Body!.TextContent);
-        Assert.Equal(HttpStatusCode.Found, await Submit(org, "Add an employer"));
-        Assert.Equal(HttpStatusCode.Found, await Submit(org, "Add an employer", new() { ["name"] = "Acme Care" }));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(org, "Add an employer"));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(org, "Add an employer", new() { ["name"] = "Acme Care" }));
         Assert.Equal(HttpStatusCode.BadRequest, await Submit(org, "Add an employer", new() { ["name"] = "acme" }));
         Assert.Equal(["Acme", "Acme Care"], (await founder.Page(org)).QuerySelectorAll(".employer").Select(e => e.TextContent));
 
@@ -54,36 +54,36 @@ public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<Platfor
         var (north, south, acme, care) = (Option("unit", "North"), Option("unit", "South"), Option("employer", "Acme"), Option("employer", "Acme Care"));
         var form = new Dictionary<string, string> { ["name"] = "Nell", ["employer"] = acme, ["unit"] = north, ["first-day"] = Iso(First) };
         Assert.Equal(HttpStatusCode.BadRequest, await Submit(org + "/workers", "Register a worker", new(form) { ["first-day"] = "" }));
-        using (var first = await founder.Submit(page, "Register a worker", form)) Assert.Equal(HttpStatusCode.Found, first.StatusCode);
+        using (var first = await founder.Submit(page, "Register a worker", form)) Assert.Equal(HttpStatusCode.SeeOther, first.StatusCode);
         // The browser sends the same form again.
-        using (var repeat = await founder.Submit(page, "Register a worker", form)) Assert.Equal(HttpStatusCode.Found, repeat.StatusCode);
+        using (var repeat = await founder.Submit(page, "Register a worker", form)) Assert.Equal(HttpStatusCode.SeeOther, repeat.StatusCode);
         page = await founder.Page(org + "/workers");
         var row = Assert.Single(page.QuerySelectorAll("tbody tr"));
         Assert.Equal(["Nell", "North", "Acme", "current"], row.Children.Select(cell => cell.TextContent.Trim()));
         var nell = row.QuerySelector("a")!.GetAttribute("href")!;
 
         // A second job, and a planned move of the first.
-        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Start another employment", new() { ["employer"] = care, ["unit"] = south, ["first-day"] = Iso(First) }));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "Start another employment", new() { ["employer"] = care, ["unit"] = south, ["first-day"] = Iso(First) }));
         Assert.Equal(HttpStatusCode.BadRequest, await Submit(nell, "Start another employment", new() { ["employer"] = care, ["unit"] = north, ["first-day"] = Iso(Today) }));
         const string ofAcme = "employment with Acme from 5 Jan 2026";
-        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Move within the " + ofAcme, new() { ["unit"] = south, ["first-day"] = Iso(Today.AddDays(9)) }));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "Move within the " + ofAcme, new() { ["unit"] = south, ["first-day"] = Iso(Today.AddDays(9)) }));
         page = await founder.Page(nell);
         Assert.Equal(3, page.QuerySelectorAll(".employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
 
         // Her terms change from today, and Acme gives her a number.
         Dictionary<string, string> Terms(string type, string hours, DateOnly first, string last = "") =>
             new() { ["type"] = type, ["hours"] = hours, ["first-day"] = Iso(first), ["last-day"] = last };
-        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Add a contract to the " + ofAcme, Terms("FixedTerm", "37.5", First, Iso(Today.AddDays(90)))));
-        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Add a contract to the " + ofAcme, Terms("Casual", "0", Today)));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "Add a contract to the " + ofAcme, Terms("FixedTerm", "37.5", First, Iso(Today.AddDays(90)))));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "Add a contract to the " + ofAcme, Terms("Casual", "0", Today)));
         Assert.Equal(HttpStatusCode.BadRequest, await Submit(nell, "Add a contract to the " + ofAcme, Terms("FixedTerm", "20", Today.AddDays(1))));
-        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "Set the number for the " + ofAcme, new() { ["number"] = "a-12" }));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "Set the number for the " + ofAcme, new() { ["number"] = "a-12" }));
         page = await founder.Page(nell);
         Assert.Equal(["Fixed term|37.5|ended", "Casual|0|current"], page.QuerySelectorAll(".contracts tbody tr")
             .Select(terms => string.Join("|", new[] { 0, 1, 3 }.Select(i => terms.Children[i].TextContent.Trim()))));
         Assert.Contains("Employee number: A-12", page.Body!.TextContent);
 
         // Her job at Acme ended yesterday, which also drops the move. Acme Care still employs her.
-        Assert.Equal(HttpStatusCode.Found, await Submit(nell, "End the " + ofAcme, new() { ["last-day"] = Iso(Today.AddDays(-1)) }));
+        Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "End the " + ofAcme, new() { ["last-day"] = Iso(Today.AddDays(-1)) }));
         page = await founder.Page(nell);
         Assert.Equal(2, page.QuerySelectorAll(".employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
         Assert.Contains(page.QuerySelectorAll("form"), f => f.GetAttribute("aria-label") == "Move within the employment with Acme Care from 5 Jan 2026");

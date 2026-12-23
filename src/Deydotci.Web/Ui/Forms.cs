@@ -1,3 +1,5 @@
+using Deydotci.Web.Live;
+
 namespace Deydotci.Web.Ui;
 
 /// <summary>A clean server-rendered hidden input without Datastar signal binding.</summary>
@@ -26,9 +28,6 @@ internal static class Forms
 
     public static string ErrorId(string key) => "err-" + Ident(key, "form");
 
-    public static bool IsDatastar(this HttpContext http) =>
-        http.Request.Headers.ContainsKey("Datastar-Request");
-
     /// <summary>A keyed inline error alert rendered inside a form when a Datastar submission is refused.</summary>
     public static Widget ErrorSlot(string errorKey, string? message = null) =>
         Container(key: errorKey, child: message is null ? null : Text(message))
@@ -44,7 +43,7 @@ internal static class Forms
         ]).Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
         return enhance
-            ? form.On("submit__prevent", new Expr($"@post('{action.Url}', {{contentType: 'form'}})"))
+            ? form.On("submit__prevent", Hyper.Widgets.Submit(action))
             : form;
     }
 
@@ -55,7 +54,7 @@ internal static class Forms
             .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
         return enhance
-            ? form.On("submit__prevent", new Expr($"@post('{action.Url}', {{contentType: 'form'}})"))
+            ? form.On("submit__prevent", Hyper.Widgets.Submit(action))
             : form;
     }
 
@@ -75,14 +74,30 @@ internal static class Forms
     public static Widget Choice<T>(string key, string label, string name, IEnumerable<T> options) where T : struct, Enum =>
         Choice(key, label, name, [.. options.Select(option => new ChoiceOption(option.ToString(), Labels.Of(option)))]);
 
-    public static Widget Units(string key, string label, string name, IEnumerable<UnitView> units) =>
-        Choice(key, label, name, [.. units.Select(unit => new ChoiceOption(unit.Id, new string('·', unit.Depth * 2) + (unit.Depth > 0 ? " " : "") + unit.Name))]);
+    public static Widget Units(string key, string label, string name, IEnumerable<UnitView> units) => Choice(key, label, name, Options(units));
 
-    public static Widget Employers(string key, IEnumerable<EmployerView> employers) =>
-        Choice(key, "Employer", "employer", [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))]);
+    public static Widget Employers(string key, IEnumerable<EmployerView> employers) => Choice(key, "Employer", "employer", Options(employers));
+
+    public static IReadOnlyList<ChoiceOption> Options(IEnumerable<UnitView> units) =>
+        [.. units.Select(unit => new ChoiceOption(unit.Id, new string('·', unit.Depth * 2) + (unit.Depth > 0 ? " " : "") + unit.Name))];
+
+    public static IReadOnlyList<ChoiceOption> Options(IEnumerable<EmployerView> employers) =>
+        [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))];
 
     public static Widget Submit(string label, ButtonVariant variant = ButtonVariant.Primary) =>
         Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");
+
+    /// <summary>
+    /// The part that every accepted form adds to its patch: it closes the form's overlay and empties the form, makes a live
+    /// list read again, and says <paramref name="message"/>.
+    /// </summary>
+    public static Patch Accepted(string message, Key? overlay = null) =>
+        (overlay is { } form ? Patch.Run(Command.Close(form)) + Empty(form) : Patch.None) + LiveRegion.ReadAgain() + Shell.ToastPatch(message);
+
+    /// <summary>A patch keeps what a person typed, so only a reset stops the next record from starting with the last one's values.</summary>
+#pragma warning disable HW0004 // A key holds only letters, digits, hyphens and underscores.
+    private static Patch Empty(Key overlay) => Patch.Script($"document.querySelector('[id=\"{overlay.Value}\"] form')?.reset()");
+#pragma warning restore HW0004
 
     /// <summary>
     /// An ID that the form carries, so that a repeated submission finds the first one's work. It is in time order, which

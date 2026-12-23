@@ -81,7 +81,7 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         var page = await inviter.Site.Page(organisation + "/members");
         string Option(string select, string text) => page.QuerySelectorAll($"form[aria-label='Grant access'] select[name='{select}'] option")
             .Single(o => o.TextContent.Trim().TrimStart('·', ' ') == text).GetAttribute("value")!;
-        Assert.Equal(HttpStatusCode.Found, await inviter.Submit(organisation + "/members", "Grant access", new()
+        Assert.Equal(HttpStatusCode.SeeOther, await inviter.Submit(organisation + "/members", "Grant access", new()
         {
             ["member"] = Option("member", name), ["role"] = role, ["unit"] = Option("unit", unit), ["scope"] = "subtree",
         }));
@@ -98,11 +98,11 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         await ada.Register("harbour", await app.NewAccount("harbour", "Ada"), "Ada");
         var acme = await ada.Provision("Acme");
         foreach (var unit in new[] { "North", "South" })
-            Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Add a unit", new() { ["name"] = unit }));
-        Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme, "Add an employer", new()));
+            Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme, "Add a unit", new() { ["name"] = unit }));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme, "Add an employer", new()));
         var page = await ada.Site.Page(acme + "/workers");
         foreach (var (name, unit) in new[] { ("Nell", "North"), ("Sam", "South") })
-            Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme + "/workers", "Register a worker", new()
+            Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/workers", "Register a worker", new()
             {
                 ["name"] = name, ["first-day"] = "2026-01-05",
                 ["unit"] = page.QuerySelectorAll("form[aria-label='Register a worker'] option").Single(o => o.TextContent.Contains(unit)).GetAttribute("value")!,
@@ -111,8 +111,8 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         string Worker(string name) => page.QuerySelectorAll("table a").Single(a => a.TextContent.Trim() == name).GetAttribute("href")!;
         var (nell, sam) = (Worker("Nell"), Worker("Sam"));
         foreach (var worker in new[] { nell, sam })
-            Assert.Equal(HttpStatusCode.Found, await ada.Submit(worker, "Record a confidential detail", new() { ["category"] = "BankAccount", ["value"] = secret }));
-        Assert.Equal(HttpStatusCode.Found, await ada.Submit(nell, "Record a confidential detail", new() { ["category"] = "HomeAddress", ["value"] = "1 High Street" }));
+            Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(worker, "Record a confidential detail", new() { ["category"] = "BankAccount", ["value"] = secret }));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(nell, "Record a confidential detail", new() { ["category"] = "HomeAddress", ["value"] = "1 High Street" }));
 
         // The worker page and the export mask or omit the value, even for the administrator.
         var masked = (await ada.Site.Page(nell)).Body!;

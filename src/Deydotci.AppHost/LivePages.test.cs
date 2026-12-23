@@ -10,7 +10,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Deydotci.AppHost;
 
 /// <summary>
-/// The live members page in a real browser, with two copies of the pages and two of the API behind proxies. The rules behind
+/// The live members and workforce pages in a real browser, with two copies of the pages and two of the API behind proxies. The rules behind
 /// the stream have their own checks in Deydotci.Platform and Deydotci.Web.
 /// </summary>
 [Collection(BrowserTests.Name)]
@@ -68,15 +68,20 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
 
     private static ILocator Grants(IPage page) => page.Locator("#member-list").GetByRole(AriaRole.Button, new() { Name = "Revoke", Exact = true });
 
-    /// <summary>Gives Ben one more grant, and expects it in the other tab without a reload.</summary>
-    private async Task ChangeReaches(IPage watching, IPage changing)
+    private async Task ChangeGrant(IPage changing)
     {
         await changing.ReloadAsync();
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
         await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[changes % Roles.Length]);
         await Submit(changing, "Grant access", "Grant access");
         changes++;
         await Expect(Grants(changing)).ToHaveCountAsync(changes);
+    }
+
+    /// <summary>Gives Ben one more grant, and expects it in the other tab without a reload.</summary>
+    private async Task ChangeReaches(IPage watching, IPage changing)
+    {
+        await ChangeGrant(changing);
         await Expect(Grants(watching)).ToHaveCountAsync(changes, Soon);
         await Expect(watching.GetByLabel("Name of the person to invite")).ToHaveValueAsync(Draft);
     }
@@ -109,6 +114,108 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ANewWorkerAppearsBesideAHalfFilledForm()
+    {
+        var changing = await platform.NewPersonAsync();
+        await Register(platform, changing, "Harbour", "Ada");
+        var path = await Provision(changing, "Hazel");
+        await OpenDrawerAndSubmit(changing, "Add employer", "Add an employer", "Add employer");
+        await Expect(changing.Locator(".employer")).ToHaveCountAsync(1);
+        await changing.GotoAsync(new Uri(platform.Proxy, path + "/workers").ToString());
+        var watching = await changing.Context.NewPageAsync();
+        await watching.GotoAsync(changing.Url);
+        await watching.GetByRole(AriaRole.Button, new() { Name = "Register worker", Exact = true }).First.ClickAsync();
+        var name = Form(watching, "Register a worker").GetByLabel("Name", new() { Exact = true });
+        await name.FillAsync(Draft);
+
+        await OpenDrawerAndSubmit(changing, "Register worker", "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
+        await Expect(Link(changing, "Nell")).ToBeVisibleAsync();
+        await Expect(Link(watching, "Nell")).ToBeVisibleAsync();
+        await Expect(watching.GetByText("Records you can read: 1")).ToBeVisibleAsync();
+        await Expect(name).ToHaveValueAsync(Draft);
+        await Expect(name).ToBeFocusedAsync();
+        // The link belongs to the new list, and still loads a whole document.
+        await watching.Keyboard.PressAsync("Escape");
+        await Link(watching, "Nell").ClickAsync();
+        await Expect(watching).ToHaveURLAsync(new Regex("/workers/[0-9a-f]{32}$"));
+    }
+
+    /// <summary>A patch would otherwise remove the attribute that keeps a dialog open.</summary>
+    [Fact]
+    public async Task AnOpenConfirmationStaysOpenWhileTheListChanges()
+    {
+        var (watching, changing) = await OpenMembers("Aspen");
+        await watching.Keyboard.PressAsync("Escape");
+        await ChangeGrant(changing);
+        await Grants(watching).First.ClickAsync();
+        var confirmation = watching.GetByRole(AriaRole.Alertdialog);
+        await Expect(confirmation).ToBeVisibleAsync();
+        await ChangeGrant(changing);
+        await Expect(watching.Locator("#member-list").GetByText(Roles[1])).ToBeVisibleAsync();
+        await Expect(confirmation).ToBeVisibleAsync();
+        await confirmation.GetByRole(AriaRole.Button, new() { Name = "Revoke", Exact = true }).ClickAsync();
+        await Expect(confirmation).ToBeHiddenAsync();
+        await Expect(Grants(watching)).ToHaveCountAsync(1);
+    }
+
+    /// <summary>The members form offered only Ben, so a new unit makes it out of date.</summary>
+    [Fact]
+    public async Task AFormSaysWhenItsChoicesHaveChanged()
+    {
+        var (watching, changing) = await OpenMembers("Cherry");
+        await watching.Keyboard.PressAsync("Escape");
+        await watching.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
+        var outdated = watching.GetByText("Reload the page before you grant access.");
+        await Expect(outdated).ToBeHiddenAsync();
+        await Link(changing, "Overview").ClickAsync();
+        await OpenDrawerAndSubmit(changing, "Add unit", "Add a unit", "Add unit", ("Unit name", "North"));
+        await Expect(outdated).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ASearchStaysCurrentAndKeepsItsFilter()
+    {
+        var changing = await platform.NewPersonAsync();
+        await Register(platform, changing, "Harbour", "Ada");
+        var path = await Provision(changing, "Maple");
+        await OpenDrawerAndSubmit(changing, "Add employer", "Add an employer", "Add employer");
+        await Expect(changing.Locator(".employer")).ToHaveCountAsync(1);
+        await changing.GotoAsync(new Uri(platform.Proxy, path + "/workers").ToString());
+        var form = Form(changing, "Register a worker");
+        async Task RegisterWorker(string name)
+        {
+            await OpenDrawerAndSubmit(changing, "Register worker", "Register a worker", "Register worker", ("Name", name), ("First day", "2026-01-05"));
+            await Expect(form).ToBeHiddenAsync();
+        }
+        await RegisterWorker("Nell");
+        await Expect(Link(changing, "Nell")).ToBeVisibleAsync();
+
+        var watching = await changing.Context.NewPageAsync();
+        await watching.GotoAsync(changing.Url);
+        await Expect(Link(watching, "Nell")).ToBeVisibleAsync();
+        var search = watching.GetByLabel("Search workers").GetByRole(AriaRole.Searchbox);
+        await search.PressSequentiallyAsync("Sol");
+        await Expect(watching.GetByText("No workers match")).ToBeVisibleAsync();
+
+        // A saved form is empty again, so the next worker doesn't start with the last one's details.
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Register worker", Exact = true }).First.ClickAsync();
+        await Expect(form.GetByLabel("Name", new() { Exact = true })).ToHaveValueAsync("");
+        await Expect(form.GetByLabel("First day", new() { Exact = true })).ToHaveValueAsync("");
+        await changing.Keyboard.PressAsync("Escape");
+        await Expect(form).ToBeHiddenAsync();
+        await RegisterWorker("Nora");
+        await Expect(Link(changing, "Nora")).ToBeVisibleAsync();
+        await RegisterWorker("Sol");
+        await Expect(Link(watching, "Sol")).ToBeVisibleAsync();
+        await Expect(watching.GetByText("Records you can read: 1")).ToBeVisibleAsync();
+        await Expect(Link(watching, "Nell")).ToHaveCountAsync(0);
+        await Expect(search).ToHaveValueAsync("Sol");
+
+        await search.FillAsync("");
+        await Expect(watching.GetByText("Records you can read: 3")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task AHiddenTabHoldsNoStreamAndCatchesUpWhenItIsShown()
     {
         var (watching, changing) = await OpenMembers("Rowan");
@@ -119,7 +226,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Hide(watching, true);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         changes++;
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
         await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[2]);
         await Submit(changing, "Grant access", "Grant access");
         await Expect(Grants(changing)).ToHaveCountAsync(changes);

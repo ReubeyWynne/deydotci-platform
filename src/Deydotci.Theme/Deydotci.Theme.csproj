@@ -5,8 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="HyperWidgets" Version="0.1.0-preview.3" />
-    <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.3" />
+    <PackageReference Include="HyperWidgets" Version="0.1.0-preview.4" />
+    <PackageReference Include="HyperWidgets.UI" Version="0.1.0-preview.4" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Fonts/*.woff2" LogicalName="Deydotci.Theme.Fonts.%(Filename)%(Extension)" />

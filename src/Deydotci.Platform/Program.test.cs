@@ -60,7 +60,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
     private static async Task Ok(Task<HttpResponseMessage> request)
     {
         using var response = await request;
-        Assert.True(response.StatusCode == HttpStatusCode.Found,
+        Assert.True(response.StatusCode is HttpStatusCode.Found or HttpStatusCode.SeeOther,
             $"Expected a redirect but got {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
     }
 
