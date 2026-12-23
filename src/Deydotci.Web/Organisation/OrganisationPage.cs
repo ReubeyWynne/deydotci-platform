@@ -57,7 +57,7 @@ public sealed record OrganisationPage(OrganisationView View) : Page
             Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
                 .. View.Units.Select(unit => Padding(EdgeInsets.Only(left: Math.Min(unit.Depth, 6) * 20), Text(unit.Name).Class("unit"))),
             ]),
-            View.ManageableUnits.Count == 0 ? null : Forms.Post(new CreateUnit(View.Context.Id), "Add a unit", [
+            View.ManageableUnits.Count == 0 ? null : Forms.InDialog("Add a unit", new CreateUnit(View.Context.Id), "add-unit", [
                 Forms.Units("unit", "Parent unit", "parent", View.ManageableUnits),
                 Forms.Input("unit", "Unit name", "name"),
                 Forms.Submit("Add unit"),
@@ -66,7 +66,7 @@ public sealed record OrganisationPage(OrganisationView View) : Page
         Shell.Section("Employers", [
             View.Employers.Count == 0 ? Text("No employers yet", TextStyle.Muted)
                 : Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [.. View.Employers.Select(employer => Text(employer.Name).Class("employer"))]),
-            !View.CanAddEmployers ? null : Forms.Post(new CreateEmployer(View.Context.Id), "Add an employer", [
+            !View.CanAddEmployers ? null : Forms.InDialog("Add an employer", new CreateEmployer(View.Context.Id), "add-employer", [
                 Forms.Input("employer", "Employer name", "name", View.Employers.Count == 0 ? View.Context.Name : null),
                 Forms.Submit("Add employer"),
             ]),
@@ -90,11 +90,18 @@ public sealed record OrganisationPage(OrganisationView View) : Page
         ChoiceOption[] CurrentFirst(IEnumerable<(string Value, string Label)> options, string current) =>
             [.. options.OrderByDescending(o => o.Value == current).Select(o => new ChoiceOption(o.Value, o.Label))];
         return Shell.Section("Sign-in policy", [
-            Forms.Post(new ChangeSignInPolicy(View.Context.Id), "Set the sign-in policy", [
+            Row(children: [Setting("Accepted sign-ins", providers, provider), Setting("Maximum age of a sign-in", ages, age)]).Class("settings"),
+            Forms.InDialog("Set the sign-in policy", new ChangeSignInPolicy(View.Context.Id), "set-policy", [
                 Forms.Choice("policy", "Accepted sign-ins", "providers", CurrentFirst(providers, provider), required: false),
                 Forms.Choice("policy", "Maximum age of a sign-in", "max-age", CurrentFirst(ages, age), required: false),
+                Text("Your own sign-in must meet the policy before you can save it.", TextStyle.Muted),
                 Forms.Submit("Save policy"),
             ]),
-        ], "Every member's session must meet this policy. Your own sign-in must meet it before you can save it.");
+        ], "Every member's session must meet this policy.");
     }
+
+    private static Widget Setting(string label, IEnumerable<(string Value, string Label)> options, string current) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
+            Text(label, TextStyle.Muted), Text(options.FirstOrDefault(o => o.Value == current).Label ?? current),
+        ]);
 }

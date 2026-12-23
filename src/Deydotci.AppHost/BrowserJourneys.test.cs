@@ -318,6 +318,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(ada.GetByText("Linked: Harbour, Meridian")).ToBeVisibleAsync();
 
         await Link(ada, "Birch").ClickAsync();
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Set the sign-in policy", Exact = true }).ClickAsync();
         await Form(ada, "Set the sign-in policy").GetByLabel("Accepted sign-ins").SelectOptionAsync("Only Harbour");
         await Submit(ada, "Set the sign-in policy", "Save policy");
         await Expect(Link(ada, "Overview")).ToBeVisibleAsync();
@@ -359,6 +360,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         var mia = await platform.NewPersonAsync();
         await Register(platform, mia, "Meridian", "Mia");
         await Provision(mia, "Cedar");
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Add an employer", Exact = true }).ClickAsync();
         await Submit(mia, "Add an employer", "Add employer");
         await Link(mia, "Workforce").ClickAsync();
         await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
@@ -388,6 +390,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
             account = await Register(platform, mia, "Meridian", "Mia");
 
         var cedar = await Provision(mia, "Cedar");
+        await mia.GetByRole(AriaRole.Button, new() { Name = "Add an employer", Exact = true }).ClickAsync();
         await Submit(mia, "Add an employer", "Add employer");
         await Link(mia, "Workforce").ClickAsync();
         await Submit(mia, "Register a worker", "Register worker", ("Name", "Nell"), ("First day", "2026-01-05"));
