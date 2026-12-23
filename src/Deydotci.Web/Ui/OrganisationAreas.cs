@@ -7,7 +7,7 @@ using Deydotci.Web.Workforce;
 namespace Deydotci.Web.Ui;
 
 /// <summary>The areas of an organisation, in the order of its navigation.</summary>
-internal enum Area { Overview, Members, Workforce, Attendance, Audit }
+public enum Area { Overview, Members, Workforce, Attendance, Audit }
 
 /// <summary>A link to one area of an organisation.</summary>
 internal sealed record AreaLink(Area Area, IRoute Route, SvgIcon Icon)

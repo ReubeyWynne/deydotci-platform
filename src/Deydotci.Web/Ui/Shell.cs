@@ -8,49 +8,60 @@ internal static class Shell
 {
     public const string ToastsKey = "dc-toasts";
 
-    /// <summary>The frame of a page outside any organisation: Home, the profile, invitations, refusals and step-up.</summary>
-    public static Widget Frame(string? signedInAs, IReadOnlyList<Widget?> content) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            TopBar.Of(signedInAs),
-            Column(tag: SemanticTag.Main, crossAxisAlignment: CrossAxisAlignment.Stretch, children: content).Class("dc-canvas dc-canvas-narrow"),
+    /// <summary>
+    /// The layout around every page, which <c>Program.cs</c> gives to the pages' route group. A route can answer with a page of
+    /// its organisation or with a refusal, so the page decides which frame it gets, and not the route.
+    /// </summary>
+    public static Widget Layout(Widget body, Page page) => page is IOrganisationPage inside
+        ? Organisation(inside.Context, inside.Area, body)
+        : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            TopBar.Of((page as IAccountPage)?.SignedInAs),
+            Canvas(body).Class("dc-canvas-narrow"),
             ToastRegion(ToastsKey),
         ]).Class("dc-frame");
 
     /// <summary>
-    /// The frame of an organisation's pages. The areas are a rail beside the page on a wide screen, and a bar at the bottom
-    /// of a narrow one, where a thumb reaches them. A phone also keeps the page's primary action there.
+    /// The areas are a rail beside the page on a wide screen, and a bar at the bottom of a narrow one, where a thumb reaches
+    /// them. A phone also keeps the page's primary action there.
     /// </summary>
-    public static Widget Organisation(
-        OrganisationContext context,
-        Area area,
-        IReadOnlyList<Widget?> content,
-        string? heading,
-        string? subtitle = null,
-        IReadOnlyList<Widget?>? actions = null,
-        Widget? breadcrumb = null,
-        IReadOnlyList<Widget?>? overlays = null)
-    {
-        var pageHead = heading is null && breadcrumb is null && (actions is null || actions.Count == 0) ? null
-            : Row(children: [
-                Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                    breadcrumb,
-                    heading is null ? null : Headline(heading),
-                    subtitle is null ? null : Text(subtitle, TextStyle.Muted),
-                ]).Class("dc-page-head-copy")),
-                actions is { Count: > 0 } ? Row(children: actions).Class("dc-page-head-actions") : null,
-            ]).Class("dc-page-head");
-
-        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+    private static Widget Organisation(OrganisationContext context, Area area, Widget body) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             // Ctrl+K opens the first finder of the document, so this one comes before the bar's.
             JumpTo.Finder(context),
             TopBar.Of(context),
             Column(tag: SemanticTag.Nav, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                 .. AreaLink.Of(context).Select(link => NavLink(link, link.Area == area)),
             ]).Class("dc-nav").Attr("aria-label", context.Name),
-            Column(tag: SemanticTag.Main, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [pageHead, .. content, .. overlays ?? []]).Class("dc-canvas"),
+            Canvas(body),
             ToastRegion(ToastsKey),
         ]).Class("dc-shell");
+
+    private static Widget Canvas(Widget body) =>
+        Column(tag: SemanticTag.Main, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [body]).Class("dc-canvas");
+
+    /// <summary>What a page puts inside the layout: its heading with any actions, its content, and the dialogs that these open.</summary>
+    public static Widget Content(
+        IReadOnlyList<Widget?> content,
+        string? heading = null,
+        string? subtitle = null,
+        IReadOnlyList<Widget?>? actions = null,
+        Widget? breadcrumb = null,
+        IReadOnlyList<Widget?>? overlays = null)
+    {
+        var head = heading is null ? null
+            : Row(children: [
+                Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                    breadcrumb,
+                    Headline(heading),
+                    subtitle is null ? null : Subtitle(subtitle),
+                ]).Class("dc-page-head-copy")),
+                actions is { Count: > 0 } ? Row(children: actions).Class("dc-page-head-actions") : null,
+            ]).Class("dc-page-head");
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [head, .. content, .. overlays ?? []]).Class("dc-page");
     }
+
+    /// <summary>The line under the page's heading. A patch replaces it when an action changes what it says.</summary>
+    public static Widget Subtitle(string text) => Text(text, TextStyle.Muted, key: "page-subtitle");
 
     private static Widget NavLink(AreaLink area, bool active)
     {
@@ -93,7 +104,7 @@ internal static class Shell
         ])).Attr("role", "alertdialog").StaysOpen();
 
     /// <summary>The browser owns the <c>open</c> attribute of a dialog. Without this, a patch of an open dialog closes it.</summary>
-    private static Widget StaysOpen(this Widget dialog) => dialog.Attr("data-preserve-attr", "open");
+    public static Widget StaysOpen(this Widget dialog) => dialog.Attr("data-preserve-attr", "open");
 
     /// <summary>A button that opens a drawer or dialog while optionally pre-selecting a field value inside it.</summary>
     public static Widget OpenPreselected(string label, string dialogId, string fieldName, string value, ButtonVariant variant = ButtonVariant.Outline) =>

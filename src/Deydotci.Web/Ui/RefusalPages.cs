@@ -88,7 +88,7 @@ public sealed record MessagePage(string Heading, string Message, int Status = St
     public override string Title => $"{Heading} · deydotci";
     public override int StatusCode => Status;
 
-    protected override Widget Scaffold() => Shell.Frame(null, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section(Heading, [Text(Message), Action, Shell.Go(new ShowHome(), "Back to your organisations")]),
     ]);
 }

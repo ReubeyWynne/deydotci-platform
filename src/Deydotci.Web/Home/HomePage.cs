@@ -17,13 +17,14 @@ public sealed partial record ShowHome
 /// The landing page. A signed-in identity sees its organisations as a clean ledger and provisions new ones
 /// in a slide-over drawer. A visitor signs in through one of the registered providers.
 /// </summary>
-public sealed record HomePage(SessionView Session) : Page
+public sealed record HomePage(SessionView Session) : Page, IAccountPage
 {
     private const string ProvisionDrawer = "provision-org";
 
     public override string Title => "deydotci";
+    public string? SignedInAs => Session.Account?.DisplayName;
 
-    protected override Widget Scaffold() => Shell.Frame(Session.Account?.DisplayName, [
+    protected override Widget Scaffold() => Shell.Content([
         Session.Account is null ? SignIn() : SignedIn(),
     ]);
 

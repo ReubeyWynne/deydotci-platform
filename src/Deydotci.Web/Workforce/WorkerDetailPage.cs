@@ -1,289 +1,59 @@
-using System.Globalization;
-using Deydotci.Theme;
-using Deydotci.Web.Attendance;
-using Deydotci.Web.SignIn;
+using Deydotci.Web.Client;
 using Deydotci.Web.Ui;
 
 namespace Deydotci.Web.Workforce;
 
 /// <summary>
-/// One worker record: employment history with inline employee-number micro-editing, contextual drawers/dialogs
-/// kept outside morphed regions, and a scoped confidential vault.
+/// One worker's employments and confidential details. It decides which part answers which event. The parts only draw what
+/// they receive.
 /// </summary>
-public sealed record WorkerDetailPage(WorkerDetailView View) : Page
+public sealed record WorkerDetailPage(WorkerDetailView View) : Page, IOrganisationPage
 {
-    public const string StartEmploymentDrawer = "start-employment-drawer";
-    public const string RecordDetailDrawer = "record-detail-drawer";
-    public const string RevealDialog = "reveal-detail-dialog";
-    public const string DisclosedKey = "disclosed-slot";
-    private const string Mask = "••••••";
-
     public override string Title => $"{View.Worker.Name} · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Workforce;
 
-    private string Org => View.Context.Id;
-    private ShowWorker Address => new(Org, View.Worker.Id);
+    private ShowWorker Address => new(View.Context.Id, View.Worker.Id);
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Workforce,
-        [
-            EmploymentsRegion(),
-            VaultSection(),
-        ],
+    private bool CanStart => View.WritableUnits.Count > 0 && View.Employers.Count > 0;
+
+    protected override Widget Scaffold() => Shell.Content(
+        [Employments(), Vault(), EmploymentDialogs(), VaultDialogs()],
         heading: View.Worker.Name,
-        subtitle: $"{(View.Worker.Units.Count == 1 ? "Unit" : "Units")}: {string.Join(", ", View.Worker.Units)} · Access: {View.Access}",
+        subtitle: Summary,
         breadcrumb: Row(children: [
-            Shell.Go(new ListWorkers(Org), "Workforce"),
+            Shell.Go(new ListWorkers(Address.Org), "Workforce"),
             Text("/").Class("dc-crumb-slash").Attr("aria-hidden", "true"),
             Text(View.Worker.Name),
         ]).Class("dc-breadcrumb"),
         actions: [
-            View.WritableUnits.Count == 0 || View.Employers.Count == 0 ? null
-                : Button("Start employment", variant: ButtonVariant.Outline, command: Command.ShowModal(StartEmploymentDrawer)),
-        ],
-        overlays: [
-            EmploymentOverlays(),
-            View.WritableUnits.Count == 0 || View.Employers.Count == 0 ? null
-                : Shell.Drawer(StartEmploymentDrawer, "Start another employment", StartEmploymentForm(),
-                    "For a second job, or a return to an earlier employer. The other employments stay as they are."),
-            !View.CanWrite ? null
-                : Shell.Drawer(RecordDetailDrawer, "Record a detail", RecordDetailForm(),
-                    "Confidential details are encrypted at rest and stay hidden until revealed."),
-            !View.CanDisclose || View.Held.Count == 0 || View.StepUp is not null ? null
-                : CompactDialog(RevealDialog, "Reveal a confidential detail", RevealForm()),
+            CanStart ? Button("Start employment", variant: ButtonVariant.Outline, command: Command.ShowModal(StartEmploymentDrawer.Id)) : null,
         ]);
 
-    internal Widget EmploymentsRegion() => Column(key: "worker-employments", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 32, children: [
-        .. View.Employments.Select(Employment),
+    /// <summary>
+    /// An employment started, moved, ended or got a contract or number. Each of these can change the units, the actions and
+    /// every form, so all of them are drawn again.
+    /// </summary>
+    internal Patch EmploymentsChanged() => Patch.Widgets(Shell.Subtitle(Summary), Employments(), EmploymentDialogs());
+
+    /// <summary>A detail was recorded. The first one also makes it possible to reveal something.</summary>
+    internal Patch DetailsChanged() => Patch.Widgets(Vault(), VaultDialogs());
+
+    private string Summary => $"{(View.Worker.Units.Count == 1 ? "Unit" : "Units")}: {string.Join(", ", View.Worker.Units)} · Access: {View.Access}";
+
+    private Widget Employments() => Column(key: "worker-employments", crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 32, children: [
+        .. View.Employments.Select(employment => new EmploymentSection(Address, employment, CanMove)),
     ]);
 
-    internal Widget EmploymentOverlays() => Container(key: "worker-emp-overlays", child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-        .. View.Employments.SelectMany(BuildEmploymentOverlays),
-    ]));
+    private Widget EmploymentDialogs() => Column(key: "worker-employment-dialogs", crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        CanStart ? new StartEmploymentDrawer(Address, View.Employers, View.WritableUnits, Forms.NewId()) : null,
+        .. View.Employments.Select(employment => new EmploymentDialogs(Address, View.Worker.Name, employment, View.WritableUnits, CanMove,
+            Entry: Forms.NewId(), Contract: Forms.NewId(), Assignment: Forms.NewId())),
+    ]);
 
-    internal Widget StartEmploymentForm() => Container(key: "start-employment-form", child:
-        Forms.Post(new StartWorkerEmployment(Org, View.Worker.Id), "Start another employment", [
-            Forms.Employers("employment", View.Employers),
-            Forms.Units("employment", "Unit", "unit", View.WritableUnits),
-            Forms.Input("employment", "First day", "first-day", type: InputType.Date),
-            Forms.Hidden("employment", "employment", Forms.NewId()),
-            Forms.Submit("Start employment"),
-        ], formKey: StartEmploymentDrawer));
+    private bool CanMove => View.WritableUnits.Count > 1;
 
-    private Widget Employment(EmploymentView employment)
-    {
-        var timeId = "time-" + employment.Id;
-        var contractId = "contract-" + employment.Id;
-        var moveId = "move-" + employment.Id;
-        var endId = "end-emp-" + employment.Id;
+    private DetailVault Vault() => new(Address, View.Held, View.CanWrite, View.CanDisclose, View.StepUp);
 
-        return Shell.Section($"Employment with {employment.Employer}", [
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                    Expanded(Text(Days(employment.FirstDay, employment.LastDay))),
-                    Shell.Dot(employment.Status),
-                ]),
-                EmployeeNumber(employment),
-                DataList(employment.Assignments, [
-                    new("Unit", assignment => Text(assignment.UnitName)) { Width = ColumnWidth.Flex() },
-                    new("Days", assignment => Text(Days(assignment.FirstDay, assignment.LastDay))) { Width = ColumnWidth.Flex() },
-                ]),
-                employment.Contracts.Count == 0
-                    ? Text("No contract recorded", TextStyle.Muted)
-                    : DataList(employment.Contracts, [
-                        new("Contract", contract => Text(Labels.Of(contract.Type))) { Width = ColumnWidth.Flex() },
-                        new("Weekly hours", contract => Tabular(contract.WeeklyHours.ToString("0.##", CultureInfo.InvariantCulture))),
-                        new("Days", contract => Text(Days(contract.FirstDay, contract.LastDay))) { Width = ColumnWidth.Flex() },
-                        new("Status", contract => Shell.Dot(contract.Status)),
-                    ]).Class("contracts"),
-                Row(children: [
-                    !employment.CanRecordTime ? null : Button("Record time", variant: ButtonVariant.Outline, command: Command.ShowModal(timeId)),
-                    !employment.CanChange || employment.Status == WorkStatus.Ended ? null : Button("Add contract", variant: ButtonVariant.Outline, command: Command.ShowModal(contractId)),
-                    !employment.CanChange || employment.Status == WorkStatus.Ended || View.WritableUnits.Count < 2 ? null : Button("Move unit", variant: ButtonVariant.Outline, command: Command.ShowModal(moveId)),
-                    !employment.CanChange ? null : Button(employment.LastDay is null ? "End employment" : "Correct last day", variant: ButtonVariant.Ghost, command: Command.ShowModal(endId)),
-                ]).Class("dc-action-strip"),
-            ]).Class("dc-employment"),
-        ]).Class("employment");
-    }
-
-    private IEnumerable<Widget?> BuildEmploymentOverlays(EmploymentView employment)
-    {
-        var timeId = "time-" + employment.Id;
-        var contractId = "contract-" + employment.Id;
-        var moveId = "move-" + employment.Id;
-        var endId = "end-emp-" + employment.Id;
-
-        if (employment.CanRecordTime)
-            yield return Dialog(timeId, $"Record time for {View.Worker.Name}",
-                Forms.Post(new RecordWorkedTime(Org, View.Worker.Id, employment.Id), $"Record time in the {Name(employment)}", [
-                    TimeForm.Fields("time" + employment.Id),
-                    Forms.Hidden("time" + employment.Id, "entry", Forms.NewId()),
-                    Forms.Submit("Record time"),
-                ], formKey: timeId, enhance: false));
-
-        if (employment.CanChange && employment.Status != WorkStatus.Ended)
-            yield return Shell.Drawer(contractId, "Add a contract", ContractForm(employment));
-
-        if (employment.CanChange && employment.Status != WorkStatus.Ended && View.WritableUnits.Count >= 2)
-            yield return Shell.Drawer(moveId, "Move to another unit", MoveForm(employment));
-
-        if (employment.CanChange)
-            yield return CompactDialog(endId, employment.LastDay is null ? "End this employment?" : "Correct the last day", EndForm(employment)).Attr("role", "alertdialog");
-    }
-
-    internal Widget? ContractForm(string employmentId) =>
-        View.Employments.FirstOrDefault(e => e.Id == employmentId) is { } employment ? ContractForm(employment) : null;
-
-    internal Widget ContractForm(EmploymentView employment) => Container(key: "contract-form-" + employment.Id, child:
-        Forms.Post(new AgreeWorkerContract(Org, View.Worker.Id, employment.Id), $"Add a contract to the {Name(employment)}", [
-            Forms.Choice("contract" + employment.Id, "Contract", "type", Enum.GetValues<ContractType>()),
-            Forms.Input("contract" + employment.Id, "Weekly hours", "hours", hint: "A casual contract can guarantee 0 hours."),
-            Forms.Input("contract" + employment.Id, "First day of these terms", "first-day",
-                employment.Contracts.Count == 0 ? employment.FirstDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null, type: InputType.Date),
-            Forms.Input("contract" + employment.Id, "Last day, for a fixed term only", "last-day", required: false, type: InputType.Date),
-            Forms.Hidden("contract" + employment.Id, "contract", Forms.NewId()),
-            Forms.Submit("Add contract"),
-        ], formKey: "contract-" + employment.Id));
-
-    internal Widget? MoveForm(string employmentId) =>
-        View.Employments.FirstOrDefault(e => e.Id == employmentId) is { } employment ? MoveForm(employment) : null;
-
-    internal Widget MoveForm(EmploymentView employment) => Container(key: "move-form-" + employment.Id, child:
-        Forms.Post(new MoveWorkerToUnit(Org, View.Worker.Id, employment.Id), $"Move within the {Name(employment)}", [
-            Forms.Units("move" + employment.Id, "New unit", "unit", View.WritableUnits),
-            Forms.Input("move" + employment.Id, "First day there", "first-day", type: InputType.Date),
-            Forms.Hidden("move" + employment.Id, "assignment", Forms.NewId()),
-            Forms.Submit("Move worker"),
-        ], formKey: "move-" + employment.Id));
-
-    internal Widget? EndForm(string employmentId) =>
-        View.Employments.FirstOrDefault(e => e.Id == employmentId) is { } employment ? EndForm(employment) : null;
-
-    internal Widget EndForm(EmploymentView employment) => Container(key: "end-form-" + employment.Id, child:
-        Forms.Post(new EndWorkerEmployment(Org, View.Worker.Id, employment.Id), $"End the {Name(employment)}", [
-            Forms.Input("end" + employment.Id, "Last day of the employment", "last-day", employment.LastDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), type: InputType.Date,
-                hint: "Moves and contracts that are planned for after this day are dropped."),
-            Row(mainAxisAlignment: MainAxisAlignment.End, spacing: 8, children: [
-                Button("Cancel", variant: ButtonVariant.Outline, command: Command.Close("end-emp-" + employment.Id)),
-                SubmitButton(employment.LastDay is null ? "End employment" : "Correct the last day", ButtonVariant.Danger),
-            ]).Class("dc-form-actions"),
-        ], formKey: "end-emp-" + employment.Id));
-
-    /// <summary>Inline micro-editor for employee number: display + Edit toggle swaps to a compact form right in place.</summary>
-    private Widget EmployeeNumber(EmploymentView employment)
-    {
-        var display = Text(employment.EmployeeNumber is { } number ? $"Employee number: {number}" : "No employee number",
-            employment.EmployeeNumber is null ? TextStyle.Muted : null).Class("employee-number");
-        if (!employment.CanChange) return display;
-
-        return Container(key: "emp-num-" + employment.Id, child: Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                display,
-                new PlainButton(Text(employment.EmployeeNumber is null ? "Set" : "Edit")).Class("ui-btn ui-ghost")
-                    .Attr("data-inline-toggle", "open"),
-            ]).Attr("data-inline-view", ""),
-            Forms.Post(new SetWorkerNumber(Org, View.Worker.Id, employment.EmployerId), $"Set the number for the {Name(employment)}", [
-                Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                    Expanded(TextField(new Signal<string>("num_" + employment.Id), name: "number", placeholder: "Employee number", required: true)
-                        .Attr("aria-label", "Employee number")
-                        .Attr("value", employment.EmployeeNumber ?? "")),
-                    SubmitButton("Save number"),
-                    new PlainButton(Text("Cancel")).Class("ui-btn ui-ghost")
-                        .Attr("data-inline-toggle", "close"),
-                ]).Class("dc-inline-form"),
-            ], formKey: "num-" + employment.Id).Attr("hidden", "").Attr("data-inline-form", ""),
-        ]).Class("dc-inline-edit").Attr("data-inline-editor", ""));
-    }
-
-    internal Widget VaultSection() => Container(key: "worker-vault", child:
-        Widgets.Theme(DeydotciTheme.Vault,
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Row(children: [
-                    Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                        Heading(HeadingLevel.H2, "Confidential details", TextStyle.Title),
-                        Text("Values stay hidden until you reveal one. Every attempt is audited with your name, purpose, and detail kind.", TextStyle.Muted).Class("dc-section-note"),
-                    ]).Class("dc-section-title-group")),
-                    Row(children: [
-                        View.Held.Count > 0 && View.CanDisclose && View.StepUp is null
-                            ? Button("Reveal detail", variant: ButtonVariant.Outline, command: Command.ShowModal(RevealDialog)) : null,
-                        !View.CanWrite ? null
-                            : Button("Record detail", variant: ButtonVariant.Outline, command: Command.ShowModal(RecordDetailDrawer)),
-                    ]).Class("dc-section-actions"),
-                ]).Class("dc-vault-head"),
-                DataList(Enum.GetValues<DetailKind>(), [
-                    new("Detail", kind => Text(Labels.Of(kind))) { Width = ColumnWidth.Flex() },
-                    new("Value", kind => View.Held.Contains(kind) ? Text(Mask).Attr("aria-label", "Hidden").Class("masked") : Text("Not recorded", TextStyle.Muted))
-                        { Width = ColumnWidth.Flex() },
-                ], kind => kind.ToString()),
-                Container(key: DisclosedKey),
-                VaultStatus(),
-            ]).Class("dc-vault")));
-
-    private Widget? VaultStatus()
-    {
-        if (View.Held.Count == 0) return null;
-        if (!View.CanDisclose) return Text("You don't have permission to reveal these details.", TextStyle.Muted);
-        if (View.StepUp is { } needed)
-            return Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
-                Text("Sign in again before you reveal a detail. " + needed.Reason),
-                SignInLinks.ToStepUp(needed, Address.Url),
-            ]).Class("step-up");
-        return null;
-    }
-
-    internal Widget RecordDetailForm() => Container(key: "record-detail-form", child:
-        Forms.Post(new RecordWorkerDetail(Org, View.Worker.Id), "Record a confidential detail", [
-            Forms.Choice("record", "Detail", "category", Enum.GetValues<DetailKind>()),
-            Forms.Input("record", "New value", "value"),
-            Forms.Submit("Save detail"),
-        ], formKey: RecordDetailDrawer));
-
-    private Widget RevealForm() => Forms.Post(new RevealWorkerDetail(Org, View.Worker.Id), "Reveal a confidential detail", [
-        Forms.Choice("reveal", "Detail", "category", View.Held),
-        Forms.Choice("reveal", "Purpose", "purpose", Enum.GetValues<DisclosureReason>()),
-        Forms.Submit("Reveal"),
-    ], formKey: RevealDialog);
-
-    /// <summary>Disclosed value shown inside the vault with one-click Copy and DOM-clearing Hide.</summary>
-    internal static Widget DisclosedSlot(DiscloseDetail attempt, DisclosedDetail detail) =>
-        Container(key: DisclosedKey, child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Text(Labels.Of(attempt.Kind), TextStyle.Small),
-            Text(detail.Value).Class("disclosed"),
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                new PlainButton(Text("Copy")).Class("ui-btn ui-outline").Attr("data-copy", detail.Value),
-                new PlainButton(Text("Hide it")).Class("ui-btn ui-ghost")
-                    .On("click", new Expr($"document.getElementById('{DisclosedKey}')?.replaceChildren()")),
-                Expanded(SizedBox()),
-                Text($"Purpose: {Labels.Of(attempt.Purpose)}. Recorded in audit.", TextStyle.Muted),
-            ]),
-        ]).Class("dc-secret-box"));
-
-    private static string Name(EmploymentView employment) => $"employment with {employment.Employer} from {Day(employment.FirstDay)}";
-    private static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
-    private static string Days(DateOnly first, DateOnly? last) => last is { } end ? $"{Day(first)} to {Day(end)}" : $"From {Day(first)}";
-}
-
-/// <summary>Shows one revealed value for non-Datastar requests. The response is never cached.</summary>
-public sealed record DisclosedDetailPage(ShowWorker Worker, DiscloseDetail Attempt, DisclosedDetail Detail) : Page
-{
-    public override string Title => $"{Labels.Of(Attempt.Kind)} · deydotci";
-
-    protected override Widget Scaffold() => Shell.Organisation(
-        Detail.Context,
-        Area.Workforce,
-        [
-            Widgets.Theme(DeydotciTheme.Vault,
-                Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                    Text(Labels.Of(Attempt.Kind), TextStyle.Title),
-                    Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                        Text(Detail.Value).Class("disclosed"),
-                        Row(spacing: 8, children: [
-                            new PlainButton(Text("Copy")).Class("ui-btn ui-outline").Attr("data-copy", Detail.Value),
-                            Shell.Go(Worker, "Hide it and go back"),
-                        ]),
-                    ]).Class("dc-secret-box"),
-                    Text($"Purpose: {Labels.Of(Attempt.Purpose)}. This disclosure is in the audit.", TextStyle.Muted),
-                ]).Class("dc-vault")),
-        ],
-        heading: "Confidential detail");
+    private DetailDialogs VaultDialogs() => new(Address, View.Held, View.CanWrite, View.CanDisclose && View.StepUp is null);
 }

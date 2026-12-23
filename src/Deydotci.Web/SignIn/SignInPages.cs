@@ -26,7 +26,7 @@ public sealed record StepUpPage(SignInNeeded Needed, string ReturnTo) : Page
     public override string Title => "Sign in again · deydotci";
     public override int StatusCode => StatusCodes.Status403Forbidden;
 
-    protected override Widget Scaffold() => Shell.Frame(null, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section("Sign in again to continue", [
             Text(Needed.Reason),
             SignInLinks.ToStepUp(Needed, ReturnTo),
@@ -41,7 +41,7 @@ public sealed record SignInRequiredPage(string Organisation, string Path, SignIn
     public override string Title => $"Sign in to {Organisation} · deydotci";
     public override int StatusCode => StatusCodes.Status403Forbidden;
 
-    protected override Widget Scaffold() => Shell.Frame(null, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section($"Sign in again to open {Organisation}", [
             Text(Needed.Reason),
             SignInLinks.For(Needed, Path),

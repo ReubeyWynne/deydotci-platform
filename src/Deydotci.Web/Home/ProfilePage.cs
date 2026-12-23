@@ -15,11 +15,12 @@ public sealed partial record ShowProfile
 }
 
 /// <summary>The viewer's own account: their name, and the providers that open it.</summary>
-public sealed record ProfilePage(AccountView Account, IReadOnlyList<ProviderView> Providers) : Page
+public sealed record ProfilePage(AccountView Account, IReadOnlyList<ProviderView> Providers) : Page, IAccountPage
 {
     public override string Title => "Profile · deydotci";
+    public string? SignedInAs => Account.DisplayName;
 
-    protected override Widget Scaffold() => Shell.Frame(Account.DisplayName, [
+    protected override Widget Scaffold() => Shell.Content([
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 6, children: [
             Headline(Account.DisplayName),
             Text("Your account across every organisation. Each organisation can know you by another name.", TextStyle.Muted),

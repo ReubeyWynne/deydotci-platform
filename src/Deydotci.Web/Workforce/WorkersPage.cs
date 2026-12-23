@@ -7,19 +7,19 @@ namespace Deydotci.Web.Workforce;
 /// The workers that the viewer can read, with a search and a drawer that registers one. It decides which part answers
 /// which event. The parts below only draw what they receive.
 /// </summary>
-public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page
+public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page, IOrganisationPage
 {
     public const string RegisterDrawer = "register-worker-drawer";
 
     public override string Title => $"Workforce of {View.Context.Name} · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Workforce;
 
     private bool CanRegister => View.WritableUnits.Count > 0;
 
     private WatchWorkers Stream => new(Address.Org, Address.Page, Address.Q);
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Workforce,
+    protected override Widget Scaffold() => Shell.Content(
         [
             LiveRegion.Of(Stream, [
                 new WorkerSearch(Address),

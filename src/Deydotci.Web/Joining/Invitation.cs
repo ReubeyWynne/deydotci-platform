@@ -44,11 +44,12 @@ public sealed partial record RetryJoin(string Join)
 }
 
 /// <summary>Offers an invitation to whoever opens its link. They accept it under the identity that they sign in with.</summary>
-public sealed record InvitationPage(InvitationView Invitation, ShowInvitation Address, SessionView Session) : Page
+public sealed record InvitationPage(InvitationView Invitation, ShowInvitation Address, SessionView Session) : Page, IAccountPage
 {
     public override string Title => $"Join {Invitation.OrganisationName} · deydotci";
+    public string? SignedInAs => Session.Account?.DisplayName;
 
-    protected override Widget Scaffold() => Shell.Frame(Session.Account?.DisplayName, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section($"Join {Invitation.OrganisationName}", [
             Text($"You are invited as {Invitation.DisplayName}."),
             Session.Account is null

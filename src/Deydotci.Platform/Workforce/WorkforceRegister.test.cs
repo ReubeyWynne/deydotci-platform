@@ -68,7 +68,7 @@ public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<Platfor
         const string ofAcme = "employment with Acme from 5 Jan 2026";
         Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "Move within the " + ofAcme, new() { ["unit"] = south, ["first-day"] = Iso(Today.AddDays(9)) }));
         page = await founder.Page(nell);
-        Assert.Equal(3, page.QuerySelectorAll(".employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
+        Assert.Equal(3, page.QuerySelectorAll(".dc-employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
 
         // Her terms change from today, and Acme gives her a number.
         Dictionary<string, string> Terms(string type, string hours, DateOnly first, string last = "") =>
@@ -85,7 +85,7 @@ public class WorkforceRegisterTests(PlatformFixture app) : IClassFixture<Platfor
         // Her job at Acme ended yesterday, which also drops the move. Acme Care still employs her.
         Assert.Equal(HttpStatusCode.SeeOther, await Submit(nell, "End the " + ofAcme, new() { ["last-day"] = Iso(Today.AddDays(-1)) }));
         page = await founder.Page(nell);
-        Assert.Equal(2, page.QuerySelectorAll(".employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
+        Assert.Equal(2, page.QuerySelectorAll(".dc-employment tbody tr").Count(assignment => assignment.Closest(".contracts") is null));
         Assert.Contains(page.QuerySelectorAll("form"), f => f.GetAttribute("aria-label") == "Move within the employment with Acme Care from 5 Jan 2026");
         Assert.DoesNotContain(page.QuerySelectorAll("form"), f => f.GetAttribute("aria-label") == "Move within the " + ofAcme);
         using var export = await founder.Get(org + "/workers.csv");

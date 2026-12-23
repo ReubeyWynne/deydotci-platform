@@ -80,7 +80,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
 
     public override string Title => "Session lab · deydotci";
 
-    protected override Widget Scaffold() => Shell.Frame(null, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section("Live stream", [
             // The element that opens the stream stays outside the patches, because replacing it would close the stream.
             Column(key: "lab-live", children: [Tick(0)])

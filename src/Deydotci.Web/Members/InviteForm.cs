@@ -32,13 +32,13 @@ internal sealed partial record InvitationLink(InvitationIssued Invitation, strin
 }
 
 /// <summary>The same link as a page of its own, for a browser without script.</summary>
-public sealed record InvitationIssuedPage(InvitationIssued Invitation, string Address) : Page
+public sealed record InvitationIssuedPage(InvitationIssued Invitation, string Address) : Page, IOrganisationPage
 {
     public override string Title => "Invitation created · deydotci";
+    public OrganisationContext Context => Invitation.Context;
+    public Area Area => Area.Members;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        Invitation.Context,
-        Area.Members,
+    protected override Widget Scaffold() => Shell.Content(
         [new InvitationLink(Invitation, Address, Shell.Go(new ListMembers(Invitation.Context.Id), "Back to members"))],
         heading: "Invitation created");
 }
