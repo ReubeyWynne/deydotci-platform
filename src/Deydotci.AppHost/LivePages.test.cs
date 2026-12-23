@@ -14,6 +14,7 @@ namespace Deydotci.AppHost;
 /// the stream have their own checks in Deydotci.Platform and Deydotci.Web.
 /// </summary>
 [Collection(BrowserTests.Name)]
+[Trait("Category", "slow")]
 public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
 {
     private const string Draft = "Half a na";

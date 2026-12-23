@@ -36,7 +36,7 @@ public sealed class JoinHost(string connection, JoinProbe probe) : WebApplicatio
             .UseSetting("ConnectionStrings:Platform", connection)
             .UseSetting("Wolverine:Solo", "true")
             .UseSetting("Logging:LogLevel:Default", "Critical")
-            .ConfigureTestServices(services => services.AddSingleton(probe));
+            .ConfigureTestServices(services => services.AddSingleton(probe).StopWithoutWaiting());
 
     public async Task Send(object message, RootOrganisationId? tenant = null)
     {
@@ -137,6 +137,7 @@ public sealed class JoinHost(string connection, JoinProbe probe) : WebApplicatio
 
 [Verifies(typeof(JoiningSaga), nameof(JoiningSaga.Start)), Verifies(typeof(JoiningSaga), nameof(JoiningSaga.Handle)), Verifies(typeof(JoiningSaga), nameof(JoiningSaga.Configure))]
 [Verifies(typeof(JoinStepHandler), nameof(JoinStepHandler.Handle))]
+[Trait("Category", "slow")]
 public class JoiningRecoveryTests(RecoveryDatabase database) : IClassFixture<RecoveryDatabase>
 {
     private string Connection => database.Postgres.GetConnectionString();
