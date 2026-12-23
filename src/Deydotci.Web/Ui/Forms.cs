@@ -18,6 +18,13 @@ internal static class Forms
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, tag: SemanticTag.Form, children: children)
             .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
+    /// <summary>A button that opens a form in a dialog, for a task that a page offers beside its content.</summary>
+    public static Widget InDialog(string label, IRoute action, string key, IReadOnlyList<Widget?> children) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
+            Button(label, variant: ButtonVariant.Outline, command: Command.ShowModal(key)),
+            Dialog(key, label, Post(action, label, children)),
+        ]);
+
     /// <summary>A form of hidden fields and one button, laid out as a row so that it can sit inside another row.</summary>
     public static Widget PostInline(IRoute action, string label, IReadOnlyList<Widget?> children) =>
         Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, tag: SemanticTag.Form, children: children)

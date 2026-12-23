@@ -177,17 +177,15 @@ public sealed record DisclosureAuditPage(DisclosuresView View) : Page
     public override string Title => "Disclosure audit · deydotci";
 
     protected override Widget Scaffold() => Shell.Organisation(View.Context, Area.Audit, [
-        Shell.Section("Attempts to reveal a detail", [
-            Text($"Attempts that you can see: {View.Paging.Total}").Class("total"),
-            View.Rows.Count == 0 ? null : DataList(View.Rows, [
-                new("Time (UTC)", row => Tabular(row.At.UtcDateTime.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture))),
-                new("Member", row => Text(row.Member)),
-                new("Worker", row => Text(row.Worker)),
-                new("Detail", row => Text(Labels.Of(row.Kind))),
-                new("Purpose", row => Text(Labels.Of(row.Purpose))),
-                new("Outcome", row => Text(Labels.Of(row.Result))),
-            ]),
-            Shell.Pages(View.Paging, page => new ListDisclosures(View.Context.Id, page)),
-        ], "Newest first. The audit names the kind of detail and never its value."),
+        Text("Attempts to reveal a confidential detail that you can see, newest first. The audit names the kind of detail and never its value.", TextStyle.Muted),
+        View.Rows.Count == 0 ? Text("There are no attempts that you can see.") : DataList(View.Rows, [
+            new("Time (UTC)", row => Tabular(row.At.UtcDateTime.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture))),
+            new("Member", row => Text(row.Member)),
+            new("Worker", row => Text(row.Worker)),
+            new("Detail", row => Text(Labels.Of(row.Kind))),
+            new("Purpose", row => Text(Labels.Of(row.Purpose))),
+            new("Outcome", row => Text(Labels.Of(row.Result))),
+        ]),
+        Shell.Pages(View.Paging, page => new ListDisclosures(View.Context.Id, page)),
     ], heading: "Disclosure audit");
 }
