@@ -8,6 +8,10 @@ using Yarp.ReverseProxy.Configuration;
 var builder = DistributedApplication.CreateBuilder(args);
 var dev = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "dev"));
 
+// GitHub gives each port of a codespace a public HTTPS address of its own, which only its owner's browser can open.
+var codespace = builder.Configuration.GetValue<bool>("CODESPACES")
+    ? (Name: builder.Configuration["CODESPACE_NAME"], Domain: builder.Configuration["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"]) : default;
+
 var password = builder.AddParameter("postgres-password", "deydotci", secret: true);
 var postgres = builder.AddPostgres("postgres", password: password, port: 5449)
     .WithImageTag("17-alpine")
@@ -24,8 +28,8 @@ var keycloak = builder.AddContainer("keycloak", "keycloak/keycloak", "26.8.4")
     .WithBindMount(Path.Combine(dev, "keycloak"), "/opt/keycloak/data/import", isReadOnly: true)
     .WithHttpEndpoint(port: 5180, targetPort: 8080)
     .WithHttpHealthCheck("/realms/meridian/.well-known/openid-configuration");
-// Browsers and the issuer use this address. A platform that runs in a container reads metadata through another one.
-var provider = keycloak.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork);
+// Browsers and the issuer use this address. The identity host reads metadata through another one.
+var provider = Public(keycloak);
 keycloak.WithEnvironment("KC_HOSTNAME", provider).WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true");
 
 // Holds the keys that encrypt confidential details. It unlocks itself with the key in dev/openbao, which is why this
@@ -53,12 +57,6 @@ if (builder.Configuration.GetValue<bool>("Platform:Container"))
     var platforms = apiNames.Select(name => Image(name, "platform", name == "platform" ? 5120 : null)).ToArray();
     var webs = pagesNames.Select(name => Image(name, "web", name == "web" ? 5100 : null)).ToArray();
     Configure(identity, platforms, webs);
-    foreach (var realm in new[] { "harbour", "meridian" })
-        identity.WithEnvironment($"Auth__Providers__{realm}__MetadataAddress",
-            ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/{realm}/.well-known/openid-configuration"));
-    // One container can't reach another through the address that browsers use.
-    foreach (var host in platforms.Concat(webs))
-        host.WithEnvironment("Identity__MetadataAddress", ReferenceExpression.Create($"{identity.GetEndpoint("http")}/.well-known/openid-configuration"));
     foreach (var (host, key) in webs.Select(web => (web, "web")).Append((identity, "identity")))
         host.WithBindMount(SessionKey(key), "/run/secrets/session.key", isReadOnly: true).WithEnvironment("SessionKeys__Files__0", "/run/secrets/session.key");
     // A certificate that a container made for itself would disappear with it. The API would then refuse the new tokens.
@@ -88,13 +86,27 @@ builder.Build().Run();
 // The files in the dev folder are public, so they are for development only. docs/operations/session-keys.md covers real hosts.
 string SessionKey(string host) => Path.Combine(dev, "session-keys", host + ".key");
 
+// The address that a browser uses. Hosts must not call each other through it, because a container can't reach another one
+// there, and GitHub answers such a call to a codespace with its own sign-in page.
+ReferenceExpression Public<T>(IResourceBuilder<T> host) where T : IResourceWithEndpoints
+{
+    var endpoint = host.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork);
+    return codespace.Name is null ? ReferenceExpression.Create($"{endpoint}")
+        : ReferenceExpression.Create($"https://{codespace.Name}-{endpoint.Property(EndpointProperty.Port)}.{codespace.Domain}");
+}
+
 void Configure<T>(IResourceBuilder<T> identity, IResourceBuilder<T>[] platforms, IResourceBuilder<T>[] webs) where T : class, IResourceWithEnvironment, IResourceWithWaitSupport, IResourceWithEndpoints
 {
-    EndpointReference Public(IResourceBuilder<T> host) => host.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork);
     var secret = builder.AddParameter("web-secret", "deydotci-local-web-secret", secret: true);
 
     foreach (var realm in new[] { "harbour", "meridian" })
-        identity.WithEnvironment($"Auth__Providers__{realm}__Authority", ReferenceExpression.Create($"{provider}/realms/{realm}"));
+        identity.WithEnvironment($"Auth__Providers__{realm}__Authority", ReferenceExpression.Create($"{provider}/realms/{realm}"))
+            .WithEnvironment($"Auth__Providers__{realm}__MetadataAddress", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/{realm}/.well-known/openid-configuration"));
+    foreach (var host in platforms.Concat(webs))
+        host.WithEnvironment("Identity__MetadataAddress", ReferenceExpression.Create($"{identity.GetEndpoint("http")}/.well-known/openid-configuration"));
+    keycloak.WithEnvironment("IDENTITY_ADDRESS", Public(identity));
+    if (codespace.Name is not null)
+        foreach (var host in webs.Append(identity)) host.WithEnvironment("PublicAddress", Public(host));
     identity.WithReference(accounts, connectionName: "Identity")
         .WithEnvironment("Issuer", Public(identity))
         .WithEnvironment("Web__Address", Public(webs[0]))

@@ -14,7 +14,7 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "http://localhost:5110/signin-oidc/harbour",
+        "${IDENTITY_ADDRESS:http://localhost:5110}/signin-oidc/harbour",
         "http://localhost/signin-oidc/harbour"
       ],
       "attributes": {

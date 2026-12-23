@@ -9,6 +9,7 @@ using Deydotci.Theme;
 using Hyper.Generated;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 
@@ -66,7 +67,18 @@ builder.Services.AddHyper(options =>
     options.VerifyTemplates = builder.Environment.IsDevelopment();
 });
 
+// A proxy that replaces the Host header names the address that the browser used in X-Forwarded-Host. Only a proxy on this
+// machine may do that, and only for the public address.
+var publicAddress = builder.Configuration["PublicAddress"] is { Length: > 0 } address ? new Uri(address) : null;
+if (publicAddress is not null)
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
+        options.AllowedHosts = [publicAddress.Host];
+    });
+
 var app = builder.Build();
+if (publicAddress is not null) app.UseForwardedHeaders();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<IdentityDatabase>().Database.MigrateAsync();

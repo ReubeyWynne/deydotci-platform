@@ -1,0 +1,14 @@
+{
+  "name": "deydotci platform",
+  // GitHub keeps this image on its machines, so a codespace starts quickly. It already has Docker.
+  "image": "mcr.microsoft.com/devcontainers/universal:6-linux",
+  "hostRequirements": { "cpus": 4 },
+  "postCreateCommand": "scripts/codespace.sh --prepare",
+  "forwardPorts": [5100, 5110, 5180, 15100],
+  "portsAttributes": {
+    "5100": { "label": "Platform" },
+    "5110": { "label": "Identity host", "onAutoForward": "silent" },
+    "5180": { "label": "Keycloak", "onAutoForward": "silent" },
+    "15100": { "label": "Aspire dashboard", "onAutoForward": "silent" }
+  }
+}

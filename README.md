@@ -58,6 +58,18 @@ The pages are native HTML forms, so they work while Datastar's CDN is unreachabl
 
 To run two copies of the pages and two of the API behind proxies, set `Platform__Copies=2`. [ADR 013](docs/adr/013-live-pages.md) says what a proxy in production must do.
 
+### Run it in a GitHub codespace
+
+A codespace needs only a browser. Open one on this repository and run this in its terminal:
+
+```sh
+scripts/codespace.sh
+```
+
+The script installs the .NET SDK when it is missing, starts everything and prints the platform's link. Run it again after the codespace has stopped. The data stays until you delete the codespace.
+
+GitHub gives each port its own HTTPS address, such as `https://{codespace}-5100.app.github.dev`, and only your GitHub account can open it. Browsers use those addresses, and the hosts call each other through `localhost`. Keep the ports private, because the accounts and secrets in this repository are public. Running the hosts from their images (`Platform__Container=true`) doesn't work in a codespace.
+
 ## Settings outside local development
 
 | Host | Setting | Value |
@@ -72,6 +84,8 @@ To run two copies of the pages and two of the API behind proxies, set `Platform_
 | Platform | `Identity__Issuer`, `Providers__{key}` | The identity host's address, and the name of each provider that a policy can require |
 | Web | `Api__Address` | The API's address, which the browser never needs |
 | Web | `Identity__Issuer`, `Identity__Secret` | The identity host's address and the shared secret |
+
+Set `PublicAddress` on the identity host and on the pages when a proxy on the same machine replaces the `Host` header. The host then accepts that one address from `X-Forwarded-Host`.
 
 Set `Identity__MetadataAddress` when a host can't reach the identity host through its public address. Requests to the pages carry about 5 KB of cookies, so a proxy in front of them must accept headers of that size. Live pages need more from it, which [ADR 013](docs/adr/013-live-pages.md) lists.
 
