@@ -19,14 +19,15 @@ public static class ProvisionOrganisationHandler
             throw new InvalidCommandException("Provision an organisation within its own tenant.");
     }
 
-    [Emits(typeof(OrganisationProvisioned), typeof(MembershipStarted), typeof(AccessGranted))]
+    [Emits(typeof(OrganisationProvisioned), typeof(SignInPolicyChanged), typeof(MembershipStarted), typeof(AccessGranted))]
     public static IEnumerable<IMartenOp> Handle(ProvisionOrganisation command,
         [ReadModel(nameof(ProvisionOrganisation.Organisation), Required = false)] OrganisationChart? existing,
         [ReadModel(nameof(ProvisionOrganisation.FounderMembership), Required = false)] MemberAccess? founder,
         TimeProvider clock)
     {
         if (Provisioning.Decide(command, existing, founder, clock.GetUtcNow()) is not { } provisioned) yield break;
-        yield return MartenOps.StartStream<OrganisationChart>(command.Organisation.Value, provisioned.Organisation);
+        yield return MartenOps.StartStream<OrganisationChart>(command.Organisation.Value,
+            provisioned.Policy is { } policy ? [provisioned.Organisation, policy] : [provisioned.Organisation]);
         yield return MartenOps.StartStream<MemberAccess>(command.FounderMembership.Value, provisioned.Founder, provisioned.Grant);
     }
 }
@@ -66,7 +67,8 @@ public static class SetSignInPolicyHandler
     {
         var now = clock.GetUtcNow();
         new AccessContext(chart, actor).Decide(PermissionKey.OrganisationManage, chart.Root.Id, now).ThrowIfDenied();
-        var policy = SignInPolicy.Create(command.Providers, command.MaxAgeMinutes, providers.Keys);
+        var policy = SignInPolicy.Create(command.Providers, command.MaxAgeMinutes,
+            [.. providers.ChoicesFor(chart.SignIn, command.Linked).Select(provider => provider.Key)]);
         return OrganisationChart.DecideSignInPolicy(policy, command.Session, now);
     }
 }

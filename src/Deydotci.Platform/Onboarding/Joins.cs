@@ -1,4 +1,5 @@
 using Deydotci.Platform.Identity;
+using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Shared;
 using Deydotci.Platform.Tenancy;
 using Marten;
@@ -7,7 +8,7 @@ using Wolverine;
 namespace Deydotci.Platform.Onboarding;
 
 /// <summary>How any entry point starts, follows and resumes a join. <see cref="JoiningSaga"/> does the work.</summary>
-public sealed class Joins(IControlPlaneStore store, IMessageBus bus, TimeProvider clock)
+public sealed class Joins(IControlPlaneStore store, IDocumentStore tenants, IMessageBus bus, TimeProvider clock)
 {
     /// <summary>The invitation that a secret opens, when the identity may use it now.</summary>
     public async Task<Invitation?> FindInvitationAsync(string secret, IdentityId? identity, CancellationToken cancellation)
@@ -15,6 +16,13 @@ public sealed class Joins(IControlPlaneStore store, IMessageBus bus, TimeProvide
         await using var session = store.QuerySession();
         var invitation = await session.LoadAsync<Invitation>(Invitation.KeyOf(secret), cancellation);
         return invitation?.IsOpenTo(identity, clock.GetUtcNow()) == true ? invitation : null;
+    }
+
+    /// <summary>The providers that the inviting organisation accepts now. There are none while it hasn't chosen.</summary>
+    public async Task<string[]> AcceptedProvidersAsync(Invitation invitation, CancellationToken cancellation)
+    {
+        await using var session = tenants.LightweightSession(invitation.Organisation.ToTenantId());
+        return (await session.Events.FetchLatest<OrganisationChart>(invitation.Organisation.Value, cancellation))?.SignIn.Providers ?? [];
     }
 
     /// <summary>

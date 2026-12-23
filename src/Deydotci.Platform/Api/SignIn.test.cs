@@ -198,6 +198,11 @@ public sealed class Person(Browser site) : IDisposable
         Assert.Equal("/", linked.Headers.Location?.OriginalString);
     }
 
+    /// <summary>Submits a work email address on the identity host's page, and signs in at the provider that it leads to.</summary>
+    public async Task<HttpResponseMessage> Find(HttpResponseMessage chooser, string email, string account) =>
+        await site.Arrive(await site.Submit(await Browser.Read(chooser), "Find your sign-in", new Dictionary<string, string> { ["email"] = email },
+            chooser.RequestMessage!.RequestUri), address => VisitAsync(address, [account]));
+
     /// <summary>Signs in with an account that an identity already holds.</summary>
     public async Task SignIn(string provider, string account, string returnTo = "/")
     {
@@ -381,6 +386,74 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         Assert.Equal(HttpStatusCode.OK, await again.Status(birch));
     }
 
+    /// <summary>The names of the providers that a page mentions anywhere, in text or in an address.</summary>
+    private static string[] Mentioned(IHtmlDocument page) =>
+        [.. new[] { "Harbour", "Meridian" }.Where(name => page.DocumentElement.OuterHtml.Contains(name, StringComparison.OrdinalIgnoreCase))];
+
+    [Fact]
+    [Verifies(typeof(FindSignIn), nameof(FindSignIn.Handle)), Verifies(typeof(ChooseSignIn), nameof(ChooseSignIn.Handle))]
+    public async Task AVisitorFindsTheirProviderByWorkEmailAndNoPageListsProviders()
+    {
+        using var visitor = app.NewPerson();
+        Assert.Empty(Mentioned(await visitor.Site.Page("/")));
+        using var chooser = await visitor.Follow("/sign-in");
+        Assert.Empty(Mentioned(await Browser.Read(chooser)));
+        foreach (var unknown in new[] { "ada@elsewhere.example", "ada", "ada@sub.harbour.example" })
+            using (var lost = await visitor.Submit(chooser, "Find your sign-in", new() { ["email"] = unknown }))
+            {
+                Assert.Equal((unknown, HttpStatusCode.BadRequest), (unknown, lost.StatusCode));
+                Assert.Contains("can't find a sign-in", (await Browser.Read(lost)).Body!.TextContent);
+            }
+
+        var account = await app.NewAccount("harbour", "Ada");
+        using var found = await visitor.Find(chooser, "Ada@Harbour.example", account);
+        Assert.Contains("this Harbour account", (await Browser.Read(found)).Body!.TextContent);
+    }
+
+    [Fact]
+    [Verifies(typeof(Onboarding.ProvisionOrganisationHandler), nameof(Onboarding.ProvisionOrganisationHandler.Handle)), Verifies(typeof(OrganisationEndpoints), nameof(OrganisationEndpoints.Get))]
+    [Verifies(typeof(JoiningEndpoints), nameof(JoiningEndpoints.Open)), Verifies(typeof(Onboarding.SetSignInPolicyHandler), nameof(Onboarding.SetSignInPolicyHandler.Handle))]
+    public async Task ACustomerNeverSeesTheProviderOfAnother()
+    {
+        using var mia = app.NewPerson();
+        await mia.Register("meridian", await app.NewAccount("meridian", "Mia"), "Mia");
+        var birch = await mia.Provision("Birch");
+        var page = await mia.Site.Page(birch);
+        Assert.Equal(["Meridian"], Mentioned(page));
+        Assert.Equal(["Only Meridian"], page.QuerySelectorAll("select[name='providers'] option").Select(option => option.TextContent.Trim()));
+        Assert.Equal(["Meridian"], Mentioned(await mia.Site.Page("/")));
+
+        // The answer is the same for another customer's provider and for one that doesn't exist.
+        var answers = new List<string>();
+        foreach (var hidden in new[] { "harbour", "unknown" })
+            using (var refused = await mia.Site.Submit(await mia.Site.Page(birch), "Set the sign-in policy", new Dictionary<string, string> { ["providers"] = hidden }))
+            {
+                Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+                answers.Add((await Browser.Read(refused)).Body!.TextContent);
+            }
+        Assert.Equal(answers[0], answers[1]);
+        Assert.Equal(HttpStatusCode.BadRequest, await mia.Submit(birch, "Set the sign-in policy", new() { ["providers"] = "" }));
+
+        // An invitation offers the organisation's own provider. A member with another account links that provider on arrival.
+        var invitation = await mia.Invite(birch, "Ben");
+        using var ben = app.NewPerson();
+        Assert.Equal(["Meridian"], Mentioned(await ben.Site.Page(invitation)));
+        await ben.Register("harbour", await app.NewAccount("harbour", "Ben"), "Ben", invitation);
+        using (var accepted = await ben.Accept(invitation)) Assert.Equal(HttpStatusCode.Found, accepted.StatusCode);
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (await ben.Status(birch) == HttpStatusCode.NotFound && DateTime.UtcNow < deadline) await Task.Delay(100, Cancel);
+        using (var refused = await ben.Site.Get(birch))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+            var link = Assert.Single((await Browser.Read(refused)).QuerySelectorAll("a[href^='/sign-in/']"));
+            Assert.Equal("Link Meridian", link.TextContent);
+            using var asked = await ben.Follow(link.GetAttribute("href")!, await app.NewAccount("meridian", "Ben"));
+            using var linked = await ben.Submit(asked, "Link this sign-in");
+            Assert.Equal(birch, linked.Headers.Location?.OriginalString);
+        }
+        Assert.Equal(HttpStatusCode.OK, await ben.Status(birch));
+    }
+
     [Fact]
     [Verifies(typeof(IssueInvitationHandler), nameof(IssueInvitationHandler.Handle)), Verifies(typeof(ClaimInvitationHandler), nameof(ClaimInvitationHandler.Handle)), Verifies(typeof(ReserveMembershipHandler), nameof(ReserveMembershipHandler.Handle))]
     [Verifies(typeof(Onboarding.RevokeMembershipHandler), nameof(Onboarding.RevokeMembershipHandler.Handle)), Verifies(typeof(EndIdentityMembershipHandler), nameof(EndIdentityMembershipHandler.Handle))]
@@ -395,7 +468,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
 
         // Ben signs in from the invitation, so he returns to it.
         using var ben = app.NewPerson();
-        await ben.Register("meridian", await app.NewAccount("meridian", "Ben"), "Ben", invitation);
+        await ben.Register("harbour", await app.NewAccount("harbour", "Ben"), "Ben", invitation);
         Assert.Contains("You are invited as Ben.", (await ben.Site.Page(invitation)).Body!.TextContent);
         Assert.Equal(acme, await ben.Join(invitation));
         Assert.Equal(acme, await ben.Join(invitation));
@@ -468,7 +541,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         {
             var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
             await Assert.ThrowsAsync<AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
-                new Onboarding.SetSignInPolicy(organisation, delegated.Id, ["harbour"], null, [new("harbour", DateTimeOffset.UtcNow)]), Cancel));
+                new Onboarding.SetSignInPolicy(organisation, delegated.Id, ["harbour"], null, [new("harbour", DateTimeOffset.UtcNow)], ["harbour"]), Cancel));
             await Assert.ThrowsAsync<AccessDeniedException>(() => bus.InvokeForTenantAsync(tenant,
                 new RevokeMembership(organisation, delegated.Id, founder.Id), Cancel));
         }
@@ -477,7 +550,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         var invitation = await nadia.Invite(acme, "Olga");
         Assert.Equal(HttpStatusCode.Found, await ada.Submit(acme + "/members", "End the membership of Nadia"));
         using var olga = app.NewPerson();
-        await olga.Register("meridian", await app.NewAccount("meridian", "Olga"), "Olga");
+        await olga.Register("harbour", await app.NewAccount("harbour", "Olga"), "Olga");
         string progress;
         using (var accepted = await olga.Accept(invitation)) progress = accepted.Headers.Location!.OriginalString;
         var deadline = DateTime.UtcNow.AddSeconds(20);

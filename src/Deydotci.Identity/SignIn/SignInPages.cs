@@ -3,14 +3,28 @@ using Deydotci.Identity.Ui;
 
 namespace Deydotci.Identity.SignIn;
 
-public sealed record ChooseSignInPage(IReadOnlyList<Provider> Providers, string ReturnTo, bool Fresh, IReadOnlyList<Account>? DevelopmentAccounts) : Page
+/// <summary>
+/// Asks for a work email address instead of listing providers, because each provider belongs to a customer.
+/// <see cref="Unknown"/> is an address that led to none.
+/// </summary>
+public sealed record ChooseSignInPage(ChooseSignIn Request, IReadOnlyList<Account>? DevelopmentAccounts, string? Unknown = null) : Page
 {
-    public override string Title => "Sign in · deydotci";
+    private string Heading => Request.Link == true ? "Link another sign-in" : "Sign in";
 
-    protected override Widget Scaffold() => Shell.Frame("Sign in", [
-        Providers.Count == 0 ? null : Shell.Links(Providers, "Sign in with", provider => new(provider.Key, ReturnTo, Fresh ? true : null)),
+    public override string Title => Heading + " · deydotci";
+    public override int StatusCode => Unknown is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest;
+
+    protected override Widget Scaffold() => Shell.Frame(Heading, [
+        Shell.Post(new FindSignIn(), "Find your sign-in", [
+            Unknown is null ? null : Text("We can't find a sign-in for that address. Check it, or ask your organisation's administrator how to sign in.").Attr("role", "alert"),
+            Shell.Input("find", "Work email address", "email", Unknown ?? "", InputType.Email),
+            Shell.Hidden("find", "returnTo", Request.ReturnTo ?? "/"),
+            Request.Fresh == true ? Shell.Hidden("find", "fresh", "true") : null,
+            Request.Link == true ? Shell.Hidden("find", "link", "true") : null,
+            Shell.Submit("Continue"),
+        ]),
         DevelopmentAccounts is null ? null : Development(DevelopmentAccounts),
-    ], Providers.Count > 0 ? "Continue with your organisation's identity provider." : null);
+    ], "Your email address leads to your organisation's identity provider. We don't store it.");
 
     private Widget Development(IReadOnlyList<Account> accounts) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
@@ -19,13 +33,13 @@ public sealed record ChooseSignInPage(IReadOnlyList<Provider> Providers, string 
         ]),
         Shell.Post(new SignInForDevelopment(), "Sign in as a new person", [
             Shell.Input("new", "Your name", "name", ""),
-            Shell.Hidden("new", "returnTo", ReturnTo),
+            Shell.Hidden("new", "returnTo", Request.ReturnTo ?? "/"),
             Shell.Submit("Create account"),
         ]),
         accounts.Count == 0 ? null : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [
             .. accounts.Select(account => Shell.Post(new SignInForDevelopment(), $"Sign in as {account.DisplayName}", [
                 Shell.Hidden("signin" + account.Id.ToString("N"), "identity", account.Id.ToString("N")),
-                Shell.Hidden("signin" + account.Id.ToString("N"), "returnTo", ReturnTo),
+                Shell.Hidden("signin" + account.Id.ToString("N"), "returnTo", Request.ReturnTo ?? "/"),
                 Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
                     Expanded(Text(account.DisplayName)),
                     SubmitButton("Sign in", ButtonVariant.Outline),

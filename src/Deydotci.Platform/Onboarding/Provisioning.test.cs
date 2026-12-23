@@ -25,6 +25,14 @@ public class ProvisioningTests
     }
 
     [Fact]
+    public void TheOrganisationAcceptsOnlyItsFoundersProvider()
+    {
+        var provisioned = Provisioning.Decide(Command() with { Provider = "harbour" }, null, null, Now)!;
+        Assert.Equal(["harbour"], OrganisationChart.Create(provisioned.Organisation).Apply(provisioned.Policy!).SignIn.Providers);
+        Assert.Null(Provisioning.Decide(Command(), null, null, Now)!.Policy);
+    }
+
+    [Fact]
     public void RetryChangesNothingAndAnotherFounderIsRejected()
     {
         var command = Command();
@@ -48,5 +56,7 @@ public class ProvisioningTests
         Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, IdentityId.New(), "Acme", "Ada", StorageChoice.Shared)));
         Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, ada, "Acme Two", "Ada", StorageChoice.Shared)));
         Assert.False(first.IsRetryOf(ProvisioningRequest.Create(id, ada, "Acme", "Ada", StorageChoice.Dedicated)));
+        // The founder may have signed in through another provider since.
+        Assert.True(first.IsRetryOf(ProvisioningRequest.Create(id, ada, "Acme", "Ada", StorageChoice.Shared, "harbour")));
     }
 }

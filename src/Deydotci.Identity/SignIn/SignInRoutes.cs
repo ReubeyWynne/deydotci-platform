@@ -8,12 +8,30 @@ namespace Deydotci.Identity.SignIn;
 /// <summary>Whether anyone may sign in as any account. It is only for tests and local work.</summary>
 public sealed record DevelopmentSignInOption(bool On);
 
-/// <summary>Offers every provider. An app that already knows the provider goes straight to <see cref="StartSignIn"/>.</summary>
+/// <summary>Asks for a work email address, which leads to the provider. An app that already knows the provider goes straight to <see cref="StartSignIn"/>.</summary>
 [Route("GET /sign-in")]
-public sealed partial record ChooseSignIn(string? ReturnTo = null, bool? Fresh = null)
+public sealed partial record ChooseSignIn(string? ReturnTo = null, bool? Fresh = null, bool? Link = null)
 {
-    public static async Task<Page> Handle(ChooseSignIn route, Providers providers, DevelopmentSignInOption development, AccountStore accounts, CancellationToken cancellation) =>
-        new ChooseSignInPage(providers.All, ProviderSignIn.LocalPath(route.ReturnTo), route.Fresh == true, development.On ? await accounts.AllAsync(cancellation) : null);
+    public static async Task<Page> Handle(ChooseSignIn route, DevelopmentSignInOption development, AccountStore accounts, CancellationToken cancellation) =>
+        new ChooseSignInPage(route with { ReturnTo = ProviderSignIn.LocalPath(route.ReturnTo) },
+            development.On && route.Link != true ? await accounts.AllAsync(cancellation) : null);
+}
+
+/// <summary>
+/// Finds the provider for a work email address. The address arrives in the body, so that no log of addresses holds it, and
+/// this host forgets it again.
+/// </summary>
+[Route("POST /sign-in/find")]
+public sealed partial record FindSignIn
+{
+    public static IResult Handle(FindSignIn route, FormInput form, Providers providers)
+    {
+        var (email, fresh, link) = (form.Text("email"), form.Text("fresh") == "true", form.Text("link") == "true");
+        var returnTo = ProviderSignIn.LocalPath(form.Text("returnTo"));
+        return providers.ForEmail(email) is { } provider
+            ? Results.LocalRedirect(new StartSignIn(provider.Key, returnTo, fresh ? true : null, link ? true : null).Url)
+            : new ChooseSignInPage(new(returnTo, fresh ? true : null, link ? true : null), null, email);
+    }
 }
 
 /// <summary>Sends the browser to a provider. A link first needs an open session with a recent sign-in.</summary>

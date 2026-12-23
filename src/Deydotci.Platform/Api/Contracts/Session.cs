@@ -9,5 +9,5 @@ public sealed record AccountView(string Id, string DisplayName);
 
 public sealed record MembershipView(string Organisation, string Name, StorageKind Storage);
 
-/// <summary>Who is signed in, and what they can open. Without an access token, only the providers are there.</summary>
-public sealed record SessionView(AccountView? Account, MembershipView[] Organisations, ProviderView[] Providers);
+/// <summary>Who is signed in, what they can open and which providers are linked to their account. Without an access token, it is empty.</summary>
+public sealed record SessionView(AccountView? Account, MembershipView[] Organisations, ProviderView[] LinkedProviders);

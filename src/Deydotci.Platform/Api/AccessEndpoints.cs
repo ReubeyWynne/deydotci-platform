@@ -21,7 +21,7 @@ public static class AccessEndpoints
                 [.. row.Grants.Select(g => g.Grant.ToView(member.Chart, now, g.Revocable))]))],
             new(members.Page, members.PageCount, members.Total),
             member.UnitsWith(PermissionKey.AccessDelegate, now), [.. RoleCatalogue.All.Select(role => new RoleView(role.Id.Value, role.Name))],
-            Delegation.CanEndMemberships(member.Access, member.Chart, now), providers.All.Count > 0);
+            Delegation.CanEndMemberships(member.Access, member.Chart, now), providers.Any);
     }
 
     [WolverinePost("/api/orgs/{org}/invitations", OperationId = "InviteMember"), RequirePermission(Permissions.AccessDelegate)]

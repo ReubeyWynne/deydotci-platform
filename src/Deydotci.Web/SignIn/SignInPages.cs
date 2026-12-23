@@ -5,16 +5,19 @@ namespace Deydotci.Web.SignIn;
 
 internal static class SignInLinks
 {
+    /// <summary>Offers these providers to a visitor, or again to somebody whose account has them.</summary>
     public static Widget For(IEnumerable<ProviderView> providers, string returnTo, string verb = "Sign in with", bool fresh = false) =>
         List(providers, verb, provider => new(provider.Key, returnTo, fresh ? true : null));
 
-    public static Widget For(SignInNeeded needed, string returnTo, string verb = "Sign in with") => For(needed.Providers, returnTo, verb, needed.Fresh);
-
-    public static Widget ToLink(IEnumerable<ProviderView> providers) => List(providers, "Link", provider => new(provider.Key, Link: true));
+    /// <summary>Offers what a signed-in member needs. They link a provider that isn't on their account yet, and then return.</summary>
+    public static Widget ToMeet(SignInNeeded needed, string returnTo) => Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
+        For(needed.Providers.Where(provider => provider.Linked), returnTo, fresh: needed.Fresh),
+        List(needed.Providers.Where(provider => !provider.Linked), "Link", provider => new(provider.Key, returnTo, Link: true)),
+    ]);
 
     public static Widget ToStepUp(SignInNeeded needed, string returnTo) => needed.Providers.Count == 0
         ? Text("None of the providers that are linked to your account can do this.", TextStyle.Muted)
-        : For(needed, returnTo, "Sign in again with");
+        : For(needed.Providers, returnTo, "Sign in again with", needed.Fresh);
 
     private static Widget List(IEnumerable<ProviderView> providers, string verb, Func<ProviderView, StartSignIn> route) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [.. providers.Select(provider => Shell.Go(route(provider), $"{verb} {provider.Name}"))]);
@@ -44,8 +47,7 @@ public sealed record SignInRequiredPage(string Organisation, string Path, SignIn
     protected override Widget Scaffold() => Shell.Frame(null, [
         Shell.Section($"Sign in again to open {Organisation}", [
             Text(Needed.Reason),
-            SignInLinks.For(Needed, Path),
-            Text("The provider must be linked to your account first. You can link one from the home page.", TextStyle.Muted),
+            SignInLinks.ToMeet(Needed, Path),
             Shell.Go(new ShowHome(), "Back to your organisations"),
         ]),
     ]);

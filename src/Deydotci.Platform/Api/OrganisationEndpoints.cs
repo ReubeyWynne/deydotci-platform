@@ -16,9 +16,11 @@ public static class OrganisationEndpoints
         var manageable = member.UnitsWith(PermissionKey.OrganisationManage, now);
         var managesAll = manageable.Any(unit => unit.Id == member.Chart.Root.Id.ToString());
         var policy = member.Chart.SignIn;
+        var linked = member.Caller.LinkedProviders;
+        var choices = managesAll ? providers.ChoicesFor(policy, linked) : [];
         return new(member.ToContext(now), [.. member.Access.Grants.Select(grant => grant.ToView(member.Chart, now))], member.Chart.ToTree(), manageable,
-            member.Chart.ToEmployers(), managesAll, managesAll && providers.All.Count > 0
-                ? new(policy.Providers, policy.MaxAgeMinutes, [.. providers.All.Select(p => p.ToView())])
+            member.Chart.ToEmployers(), managesAll, choices.Length > 0
+                ? new(policy.Providers, policy.MaxAgeMinutes, [.. choices.Select(p => p.ToView(linked))])
                 : null);
     }
 
@@ -34,5 +36,5 @@ public static class OrganisationEndpoints
     [WolverinePut("/api/orgs/{org}/sign-in-policy", OperationId = "SetSignInPolicy"), RequirePermission(Permissions.OrganisationManage)]
     public static Task SetSignInPolicy(SetSignInPolicy body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new Onboarding.SetSignInPolicy(member.Organisation, member.Id, body.Providers, body.MaxAgeMinutes,
-            member.Caller.SignIns), cancellation);
+            member.Caller.SignIns, member.Caller.LinkedProviders), cancellation);
 }

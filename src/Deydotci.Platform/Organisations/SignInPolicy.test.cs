@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Deydotci.Platform.Shared;
 using Xunit;
 
@@ -13,7 +14,7 @@ public class SignInPolicyTests
         new(provider, minutesAgo is { } minutes ? Now.AddMinutes(-minutes) : null);
 
     [Fact]
-    public void AnOpenPolicyAcceptsEverySession() => Assert.Null(SignInPolicy.Open.Check([], Now));
+    public void AnOrganisationThatHasNotChosenAcceptsEverySession() => Assert.Null(SignInPolicy.NotChosen.Check([], Now));
 
     [Fact]
     public void OnlyAPermittedProviderMeetsThePolicy()
@@ -28,7 +29,7 @@ public class SignInPolicyTests
     [InlineData(61, false)]
     [InlineData(null, false)]
     public void ASignInMustBeRecentEnoughAndStateItsTime(int? minutesAgo, bool accepted) =>
-        Assert.Equal(accepted, SignInPolicy.Create([], 60, Known).Check([Sign("harbour", minutesAgo)], Now) is null);
+        Assert.Equal(accepted, SignInPolicy.Create(["harbour"], 60, Known).Check([Sign("harbour", minutesAgo)], Now) is null);
 
     [Fact]
     public void OneSignInMustMeetBothRules()
@@ -42,7 +43,7 @@ public class SignInPolicyTests
     public void StepUpTakesTheLatestRecentSignInThatThePolicyAccepts()
     {
         SessionAuthentication[] session = [Sign("harbour", 1), Sign("meridian", 5)];
-        Assert.Equal(session[0], SignInPolicy.Open.FindStepUp(session, Now));
+        Assert.Equal(session[0], SignInPolicy.NotChosen.FindStepUp(session, Now));
         Assert.Equal(session[1], SignInPolicy.Create(["meridian"], null, Known).FindStepUp(session, Now));
     }
 
@@ -54,14 +55,36 @@ public class SignInPolicyTests
     [InlineData("harbour", -1, false)]
     [InlineData(SessionAuthentication.Development, 1, false)]
     public void StepUpNeedsATimeThatAProviderStatedAndThatIsRecent(string provider, int? minutesAgo, bool met) =>
-        Assert.Equal(met, SignInPolicy.Open.FindStepUp([Sign(provider, minutesAgo)], Now) is not null);
+        Assert.Equal(met, SignInPolicy.NotChosen.FindStepUp([Sign(provider, minutesAgo)], Now) is not null);
 
     [Fact]
-    public void AnUnknownProviderOrAnImpossibleAgeIsRejected()
+    public void APolicyWithoutAProviderAnUnknownOneOrAnImpossibleAgeIsRejected()
     {
+        Assert.Throws<InvalidCommandException>(() => SignInPolicy.Create([], null, Known));
         Assert.Throws<InvalidCommandException>(() => SignInPolicy.Create(["harbour", "typo"], null, Known));
-        Assert.Throws<InvalidCommandException>(() => SignInPolicy.Create([], SignInPolicy.ShortestMaxAge - 1, Known));
-        Assert.Throws<InvalidCommandException>(() => SignInPolicy.Create([], SignInPolicy.LongestMaxAge + 1, Known));
+        Assert.Throws<InvalidCommandException>(() => SignInPolicy.Create(["harbour"], SignInPolicy.ShortestMaxAge - 1, Known));
+        Assert.Throws<InvalidCommandException>(() => SignInPolicy.Create(["harbour"], SignInPolicy.LongestMaxAge + 1, Known));
+    }
+
+    [Fact]
+    [Verifies(typeof(IdentityProviders), nameof(IdentityProviders.ChoicesFor))]
+    public void AMemberCanChooseOnlyWhatTheOrganisationAcceptsOrTheyHaveLinked()
+    {
+        var providers = new IdentityProviders([new("harbour", "Harbour"), new("meridian", "Meridian"), new("quay", "Quay")]);
+        string[] Choices(SignInPolicy policy, params string[] linked) => [.. providers.ChoicesFor(policy, linked).Select(provider => provider.Key)];
+        Assert.Equal(["harbour"], Choices(SignInPolicy.NotChosen, "harbour"));
+        Assert.Equal(["harbour", "meridian"], Choices(new(["harbour"], null), "meridian", "removed"));
+        Assert.Empty(Choices(SignInPolicy.NotChosen));
+    }
+
+    [Fact]
+    [Verifies(typeof(IdentityProviders), nameof(IdentityProviders.OfFounder))]
+    public void ANewOrganisationAcceptsTheProviderThatItsFounderUsedLast()
+    {
+        var providers = new IdentityProviders([new("harbour", "Harbour"), new("meridian", "Meridian")]);
+        Assert.Equal("meridian", providers.OfFounder([Sign("harbour", 30), Sign("meridian", 5), Sign("removed", 1)]));
+        Assert.Equal("harbour", providers.OfFounder([Sign("harbour", null)]));
+        Assert.Null(providers.OfFounder([Sign(SessionAuthentication.Development, 1)]));
     }
 
     [Fact]
@@ -73,7 +96,7 @@ public class SignInPolicyTests
 
         var changed = OrganisationChart.DecideSignInPolicy(policy, [Sign("meridian", 1)], Now);
         var chart = OrganisationChart.Create(new(RootOrganisationId.New(), "Acme", OrganisationUnitId.New(), Now));
-        Assert.Same(SignInPolicy.Open, chart.SignIn);
+        Assert.Same(SignInPolicy.NotChosen, chart.SignIn);
         Assert.Equal(["meridian"], chart.Apply(changed).SignIn.Providers);
     }
 }

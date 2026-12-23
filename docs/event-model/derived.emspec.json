@@ -5686,7 +5686,7 @@
               "schema": "MembershipView"
             },
             {
-              "name": "Providers",
+              "name": "LinkedProviders",
               "type": "Custom",
               "cardinality": "List",
               "optional": false,
@@ -10966,6 +10966,13 @@
                   "optional": false,
                   "idAttribute": false,
                   "schema": "GrantId"
+                },
+                {
+                  "name": "Provider",
+                  "type": "String",
+                  "cardinality": "Single",
+                  "optional": true,
+                  "idAttribute": false
                 }
               ]
             }
@@ -11696,6 +11703,13 @@
               "optional": false,
               "idAttribute": false,
               "schema": "GrantId"
+            },
+            {
+              "name": "Provider",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -11703,6 +11717,12 @@
               "id": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.OrganisationProvisioned",
               "type": "OUTBOUND",
               "title": "OrganisationProvisioned",
+              "elementType": "EVENT"
+            },
+            {
+              "id": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+              "type": "OUTBOUND",
+              "title": "SignInPolicyChanged",
               "elementType": "EVENT"
             },
             {
@@ -11790,6 +11810,52 @@
           ],
           "linkedId": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.OrganisationProvisioned",
           "elementCopy": false
+        },
+        {
+          "id": "ProvisionOrganisation/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+          "title": "SignInPolicyChanged",
+          "type": "EVENT",
+          "slice": "ProvisionOrganisation",
+          "fields": [
+            {
+              "name": "Providers",
+              "type": "String",
+              "cardinality": "List",
+              "optional": false,
+              "idAttribute": false
+            },
+            {
+              "name": "MaxAgeMinutes",
+              "type": "Int",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "At",
+              "type": "DateTime",
+              "cardinality": "Single",
+              "optional": false,
+              "idAttribute": false
+            }
+          ],
+          "context": "INTERNAL",
+          "dependencies": [
+            {
+              "id": "ProvisionOrganisation/Command/Deydotci.Platform.Onboarding.ProvisionOrganisation",
+              "type": "INBOUND",
+              "title": "ProvisionOrganisation",
+              "elementType": "COMMAND"
+            },
+            {
+              "id": "OrganisationChart/ReadModel/Deydotci.Platform.Organisations.OrganisationChart",
+              "type": "OUTBOUND",
+              "title": "OrganisationChart",
+              "elementType": "READMODEL"
+            }
+          ],
+          "linkedId": "SetSignInPolicy/Event/Deydotci.Platform.Organisations.SignInPolicyChanged",
+          "elementCopy": true
         },
         {
           "id": "ProvisionOrganisation/Event/Deydotci.Platform.Access.MembershipStarted",
