@@ -26,9 +26,6 @@ internal static class Forms
 
     public static string ErrorId(string key) => "err-" + Ident(key, "form");
 
-    public static bool IsDatastar(this HttpContext http) =>
-        http.Request.Headers.ContainsKey("Datastar-Request");
-
     /// <summary>A keyed inline error alert rendered inside a form when a Datastar submission is refused.</summary>
     public static Widget ErrorSlot(string errorKey, string? message = null) =>
         Container(key: errorKey, child: message is null ? null : Text(message))
@@ -44,7 +41,7 @@ internal static class Forms
         ]).Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
         return enhance
-            ? form.On("submit__prevent", new Expr($"@post('{action.Url}', {{contentType: 'form'}})"))
+            ? form.On("submit__prevent", Requests.SendForm(action))
             : form;
     }
 
@@ -55,7 +52,7 @@ internal static class Forms
             .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
 
         return enhance
-            ? form.On("submit__prevent", new Expr($"@post('{action.Url}', {{contentType: 'form'}})"))
+            ? form.On("submit__prevent", Requests.SendForm(action))
             : form;
     }
 
@@ -75,11 +72,15 @@ internal static class Forms
     public static Widget Choice<T>(string key, string label, string name, IEnumerable<T> options) where T : struct, Enum =>
         Choice(key, label, name, [.. options.Select(option => new ChoiceOption(option.ToString(), Labels.Of(option)))]);
 
-    public static Widget Units(string key, string label, string name, IEnumerable<UnitView> units) =>
-        Choice(key, label, name, [.. units.Select(unit => new ChoiceOption(unit.Id, new string('·', unit.Depth * 2) + (unit.Depth > 0 ? " " : "") + unit.Name))]);
+    public static Widget Units(string key, string label, string name, IEnumerable<UnitView> units) => Choice(key, label, name, Options(units));
 
-    public static Widget Employers(string key, IEnumerable<EmployerView> employers) =>
-        Choice(key, "Employer", "employer", [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))]);
+    public static Widget Employers(string key, IEnumerable<EmployerView> employers) => Choice(key, "Employer", "employer", Options(employers));
+
+    public static IReadOnlyList<ChoiceOption> Options(IEnumerable<UnitView> units) =>
+        [.. units.Select(unit => new ChoiceOption(unit.Id, new string('·', unit.Depth * 2) + (unit.Depth > 0 ? " " : "") + unit.Name))];
+
+    public static IReadOnlyList<ChoiceOption> Options(IEnumerable<EmployerView> employers) =>
+        [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))];
 
     public static Widget Submit(string label, ButtonVariant variant = ButtonVariant.Primary) =>
         Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");

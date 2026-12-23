@@ -68,15 +68,20 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
 
     private static ILocator Grants(IPage page) => page.Locator("#member-list").GetByRole(AriaRole.Button, new() { Name = "Revoke", Exact = true });
 
-    /// <summary>Gives Ben one more grant, and expects it in the other tab without a reload.</summary>
-    private async Task ChangeReaches(IPage watching, IPage changing)
+    private async Task ChangeGrant(IPage changing)
     {
         await changing.ReloadAsync();
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
         await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[changes % Roles.Length]);
         await Submit(changing, "Grant access", "Grant access");
         changes++;
         await Expect(Grants(changing)).ToHaveCountAsync(changes);
+    }
+
+    /// <summary>Gives Ben one more grant, and expects it in the other tab without a reload.</summary>
+    private async Task ChangeReaches(IPage watching, IPage changing)
+    {
+        await ChangeGrant(changing);
         await Expect(Grants(watching)).ToHaveCountAsync(changes, Soon);
         await Expect(watching.GetByLabel("Name of the person to invite")).ToHaveValueAsync(Draft);
     }
@@ -135,6 +140,38 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Expect(watching).ToHaveURLAsync(new Regex("/workers/[0-9a-f]{32}$"));
     }
 
+    /// <summary>A patch would otherwise remove the attribute that keeps a dialog open.</summary>
+    [Fact]
+    public async Task AnOpenConfirmationStaysOpenWhileTheListChanges()
+    {
+        var (watching, changing) = await OpenMembers("Aspen");
+        await watching.Keyboard.PressAsync("Escape");
+        await ChangeGrant(changing);
+        await Grants(watching).First.ClickAsync();
+        var confirmation = watching.GetByRole(AriaRole.Alertdialog);
+        await Expect(confirmation).ToBeVisibleAsync();
+        await ChangeGrant(changing);
+        await Expect(watching.Locator("#member-list").GetByText(Roles[1])).ToBeVisibleAsync();
+        await Expect(confirmation).ToBeVisibleAsync();
+        await confirmation.GetByRole(AriaRole.Button, new() { Name = "Revoke", Exact = true }).ClickAsync();
+        await Expect(confirmation).ToBeHiddenAsync();
+        await Expect(Grants(watching)).ToHaveCountAsync(1);
+    }
+
+    /// <summary>The members form offered only Ben, so a new unit makes it out of date.</summary>
+    [Fact]
+    public async Task AFormSaysWhenItsChoicesHaveChanged()
+    {
+        var (watching, changing) = await OpenMembers("Cherry");
+        await watching.Keyboard.PressAsync("Escape");
+        await watching.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
+        var outdated = watching.GetByText("Reload the page before you grant access.");
+        await Expect(outdated).ToBeHiddenAsync();
+        await Link(changing, "Overview").ClickAsync();
+        await OpenDrawerAndSubmit(changing, "Add unit", "Add a unit", "Add unit", ("Unit name", "North"));
+        await Expect(outdated).ToBeVisibleAsync();
+    }
+
     [Fact]
     public async Task ASearchStaysCurrentAndKeepsItsFilter()
     {
@@ -180,7 +217,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Hide(watching, true);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         changes++;
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).ClickAsync();
+        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
         await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[2]);
         await Submit(changing, "Grant access", "Grant access");
         await Expect(Grants(changing)).ToHaveCountAsync(changes);

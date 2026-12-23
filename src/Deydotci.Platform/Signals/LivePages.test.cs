@@ -174,7 +174,7 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
         await first.Shows("Ben");
         await second.Shows("Ben");
         // The form still offers the members from before, and the page says so.
-        await second.Shows("Reload it before you grant access.");
+        await second.Until(() => second.FormIsOutdated, "the page said that its form is out of date");
         await Grant(ada, organisation, "Ben", "workforce-reader", $"Live Ada {storage}'s organisation");
         await first.Shows("Workforce reader on");
         await second.Shows("Workforce reader on");
@@ -241,9 +241,9 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
         Assert.DoesNotContain("Sol", north.Text);
 
         // The form still offers the units from before, and the page says so.
-        Assert.DoesNotContain("Reload it before you register a worker.", all.Text);
+        Assert.False(all.FormIsOutdated);
         await AddUnit(ada, organisation, "West");
-        await all.Shows("Reload it before you register a worker.");
+        await all.Until(() => all.FormIsOutdated, "the page said that its form is out of date");
 
         await Done(ada.Submit(await ada.Page(organisation + "/members"), "Revoke Workforce reader from Nadia"));
         await north.Hides("Nell");

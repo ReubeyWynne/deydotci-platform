@@ -20,6 +20,7 @@ builder.Services.AddSessionKeys(builder.Configuration, "deydotci-web", required:
 builder.Services.AddHyper(options =>
 {
     options.UseDeydotciTheme();
+    options.AddJsonTypes(LiveSignals.Default);
     // Compares each compiled template with a normal rendering.
     options.VerifyTemplates = development;
 });
@@ -35,6 +36,7 @@ builder.Services.AddRefitGeneratedClient<IPlatformApi>(PlatformApiSerializerCont
 builder.Services.AddHttpClient(Changes.Client, client => (client.BaseAddress, client.Timeout) = (api, Timeout.InfiniteTimeSpan)).ConfigurePrimaryHttpMessageHandler(ToApi);
 builder.Services.AddSingleton<Changes>();
 builder.Services.AddHostedService(host => host.GetRequiredService<Changes>());
+builder.Services.AddSingleton<ViewerReads>();
 builder.Services.AddSingleton<LiveStream>();
 
 var app = builder.Build();

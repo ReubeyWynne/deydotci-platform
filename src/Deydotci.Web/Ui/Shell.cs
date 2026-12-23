@@ -155,7 +155,7 @@ internal static class Shell
         Sheet(key, title, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
             subtitle is null ? null : Text(subtitle, TextStyle.Muted),
             body,
-        ])).Class("dc-drawer");
+        ])).Class("dc-drawer").StaysOpen();
 
     /// <summary>A compact confirmation dialog for destructive actions with Cancel focused first.</summary>
     public static Widget ConfirmAction(Key key, string title, string message, IRoute action, string formLabel, string confirmLabel, IReadOnlyList<Widget?>? hiddenFields = null, bool enhance = true) =>
@@ -168,7 +168,10 @@ internal static class Shell
                     SubmitButton(confirmLabel, ButtonVariant.Danger),
                 ]).Class("dc-form-actions"),
             ], formKey: key.Value, enhance: enhance),
-        ])).Attr("role", "alertdialog");
+        ])).Attr("role", "alertdialog").StaysOpen();
+
+    /// <summary>The browser owns the <c>open</c> attribute of a dialog. Without this, a patch of an open dialog closes it.</summary>
+    private static Widget StaysOpen(this Widget dialog) => dialog.Attr("data-preserve-attr", "open");
 
     /// <summary>A button that opens a drawer or dialog while optionally pre-selecting a field value inside it.</summary>
     public static Widget OpenPreselected(string label, string dialogId, string fieldName, string value, ButtonVariant variant = ButtonVariant.Outline) =>

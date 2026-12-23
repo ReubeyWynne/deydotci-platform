@@ -18,14 +18,11 @@ public sealed partial record CreateUnit(string Org)
     {
         var name = form.Text("name");
         await api.AddUnit(route.Org, new() { Parent = form.Text("parent"), Name = name }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowOrganisation(route.Org).Url);
-        var view = await api.GetOrganisation(route.Org, cancellation);
-        var page = new OrganisationPage(view);
-        return Patch.Combine([
-            Patch.Widgets(page.ChartSection(), page.KpiStrip(), page.AddUnitForm()),
-            Shell.CloseOverlay(OrganisationPage.AddUnitDrawer),
-            Shell.ToastPatch($"Added unit {name}."),
-        ]);
+        return await http.Saved(new ShowOrganisation(route.Org), $"Added unit {name}.", async () =>
+        {
+            var page = new OrganisationPage(await api.GetOrganisation(route.Org, cancellation));
+            return Patch.Widgets(page.ChartSection(), page.KpiStrip(), page.AddUnitForm());
+        }, overlay: OrganisationPage.AddUnitDrawer);
     }
 }
 
@@ -36,14 +33,11 @@ public sealed partial record CreateEmployer(string Org)
     {
         var name = form.Text("name");
         await api.AddEmployer(route.Org, new() { Name = name }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowOrganisation(route.Org).Url);
-        var view = await api.GetOrganisation(route.Org, cancellation);
-        var page = new OrganisationPage(view);
-        return Patch.Combine([
-            Patch.Widgets(page.EmployersSection(), page.KpiStrip(), page.AddEmployerForm()),
-            Shell.CloseOverlay(OrganisationPage.AddEmployerDrawer),
-            Shell.ToastPatch($"Added employer {name}."),
-        ]);
+        return await http.Saved(new ShowOrganisation(route.Org), $"Added employer {name}.", async () =>
+        {
+            var page = new OrganisationPage(await api.GetOrganisation(route.Org, cancellation));
+            return Patch.Widgets(page.EmployersSection(), page.KpiStrip(), page.AddEmployerForm());
+        }, overlay: OrganisationPage.AddEmployerDrawer);
     }
 }
 
@@ -56,14 +50,11 @@ public sealed partial record ChangeSignInPolicy(string Org)
         {
             Providers = form.Text("providers").Split(',', StringSplitOptions.RemoveEmptyEntries), MaxAgeMinutes = form.Number("max-age"),
         }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowOrganisation(route.Org).Url);
-        var view = await api.GetOrganisation(route.Org, cancellation);
-        var page = new OrganisationPage(view);
-        return Patch.Combine([
-            Patch.Widgets(page.PolicySection(), page.PolicyForm()),
-            Shell.CloseOverlay(OrganisationPage.PolicyDrawer),
-            Shell.ToastPatch("Saved sign-in policy."),
-        ]);
+        return await http.Saved(new ShowOrganisation(route.Org), "Saved sign-in policy.", async () =>
+        {
+            var page = new OrganisationPage(await api.GetOrganisation(route.Org, cancellation));
+            return Patch.Widgets(page.PolicySection(), page.PolicyForm());
+        }, overlay: OrganisationPage.PolicyDrawer);
     }
 }
 

@@ -1,56 +1,7 @@
-using System.Text;
 using Deydotci.Web.Client;
-using Deydotci.Web.Live;
 using Deydotci.Web.Ui;
 
 namespace Deydotci.Web.Workforce;
-
-[Route("GET /orgs/{Org}/workers")]
-public sealed partial record ListWorkers(string Org, int? Page = null, string? Q = null, string? Choices = null)
-{
-    public static async Task<IResult> Handle(ListWorkers route, HttpContext http, IPlatformApi api, CancellationToken cancellation)
-    {
-        var page = new WorkersPage(await api.ListWorkers(route.Org, route.Page, route.Q, cancellation), route.Q, route.Page);
-        return http.IsDatastar() ? page.Searched(route.Choices) : page;
-    }
-}
-
-/// <summary>Keeps the table of an open workforce page current. The page states what it shows, and which release drew it.</summary>
-[Route("GET /orgs/{Org}/workers/live")]
-public sealed partial record WatchWorkers(string Org, string Release = "", string Version = "", string Choices = "", int? Page = null, string? Q = null)
-{
-    [LiveStream]
-    internal static IResult Handle(WatchWorkers route, HttpContext http, IPlatformApi api, LiveStream live) =>
-        live.Follow(http, new(route.Org, [Areas.Workforce, Areas.Access, Areas.Organisation], route.Release, route.Version, new ListWorkers(route.Org, route.Page, route.Q)),
-            async cancellation => new WorkersPage(await api.ListWorkers(route.Org, route.Page, route.Q, cancellation), route.Q, route.Page).Live(route.Choices));
-}
-
-[Route("POST /orgs/{Org}/workers")]
-public sealed partial record RegisterWorker(string Org)
-{
-    public static async Task<IResult> Handle(RegisterWorker route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
-    {
-        var name = form.Text("name");
-        await api.RegisterWorker(route.Org, new()
-        {
-            Worker = form.Id("worker"), Name = name, Employer = form.Id("employer"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
-        }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ListWorkers(route.Org).Url);
-        var page = new WorkersPage(await api.ListWorkers(route.Org, null, null, cancellation));
-        return Patch.Combine([
-            Shell.CloseOverlay(WorkersPage.RegisterDrawer),
-            page.Registered(),
-            Shell.ToastPatch($"Registered {name}."),
-        ]);
-    }
-}
-
-[Route("GET /orgs/{Org}/workers.csv")]
-public sealed partial record ExportWorkers(string Org)
-{
-    public static async Task<IResult> Handle(ExportWorkers route, IPlatformApi api, CancellationToken cancellation) =>
-        Results.Text(await api.ExportWorkers(route.Org, cancellation), "text/csv", Encoding.UTF8);
-}
 
 [Route("GET /orgs/{Org}/workers/{Worker}")]
 public sealed partial record ShowWorker(string Org, string Worker)
@@ -68,13 +19,11 @@ public sealed partial record StartWorkerEmployment(string Org, string Worker)
         {
             Employment = form.Id("employment"), Employer = form.Id("employer"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
         }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
-        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return Patch.Combine([
-            Shell.CloseOverlay(WorkerDetailPage.StartEmploymentDrawer),
-            Patch.Widgets(page.EmploymentsRegion(), page.EmploymentOverlays(), page.StartEmploymentForm()),
-            Shell.ToastPatch("Started employment."),
-        ]);
+        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Started employment.", async () =>
+        {
+            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+            return Patch.Widgets(page.EmploymentsRegion(), page.EmploymentOverlays(), page.StartEmploymentForm());
+        }, overlay: WorkerDetailPage.StartEmploymentDrawer);
     }
 }
 
@@ -87,13 +36,11 @@ public sealed partial record MoveWorkerToUnit(string Org, string Worker, string 
         {
             Assignment = form.Id("assignment"), Unit = form.Id("unit"), FirstDay = form.RequiredDate("first-day"),
         }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
-        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return Patch.Combine([
-            Shell.CloseOverlay("move-" + route.Employment),
-            Patch.Widgets(page.EmploymentsRegion(), page.MoveForm(route.Employment)),
-            Shell.ToastPatch("Scheduled unit move."),
-        ]);
+        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Scheduled unit move.", async () =>
+        {
+            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+            return Patch.Widgets(page.EmploymentsRegion(), page.MoveForm(route.Employment));
+        }, overlay: "move-" + route.Employment);
     }
 }
 
@@ -103,13 +50,11 @@ public sealed partial record EndWorkerEmployment(string Org, string Worker, stri
     public static async Task<IResult> Handle(EndWorkerEmployment route, FormInput form, HttpContext http, IPlatformApi api, CancellationToken cancellation)
     {
         await api.EndEmployment(route.Org, route.Worker, route.Employment, new() { LastDay = form.RequiredDate("last-day") }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
-        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return Patch.Combine([
-            Shell.CloseOverlay("end-emp-" + route.Employment),
-            Patch.Widgets(page.EmploymentsRegion(), page.EndForm(route.Employment)),
-            Shell.ToastPatch("Updated employment end date."),
-        ]);
+        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Updated employment end date.", async () =>
+        {
+            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+            return Patch.Widgets(page.EmploymentsRegion(), page.EndForm(route.Employment));
+        }, overlay: "end-emp-" + route.Employment);
     }
 }
 
@@ -123,13 +68,11 @@ public sealed partial record AgreeWorkerContract(string Org, string Worker, stri
             Contract = form.Id("contract"), Type = form.Choice<ContractType>("type"), WeeklyHours = form.Decimal("hours"),
             FirstDay = form.RequiredDate("first-day"), LastDay = form.Date("last-day"),
         }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
-        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return Patch.Combine([
-            Shell.CloseOverlay("contract-" + route.Employment),
-            Patch.Widgets(page.EmploymentsRegion(), page.ContractForm(route.Employment)),
-            Shell.ToastPatch("Added contract."),
-        ]);
+        return await http.Saved(new ShowWorker(route.Org, route.Worker), "Added contract.", async () =>
+        {
+            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+            return Patch.Widgets(page.EmploymentsRegion(), page.ContractForm(route.Employment));
+        }, overlay: "contract-" + route.Employment);
     }
 }
 
@@ -140,12 +83,11 @@ public sealed partial record SetWorkerNumber(string Org, string Worker, string E
     {
         var number = form.Text("number");
         await api.SetEmployeeNumber(route.Org, route.Worker, route.Employer, new() { Number = number }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
-        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return Patch.Combine([
-            Patch.Widgets(page.EmploymentsRegion()),
-            Shell.ToastPatch($"Saved employee number {number}."),
-        ]);
+        return await http.Saved(new ShowWorker(route.Org, route.Worker), $"Saved employee number {number}.", async () =>
+        {
+            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+            return Patch.Widgets(page.EmploymentsRegion());
+        });
     }
 }
 
@@ -156,13 +98,11 @@ public sealed partial record RecordWorkerDetail(string Org, string Worker)
     {
         var kind = form.Choice<DetailKind>("category");
         await api.RecordDetail(route.Org, route.Worker, kind.ToString(), new() { Value = form.Text("value") }, cancellation);
-        if (!http.IsDatastar()) return Results.Redirect(new ShowWorker(route.Org, route.Worker).Url);
-        var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return Patch.Combine([
-            Shell.CloseOverlay(WorkerDetailPage.RecordDetailDrawer),
-            Patch.Widgets(page.VaultSection(), page.RecordDetailForm()),
-            Shell.ToastPatch($"Saved {Labels.Of(kind).ToLowerInvariant()}."),
-        ]);
+        return await http.Saved(new ShowWorker(route.Org, route.Worker), $"Saved {Labels.Of(kind).ToLowerInvariant()}.", async () =>
+        {
+            var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
+            return Patch.Widgets(page.VaultSection(), page.RecordDetailForm());
+        }, overlay: WorkerDetailPage.RecordDetailDrawer);
     }
 }
 
