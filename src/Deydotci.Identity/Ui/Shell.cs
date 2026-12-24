@@ -20,20 +20,27 @@ internal sealed record HiddenField(string Name, string Value) : Widget
 /// <summary>The centered editorial auth card and forms for the identity host. Every form posts natively with no script required.</summary>
 internal static class Shell
 {
-    public static Widget Frame(string heading, IReadOnlyList<Widget?> content, string? subtitle = null) =>
+    /// <summary>The layout around every page, which <c>Program.cs</c> gives to the pages' route group.</summary>
+    public static Widget Layout(Widget body) =>
         Column(children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 10, children: [
-                    Link(new ShowApp(), DeydotciBrand.Wordmark(), navigation: LinkNavigation.Document).Class("dc-brand"),
-                    Headline(heading),
-                    subtitle is null ? null : Text(subtitle, TextStyle.Muted),
-                ]).Class("dc-auth-head"),
-                .. content,
+            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+                Link(new ShowApp(), DeydotciBrand.Wordmark(), navigation: LinkNavigation.Document).Class("dc-brand"),
+                body,
             ]).Class("dc-auth-card"),
             Column(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                DeydotciTheme.ModeSwitcher(),
+                DeydotciTheme.ModeButton(),
             ]).Class("dc-auth-footer"),
         ]).Class("dc-auth-frame");
+
+    /// <summary>What a page puts inside the layout.</summary>
+    public static Widget Content(string heading, IReadOnlyList<Widget?> content, string? subtitle = null) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
+                Headline(heading),
+                subtitle is null ? null : Text(subtitle, TextStyle.Muted),
+            ]).Class("dc-auth-head"),
+            .. content,
+        ]);
 
     public static Widget Go(IRoute route, string label) => Link(route, Text(label), navigation: LinkNavigation.Document).Class("dc-link");
 
@@ -76,7 +83,7 @@ public sealed record MessagePage(string Heading, string Message, int Status) : P
     public override string Title => $"{Heading} · deydotci";
     public override int StatusCode => Status;
 
-    protected override Widget Scaffold() => Shell.Frame(Heading, [
+    protected override Widget Scaffold() => Shell.Content(Heading, [
         Text(Message),
         Shell.Go(new ShowApp(), "Back to your organisations"),
     ]);

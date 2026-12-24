@@ -39,13 +39,13 @@ public sealed class SessionKeysTests : IAsyncLifetime
         {
             using var ada = hosts.NewBrowser();
             ada.SetCookie("deydotci", pages);
-            Assert.Contains("Signed in as Lasting Ada", (await ada.Page("/")).Body!.TextContent);
+            Assert.Equal("Lasting Ada", (await ada.Page("/")).QuerySelector(".dc-account-name")?.TextContent);
 
             // The session at the identity host alone signs a browser in to the pages, with no choice of provider.
             using var other = hosts.NewBrowser();
             other.SetCookie("deydotci.identity", identity, PlatformHost.IdentityAddress);
             using (await other.Arrive(await other.Get("/sign-in"))) { }
-            Assert.Contains("Signed in as Lasting Ada", (await other.Page("/")).Body!.TextContent);
+            Assert.Equal("Lasting Ada", (await other.Page("/")).QuerySelector(".dc-account-name")?.TextContent);
 
             await using var scope = hosts.Identity.CreateAsyncScope();
             var stored = await scope.ServiceProvider.GetRequiredService<Deydotci.Identity.Accounts.IdentityDatabase>().DataProtectionKeys.SingleAsync(TestContext.Current.CancellationToken);

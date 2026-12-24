@@ -34,12 +34,21 @@
   src: url('/_theme/fonts/ibm-plex-mono-500.woff2') format('woff2');
 }
 
-/* Manual Light / Dark override driving Hyper's light-dark() tokens. */
-html[data-theme='light'] {
-  color-scheme: light;
+/*
+ * Hyper lays out every element as a column that starts at the top left, buttons included. Kit controls centre their
+ * content themselves. This centres the buttons that carry no kit class.
+ */
+button.w:not([class*='ui-']) {
+  align-items: center;
+  justify-content: center;
 }
-html[data-theme='dark'] {
-  color-scheme: dark;
+.dc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Base editorial typography and links. */
@@ -108,6 +117,13 @@ body {
 .dc-brand:hover {
   color: var(--ui-accent);
 }
+.dc-brand .hw-t,
+.ui-overlay-head .ui-heading {
+  text-box: trim-both cap alphabetic;
+}
+.ui-overlay-head {
+  align-items: center;
+}
 .dc-brand-mark {
   width: 22px;
   height: 22px;
@@ -119,90 +135,153 @@ body {
   font-weight: 400;
   user-select: none;
 }
-.dc-crumb-org {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-  color: var(--hw-ink);
-}
 
-/* AppShell editorial rail & top bar */
-.dc-shell.ui-shell {
-  background: var(--hw-canvas);
-}
-.dc-shell .ui-shell-bar {
-  min-height: 56px;
-  padding-inline: 1rem 1.5rem;
-  background: var(--ui-surface);
-  border-bottom: 1px solid var(--ui-border);
-  gap: 0.75rem;
-}
-.dc-shell .ui-shell-nav {
-  background: var(--ui-surface-subtle);
-  border-inline-end: 1px solid var(--ui-border);
-  padding: 1rem 0.75rem;
-  gap: 0.5rem;
-}
-@container (min-width: 900px) {
-  .dc-shell .ui-shell-main {
-    grid-template-columns: 248px minmax(0, 1fr);
-  }
-  .dc-shell .ui-shell-nav {
-    background: var(--ui-surface-subtle);
-    padding: 1.25rem 0.875rem;
-  }
-}
-.dc-sidebar {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 100%;
-  gap: 1.25rem;
-}
-.dc-sidebar-top {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.dc-sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-.dc-sidebar-footer {
-  margin-top: auto;
-  padding-top: 1rem;
-  border-top: 1px solid var(--ui-border);
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-.dc-who {
-  font-size: 0.8125rem;
-  color: var(--ui-ink-muted);
-  overflow-wrap: anywhere;
-}
-
-/* Sidebar nav items (full-document navigation with aria-current="page") */
-.dc-nav-link {
+/* Top bar: the account menu, the organisation, the search and the colour mode */
+.dc-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.25rem;
+  height: var(--dc-bar-height);
+  padding-inline: 0.75rem;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border);
+}
+.dc-bar-place {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.dc-bar-place > .dc-brand {
+  padding-inline: 0.625rem;
+}
+.dc-account,
+.dc-bar .dc-finder-form {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.dc-account > .ui-btn,
+.dc-bar .dc-finder-form > .ui-btn {
+  max-width: 100%;
+  padding-inline: 0.625rem;
+  color: var(--hw-ink);
+}
+/* Hyper's elements don't shrink by default. These do, so that a long name ends in an ellipsis. */
+.dc-account > .ui-btn > *,
+.dc-bar .dc-finder-form > .ui-btn > * {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.dc-account-items,
+.dc-account-items > form {
+  align-items: stretch;
+}
+.dc-account-items .ui-menu-item {
+  flex: 1 1 auto;
+}
+.dc-bar-label {
+  flex-shrink: 1;
+  min-width: 0;
+  /* Centres the letters, whatever the font's own line box is. The padding keeps their descenders inside the clipped box. */
+  text-box: trim-both cap alphabetic;
+  padding-block: 0.35em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-account-name {
+  font-family: var(--ui-font-heading);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* Finders: a search over an overlay. The organisations drop down from the button that names the open one. */
+.dc-shell > .dc-finder-form {
+  display: contents;
+}
+.org-finder-trigger {
+  anchor-name: --dc-org-finder;
+}
+.dc-finder .ui-palette-option {
+  border: 0;
+  border-radius: var(--hw-radius-sm);
+}
+@media (min-width: 40.0625rem) {
+  @supports (position-area: block-end) {
+    #org-finder {
+      position-anchor: --dc-org-finder;
+      inset: auto;
+      margin: 4px 0;
+      position-area: block-end span-inline-end;
+      width: 22rem;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+    }
+    #org-finder::backdrop {
+      background: transparent;
+    }
+    /* The button that it drops down from already says what it is. The heading still names it for a screen reader. */
+    #org-finder .ui-overlay-head {
+      display: none;
+    }
+  }
+}
+
+/* Workspace: a rail of areas beside the page on a wide screen, and a bar of them below it on a narrow one */
+:root {
+  --dc-bar-height: 56px;
+  --dc-nav-height: 0px;
+}
+.dc-shell {
+  display: grid;
+  min-height: 100dvh;
+  grid-template: 'bar bar' auto 'nav main' 1fr / 15.5rem minmax(0, 1fr);
+  background: var(--hw-canvas);
+}
+.dc-shell > .dc-bar {
+  grid-area: bar;
+}
+.dc-shell > .dc-canvas {
+  grid-area: main;
+}
+.dc-nav {
+  grid-area: nav;
+  position: sticky;
+  top: var(--dc-bar-height);
+  height: calc(100dvh - var(--dc-bar-height));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 1.25rem 0.875rem;
+  background: var(--ui-surface-subtle);
+  border-inline-end: 1px solid var(--ui-border);
+}
+.dc-nav-link {
+  justify-content: center;
   min-height: max(36px, var(--ui-hit, 0px));
-  padding: 0.375rem 0.625rem;
+  padding-inline: 0.625rem;
   border-radius: var(--hw-radius-md);
   color: var(--ui-ink-muted);
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 500;
-  border-inline-start: 2px solid transparent;
   transition:
     background-color var(--hw-motion-hover, 110ms ease),
-    color var(--hw-motion-hover, 110ms ease),
-    border-color var(--hw-motion-hover, 110ms ease);
+    color var(--hw-motion-hover, 110ms ease);
+}
+.dc-nav-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.625rem;
 }
 .dc-nav-link:hover {
   background: color-mix(in oklab, var(--hw-ink) 5%, transparent);
@@ -211,7 +290,6 @@ body {
 .dc-nav-link[aria-current='page'] {
   background: var(--ui-accent-soft);
   color: var(--ui-accent);
-  border-inline-start-color: var(--ui-accent);
   font-weight: 600;
 }
 .dc-nav-link:focus-visible {
@@ -219,117 +297,64 @@ body {
   outline-offset: 1px;
 }
 .dc-nav-icon {
-  width: 16px;
-  height: 16px;
   flex: none;
-  opacity: 0.85;
 }
-
-/* Org switcher trigger */
-.dc-org-switcher {
-  width: 100%;
+@media (max-width: 56.25rem) {
+  :root {
+    --dc-nav-height: 60px;
+  }
+  /* Keeps a focused field clear of both bars. */
+  html:has(.dc-shell) {
+    scroll-padding-block: calc(var(--dc-bar-height) + 1rem) calc(var(--dc-nav-height) + 5rem);
+  }
+  .dc-shell {
+    grid-template: 'bar' auto 'main' 1fr 'nav' auto / minmax(0, 1fr);
+  }
+  .dc-nav {
+    top: auto;
+    bottom: 0;
+    z-index: 10;
+    height: auto;
+    flex-direction: row;
+    justify-content: center;
+    gap: 0;
+    padding: 0 0.25rem env(safe-area-inset-bottom);
+    overflow: visible;
+    background: var(--ui-surface);
+    border: 0;
+    border-top: 1px solid var(--ui-border);
+  }
+  .dc-nav-link {
+    flex: 1 1 auto;
+    max-width: 8rem;
+    height: var(--dc-nav-height);
+    align-items: center;
+    padding: 0;
+    font-size: 0.8125rem;
+  }
+  .dc-nav-item {
+    flex-direction: column;
+    gap: 0.25rem;
+    line-height: 1.2;
+  }
+  .dc-nav-item > .dc-nav-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .dc-nav-link,
+  .dc-nav-link:hover,
+  .dc-nav-link[aria-current='page'] {
+    background: transparent;
+  }
+  .ui-toast-region {
+    inset-block-end: calc(var(--dc-nav-height) + 0.75rem);
+  }
 }
-.dc-org-switcher .ui-popover-trigger {
-  width: 100%;
-  justify-content: space-between;
-  background: var(--ui-surface);
-  border-color: var(--ui-border);
-  font-weight: 500;
-  padding-inline: 0.625rem;
-  text-align: start;
-}
-.dc-org-switcher .ui-popover {
-  min-width: 13.5rem;
-  background: var(--ui-surface-raised);
-}
-.dc-org-switcher .ui-menu-item[aria-current='true'] {
-  color: var(--ui-accent);
-  font-weight: 600;
-}
-
-/* Command palette trigger */
-.dc-cmd-trigger {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: max(32px, var(--ui-hit, 0px));
-  padding-inline: 0.625rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--hw-radius-md);
-  background: var(--ui-surface-subtle);
-  color: var(--ui-ink-muted);
-  font-size: 0.8125rem;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    border-color var(--hw-motion-hover, 110ms ease),
-    color var(--hw-motion-hover, 110ms ease),
-    background-color var(--hw-motion-hover, 110ms ease);
-}
-.dc-cmd-trigger:hover {
-  border-color: var(--ui-border-strong);
-  color: var(--hw-ink);
-  background: var(--ui-surface);
-}
-.dc-cmd-trigger:focus-visible {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 2px;
-}
-.dc-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.0625rem 0.375rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--hw-radius-sm);
-  background: var(--ui-surface);
-  color: var(--ui-ink-muted);
-  font-family: var(--ui-font-mono);
-  font-size: 0.8125rem;
-  line-height: 1.25;
-}
-
-/* Mode switcher (Light / System / Dark) */
-.dc-mode-switch {
-  display: inline-grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--ui-border);
-  border-radius: var(--hw-radius-md);
-  background: var(--ui-canvas);
-  padding: 2px;
-  gap: 2px;
-  width: 100%;
-  max-width: 14rem;
-}
-.dc-mode-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--ui-ink-muted);
-  font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  min-height: max(26px, var(--ui-hit, 0px));
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--hw-radius-sm);
-  cursor: pointer;
-  transition:
-    background-color var(--hw-motion-hover, 110ms ease),
-    color var(--hw-motion-hover, 110ms ease);
-}
-.dc-mode-btn:hover {
-  color: var(--hw-ink);
-}
-.dc-mode-btn[aria-pressed='true'] {
-  background: var(--ui-surface);
-  color: var(--hw-ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-}
-.dc-mode-btn:focus-visible {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 1px;
+/* A short window, such as a phone with its keyboard open, has no room to spare for a second bar. */
+@media (max-width: 56.25rem) and (max-height: 28rem) {
+  .dc-nav {
+    position: static;
+  }
 }
 
 /* Workspace canvas & standalone frame */
@@ -338,24 +363,6 @@ body {
   background: var(--hw-canvas);
   display: flex;
   flex-direction: column;
-}
-.dc-frame-bar {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--ui-surface);
-  border-bottom: 1px solid var(--ui-border);
-}
-.dc-frame-meta {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
 }
 .dc-canvas {
   box-sizing: border-box;
@@ -367,25 +374,13 @@ body {
   padding: 1.75rem 2rem 4.5rem;
   display: flex;
   flex-direction: column;
+}
+.dc-page {
   gap: 2.25rem;
 }
 .dc-canvas-narrow {
   max-width: 56rem;
 }
-.dc-frame-footer {
-  margin-top: auto;
-  padding: 1.25rem 2rem 1.75rem;
-  border-top: 1px solid var(--ui-border);
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: 72rem;
-  width: 100%;
-  margin-inline: auto;
-}
-
 /* Page header */
 .dc-page-head {
   display: flex;
@@ -559,8 +554,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  padding-inline-start: 0.75rem;
-  border-inline-start: 2px solid var(--ui-border);
 }
 
 /* Filter bar */
@@ -605,7 +598,6 @@ body {
 .dc-vault {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  border-inline-start: 3px solid var(--ui-border-strong);
   border-radius: var(--hw-radius-md);
   padding: 1.25rem 1.375rem;
   display: flex;
@@ -623,11 +615,7 @@ body {
 .dc-secret-box {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem;
-  background: var(--ui-surface-subtle);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--hw-radius-md);
+  gap: 0.875rem;
 }
 .invitation-link,
 .disclosed {
@@ -708,7 +696,6 @@ body {
   padding: 0.625rem 0.875rem;
   border-radius: var(--hw-radius-md);
   border: 1px solid color-mix(in oklab, var(--ui-danger) 40%, var(--ui-border));
-  border-inline-start: 3px solid var(--ui-danger);
   background: color-mix(in oklab, var(--ui-danger) 8%, var(--ui-surface));
   color: var(--hw-ink);
   font-size: 0.875rem;
@@ -802,6 +789,7 @@ body {
 }
 .dc-week-nav a {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
   min-height: max(32px, var(--ui-hit, 0px));
   padding-inline: 0.75rem;
@@ -902,10 +890,29 @@ body {
 .notice {
   padding: 0.625rem 0.875rem;
   border-radius: var(--hw-radius-md);
-  border: 1px solid var(--ui-border);
-  border-inline-start: 3px solid var(--ui-warning);
-  background: var(--ui-surface);
+  border: 1px solid color-mix(in oklab, var(--ui-warning) 40%, var(--ui-border));
+  background: color-mix(in oklab, var(--ui-warning) 8%, var(--ui-surface));
   font-size: 0.875rem;
+}
+
+/* Toasts show their status with the whole border and a tint, as notices do, in place of the kit's side stripe. */
+.ui-toast {
+  --dc-tone: var(--ui-border-strong);
+  align-items: center;
+  border: 1px solid color-mix(in oklab, var(--dc-tone) 40%, var(--ui-border));
+  background: color-mix(in oklab, var(--dc-tone) 8%, var(--ui-surface-raised));
+}
+.ui-toast[data-toast-status='success'] {
+  --dc-tone: var(--ui-success);
+}
+.ui-toast[data-toast-status='warning'] {
+  --dc-tone: var(--ui-warning);
+}
+.ui-toast[data-toast-status='danger'] {
+  --dc-tone: var(--ui-danger);
+}
+.ui-toast[data-toast-status] {
+  border-color: color-mix(in oklab, var(--dc-tone) 40%, var(--ui-border));
 }
 
 /* Pagination */
@@ -939,7 +946,7 @@ body {
   padding: 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
   box-shadow: 0 2px 12px rgb(27 25 23 / 0.04);
 }
 .dc-auth-head {
@@ -1004,28 +1011,89 @@ body {
   }
 }
 @media (max-width: 40rem) {
-  .dc-shell .ui-shell-bar {
-    padding-inline: 0.625rem 0.75rem;
-    gap: 0.5rem;
+  .dc-bar {
+    gap: 0;
+    padding-inline: 0.375rem;
   }
-  .dc-cmd-trigger .hw-t,
-  .dc-cmd-trigger .dc-kbd {
-    display: none;
+  .dc-bar-place {
+    gap: 0;
   }
-  .dc-cmd-trigger {
-    padding-inline: 0.5rem;
+  .dc-account-name {
+    font-size: 1.0625rem;
+  }
+  /* All of the page's actions float together above the areas, where a thumb reaches them. */
+  .dc-shell,
+  .dc-frame {
+    --dc-cluster-bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  }
+  .dc-shell {
+    --dc-cluster-bottom: calc(var(--dc-nav-height) + env(safe-area-inset-bottom) + 0.75rem);
+  }
+  .dc-page-head-actions {
+    position: fixed;
+    inset-inline-end: 1rem;
+    bottom: var(--dc-cluster-bottom);
+    z-index: 9;
+    max-width: calc(100vw - 2rem);
+    gap: 0.25rem;
+    border-radius: 999px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  }
+  .dc-page-head-actions:has(> * + *, > .dc-week-nav, > .ui-outline) {
+    padding: 0.25rem;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface-raised);
+  }
+  .dc-page-head-actions > *,
+  .dc-week-nav a {
+    border-radius: 999px;
+  }
+  .dc-page-head-actions > .ui-outline,
+  .dc-page-head-actions > .dc-week-nav {
+    border-color: transparent;
+    background: transparent;
+  }
+  .dc-page-head-actions > .dc-week-nav a {
+    border: 0;
+  }
+  :is(.dc-shell, .dc-frame):has(.dc-page-head-actions) {
+    .dc-canvas {
+      padding-bottom: 6rem;
+    }
+    .ui-toast-region {
+      inset-block-end: calc(var(--dc-cluster-bottom) + 4rem);
+    }
+  }
+  /* Menus and finders open from the bottom edge. The search field sits below its results, so it stays put as they change. */
+  .dc-finder.ui-dialog,
+  .dc-account > .ui-popover {
+    position: fixed;
+    position-area: none;
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    border-width: 1px 0 0;
+    border-radius: var(--hw-radius-lg) var(--hw-radius-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .dc-account > .ui-popover {
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .dc-account > .ui-popover::backdrop {
+    background: rgb(0 0 0 / 0.3);
+  }
+  .dc-account .ui-menu-item {
+    min-height: 48px;
+  }
+  .dc-finder-body {
+    flex-direction: column-reverse;
   }
   .dc-canvas {
     padding: 1.25rem 1.25rem 3.5rem;
+  }
+  .dc-page {
     gap: 1.75rem;
-  }
-  .dc-frame-bar {
-    padding: 0.625rem 1.25rem;
-  }
-  .dc-frame-footer {
-    padding: 1rem 1.25rem 1.5rem;
-    flex-direction: column;
-    align-items: flex-start;
   }
   .entry {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1056,8 +1124,6 @@ body {
   .dc-nav-link,
   .dc-link,
   .dc-plain-link,
-  .dc-cmd-trigger,
-  .dc-mode-btn,
   .dc-provider-link,
   .dc-week-nav a,
   .entry,

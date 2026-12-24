@@ -1086,6 +1086,63 @@
         }
       }
     },
+    "/api/orgs/{org}/others": {
+      "get": {
+        "tags": [
+          "OrganisationEndpoints"
+        ],
+        "operationId": "FindOrganisations",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "4XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationMatches"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The platform refused. The status code and the body say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/orgs/{org}/units": {
       "post": {
         "tags": [
@@ -2709,8 +2766,7 @@
           "signedInAs",
           "canDelegate",
           "canAudit",
-          "canReadTime",
-          "organisations"
+          "canReadTime"
         ],
         "type": "object",
         "properties": {
@@ -2731,12 +2787,6 @@
           },
           "canReadTime": {
             "type": "boolean"
-          },
-          "organisations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganisationLink"
-            }
           }
         }
       },
@@ -2752,6 +2802,28 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "OrganisationMatches": {
+        "required": [
+          "context",
+          "rows",
+          "more"
+        ],
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/OrganisationContext"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationLink"
+            }
+          },
+          "more": {
+            "type": "boolean"
           }
         }
       },

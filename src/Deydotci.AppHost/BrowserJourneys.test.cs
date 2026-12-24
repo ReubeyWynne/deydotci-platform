@@ -253,6 +253,8 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 
     internal static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
 
+    internal static Task OpenAccountMenu(IPage page) => page.Locator(".dc-account > button").ClickAsync();
+
     internal static async Task Submit(IPage page, string form, string button, params (string Label, string Value)[] fields)
     {
         foreach (var (label, value) in fields) await Form(page, form).GetByLabel(label, new() { Exact = true }).FillAsync(value);
@@ -335,7 +337,8 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         var ada = await platform.NewPersonAsync();
         await Register(platform, ada, "Meridian", "Ada");
         var birch = await Provision(ada, "Birch");
-        await Link(ada, "deydotci").ClickAsync();
+        await OpenAccountMenu(ada);
+        await Link(ada, "Profile").ClickAsync();
         await Expect(ada.GetByText("Harbour")).ToHaveCountAsync(0);
         await Link(ada, "Link another sign-in").ClickAsync();
         await FindProvider(ada, "Harbour");
@@ -343,16 +346,17 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Submit(ada, "Link this sign-in", "Link this sign-in");
         await Expect(ada.GetByText("Linked: Harbour, Meridian")).ToBeVisibleAsync();
 
-        await Link(ada, "Birch").ClickAsync();
+        await ada.GotoAsync(birch);
         await ada.GetByRole(AriaRole.Button, new() { Name = "Edit policy", Exact = true }).ClickAsync();
         await Form(ada, "Set the sign-in policy").GetByLabel("Accepted sign-ins").SelectOptionAsync("Only Harbour");
         await Submit(ada, "Set the sign-in policy", "Save policy");
         await Expect(ada.Locator("#org-policy")).ToContainTextAsync("Harbour");
 
         // Signing out ends the platform's session only. Meridian still knows the browser, so it shows no login page.
+        await OpenAccountMenu(ada);
         await Submit(ada, "Sign out", "Sign out");
         await ChooseProvider(ada, "Meridian");
-        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+        await Expect(ada.Locator(".dc-account-name")).ToBeVisibleAsync();
         await ada.GotoAsync(birch);
         await Expect(ada.GetByText("This organisation doesn't accept the way you signed in.")).ToBeVisibleAsync();
         await Expect(Link(ada, "Sign in with Meridian")).ToHaveCountAsync(0);
@@ -366,18 +370,18 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
     {
         var ada = await platform.NewPersonAsync();
         await Register(platform, ada, "Harbour", "Ada");
-        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+        await Expect(ada.Locator(".dc-account-name")).ToBeVisibleAsync();
         await platform.RestartAsync("identity");
         await platform.RestartAsync("web");
 
         await ada.ReloadAsync();
-        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+        await Expect(ada.Locator(".dc-account-name")).ToBeVisibleAsync();
         // Without the pages' own cookie, only the session at the identity host can bring Ada back without a login page.
         await ada.Context.ClearCookiesAsync(new() { NameRegex = new Regex("^deydotci(C[0-9]+)?$") });
         await ada.ReloadAsync();
-        await Expect(ada.GetByText("Signed in as")).ToHaveCountAsync(0);
+        await Expect(ada.Locator(".dc-account-name")).ToHaveCountAsync(0);
         await ada.GotoAsync("/sign-in");
-        await Expect(ada.GetByText("Signed in as")).ToBeVisibleAsync();
+        await Expect(ada.Locator(".dc-account-name")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -434,6 +438,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 
         // The page had nothing to reveal when it loaded.
         await OpenDrawerAndSubmit(ada, "Record detail", "Record a confidential detail", "Save detail", ("New value", "1 High Street"));
+        await Expect(ada.Locator("form[aria-label='Record a confidential detail'] input[name=value]")).ToHaveValueAsync("");
         await ada.GetByRole(AriaRole.Button, new() { Name = "Reveal detail", Exact = true }).ClickAsync();
         await Submit(ada, "Reveal a confidential detail", "Reveal");
         await Expect(ada.Locator(".disclosed")).ToHaveTextAsync("1 High Street");
@@ -518,11 +523,12 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(unitForm.GetByLabel("Unit name")).ToHaveValueAsync("   ");
         await ada.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true }).ClickAsync();
 
-        // Dark mode switcher updates data-theme on <html>.
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Dark", Exact = true }).ClickAsync();
-        await Expect(ada.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Light", Exact = true }).ClickAsync();
-        await Expect(ada.Locator("html")).ToHaveAttributeAsync("data-theme", "light");
+        // One button cycles the colour mode, and names the current one.
+        foreach (var (mode, theme) in new[] { ("System", "light"), ("Light", "dark") })
+        {
+            await ada.GetByRole(AriaRole.Button, new() { Name = $"Theme: {mode}", Exact = true }).ClickAsync();
+            await Expect(ada.Locator("html")).ToHaveAttributeAsync("data-theme", theme);
+        }
 
         // Zero horizontal overflow across desktop and phone viewports.
         foreach (var (width, height) in new[] { (1440, 900), (1366, 768), (390, 844) })
@@ -531,5 +537,83 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
             var metrics = await ada.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, window.innerWidth]");
             Assert.True(metrics[0] <= metrics[1] + 1, $"Horizontal overflow detected at {width}x{height}: scrollWidth={metrics[0]}, innerWidth={metrics[1]}.");
         }
+    }
+    /// <summary>The visible controls whose text or icon sits more than two pixels above or below the middle.</summary>
+    private const string OffCentre = """
+        () => [...document.querySelectorAll('button, .ui-btn, .dc-week-nav a, .dc-nav-link')].filter(control => {
+          if (!control.checkVisibility() || control.closest('dialog, [popover]')) return false;
+          const box = control.getBoundingClientRect(), parts = [];
+          const texts = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode()) {
+            if (texts.currentNode.parentElement.closest('.dc-visually-hidden')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(texts.currentNode);
+            parts.push(...range.getClientRects());
+          }
+          parts.push(...[...control.querySelectorAll('svg')].map(icon => icon.getBoundingClientRect()).filter(icon => icon.width > 0));
+          if (parts.length === 0) return false;
+          const middle = (Math.min(...parts.map(part => part.top)) + Math.max(...parts.map(part => part.bottom))) / 2;
+          return Math.abs(middle - (box.top + box.bottom) / 2) > 2;
+        }).map(control => control.textContent)
+        """;
+
+    [Fact]
+    public async Task TheShellSwitchesOrganisationsAndKeepsItsControlsCentredAndInReachOfAThumb()
+    {
+        var ada = await platform.NewPersonAsync();
+        await Register(platform, ada, "Harbour", "Ada");
+        var alder = await Provision(ada, "Alder");
+        await ada.GotoAsync("/");
+        await Provision(ada, "Birch");
+
+        // The organisation's name opens a search of the others. Enter opens the best match.
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Birch", Exact = true }).ClickAsync();
+        var others = ada.Locator("#org-finder").GetByRole(AriaRole.Option);
+        await Expect(others).ToHaveTextAsync(["Alder", "All organisations"]);
+        await ada.Keyboard.TypeAsync("ald");
+        await ada.Keyboard.PressAsync("Enter");
+        await Expect(ada).ToHaveURLAsync(new Regex(Regex.Escape(alder) + "$"));
+
+        // Ctrl+K finds areas and organisations, once the new document's script has run.
+        await ada.WaitForLoadStateAsync();
+        await ada.Keyboard.PressAsync("Control+k");
+        await ada.Keyboard.TypeAsync("bir");
+        await Expect(ada.Locator("#jump-finder").GetByRole(AriaRole.Option)).ToHaveTextAsync(["Birch"]);
+        // Escape first clears the search, as in any search field, and then closes it.
+        await ada.Keyboard.PressAsync("Escape");
+        await Expect(ada.Locator("#jump-finder input")).ToHaveValueAsync("");
+        await ada.Keyboard.PressAsync("Escape");
+        await Expect(ada.Locator("#jump-finder")).ToBeHiddenAsync();
+
+        // Pointing opens the account menu, a click keeps it open, and leaving closes one that nobody clicked.
+        var menu = ada.Locator("#account-menu");
+        var away = ada.GetByRole(AriaRole.Heading, new() { Level = 1 });
+        await ada.Locator(".dc-account > button").HoverAsync();
+        await Expect(menu).ToBeVisibleAsync();
+        await away.HoverAsync();
+        await Expect(menu).ToBeHiddenAsync();
+        await OpenAccountMenu(ada);
+        await Expect(menu).ToBeVisibleAsync();
+        await ada.Keyboard.PressAsync("Escape");
+
+        foreach (var (width, height) in new[] { (1440, 900), (390, 844) })
+        {
+            await ada.SetViewportSizeAsync(width, height);
+            foreach (var path in new[] { "/", "/profile", alder, alder + "/members", alder + "/workers", alder + "/time" })
+            {
+                await ada.GotoAsync(path);
+                Assert.Empty(await ada.EvaluateAsync<string[]>(OffCentre));
+            }
+        }
+
+        // On a phone, the areas and all of the page's actions sit in the lower part of the screen.
+        await ada.GotoAsync(alder + "/members");
+        foreach (var control in new[]
+        {
+            Link(ada, "Workforce"),
+            ada.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }),
+            ada.GetByRole(AriaRole.Button, new() { Name = "Invite member", Exact = true }),
+        })
+            Assert.True((await control.BoundingBoxAsync())!.Y > 844 * 2 / 3);
     }
 }

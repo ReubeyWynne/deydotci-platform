@@ -1,31 +1,5 @@
 (() => {
-  const key = 'deydotci-theme';
-  const root = document.documentElement;
-  const apply = (mode) => {
-    const valid = mode === 'light' || mode === 'dark' ? mode : 'system';
-    if (valid === 'system') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', valid);
-    for (const btn of document.querySelectorAll('[data-theme-set]')) {
-      btn.setAttribute('aria-pressed', btn.dataset.themeSet === valid ? 'true' : 'false');
-    }
-  };
-  let saved = 'system';
-  try { saved = localStorage.getItem(key) || 'system'; } catch {}
-  apply(saved);
-  document.addEventListener('DOMContentLoaded', () => apply(saved));
-
   document.addEventListener('click', async (event) => {
-    const themeBtn = event.target.closest('[data-theme-set]');
-    if (themeBtn) {
-      saved = themeBtn.dataset.themeSet || 'system';
-      try {
-        if (saved === 'system') localStorage.removeItem(key);
-        else localStorage.setItem(key, saved);
-      } catch {}
-      apply(saved);
-      return;
-    }
-
     const copyBtn = event.target.closest('[data-copy],[data-copy-target]');
     if (copyBtn) {
       const target = copyBtn.dataset.copyTarget ? document.querySelector(copyBtn.dataset.copyTarget) : null;
@@ -94,5 +68,43 @@
     }
     const count = input.dataset.filterCount ? document.getElementById(input.dataset.filterCount) : null;
     if (count) count.textContent = query ? `${shown} of ${total}` : `${total}`;
+  });
+
+  // A mouse opens a [data-hover-menu] by pointing at it. The first click then keeps it open, instead of closing it again.
+  const hoverMenu = (node) => (node instanceof Element ? node.closest('[data-hover-menu]') : null);
+  const closing = new WeakMap();
+  document.addEventListener('pointerover', (event) => {
+    const menu = hoverMenu(event.target);
+    if (!menu || event.pointerType !== 'mouse') return;
+    clearTimeout(closing.get(menu));
+    const popover = menu.querySelector('[popover]');
+    if (menu.contains(event.relatedTarget) || popover.matches(':popover-open')) return;
+    popover.showPopover();
+    menu.dataset.hoverMenu = 'open';
+  });
+  document.addEventListener('pointerout', (event) => {
+    const menu = hoverMenu(event.target);
+    if (!menu || menu.contains(event.relatedTarget) || menu.dataset.hoverMenu !== 'open') return;
+    closing.set(
+      menu,
+      setTimeout(() => {
+        // A click may have pinned the menu since then.
+        if (menu.dataset.hoverMenu === 'open') menu.querySelector('[popover]').hidePopover();
+      }, 250),
+    );
+  });
+  document.addEventListener(
+    'toggle',
+    (event) => {
+      const menu = event.newState === 'closed' && hoverMenu(event.target);
+      if (menu) menu.dataset.hoverMenu = '';
+    },
+    true,
+  );
+  document.addEventListener('click', (event) => {
+    const menu = hoverMenu(event.target);
+    if (menu?.dataset.hoverMenu !== 'open' || !event.target.closest('[commandfor]')) return;
+    event.preventDefault();
+    menu.dataset.hoverMenu = '';
   });
 })();

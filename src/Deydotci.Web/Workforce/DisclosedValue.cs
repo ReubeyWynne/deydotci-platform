@@ -24,13 +24,13 @@ internal sealed partial record DisclosedValue(DiscloseDetail Attempt, DisclosedD
 }
 
 /// <summary>Shows one revealed value for non-Datastar requests. The response is never cached.</summary>
-public sealed record DisclosedDetailPage(ShowWorker Worker, DiscloseDetail Attempt, DisclosedDetail Detail) : Page
+public sealed record DisclosedDetailPage(ShowWorker Worker, DiscloseDetail Attempt, DisclosedDetail Detail) : Page, IOrganisationPage
 {
     public override string Title => $"{Labels.Of(Attempt.Kind)} · deydotci";
+    public OrganisationContext Context => Detail.Context;
+    public Area Area => Area.Workforce;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        Detail.Context,
-        Area.Workforce,
+    protected override Widget Scaffold() => Shell.Content(
         [
             Widgets.Theme(DeydotciTheme.Vault,
                 Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [

@@ -67,6 +67,13 @@ internal static class Forms
         return Field(label, value is null ? input : input.Attr("value", value), hint, key: Ident(key, name));
     }
 
+    /// <summary>
+    /// A required field for confidential text. Use it in place of <see cref="Input"/>, which binds a signal, because a request
+    /// can carry every signal of its page.
+    /// </summary>
+    public static Widget Confidential(string key, string label, string name) =>
+        Field(label, FormTextInput(new FieldPath(name), required: true, key: Ident(key, name) + "-control").Attr("autocomplete", "off").Attr("spellcheck", "false"), key: Ident(key, name));
+
     public static Widget Choice(string key, string label, string name, IReadOnlyList<ChoiceOption> options, bool required = true) =>
         Field(label, Select(Bind(key, name), options, name, required: required), key: Ident(key, name));
 

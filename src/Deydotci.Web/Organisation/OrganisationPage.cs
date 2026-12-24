@@ -53,17 +53,17 @@ public sealed partial record ChangeSignInPolicy(string Org)
 }
 
 /// <summary>The organisation's chart, employers, access summary, and sign-in policy as clean read surfaces with contextual drawers.</summary>
-public sealed record OrganisationPage(OrganisationView View) : Page
+public sealed record OrganisationPage(OrganisationView View) : Page, IOrganisationPage
 {
     public const string AddUnitDrawer = "add-unit-drawer";
     public const string AddEmployerDrawer = "add-employer-drawer";
     public const string PolicyDrawer = "edit-policy-drawer";
 
     public override string Title => $"{View.Context.Name} · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Overview;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Overview,
+    protected override Widget Scaffold() => Shell.Content(
         [
             KpiStrip(),
             Row(children: [

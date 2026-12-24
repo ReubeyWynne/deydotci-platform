@@ -14,7 +14,7 @@ public sealed record ChooseSignInPage(ChooseSignIn Request, IReadOnlyList<Accoun
     public override string Title => Heading + " · deydotci";
     public override int StatusCode => Unknown is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest;
 
-    protected override Widget Scaffold() => Shell.Frame(Heading, [
+    protected override Widget Scaffold() => Shell.Content(Heading, [
         Shell.Post(new FindSignIn(), "Find your sign-in", [
             Unknown is null ? null : Text("We can't find a sign-in for that address. Check it, or ask your organisation's administrator how to sign in.").Attr("role", "alert"),
             Shell.Input("find", "Work email address", "email", Unknown ?? "", InputType.Email),
@@ -56,7 +56,7 @@ public sealed record ConfirmSignInPage(VerifiedSignIn Pending, Provider Provider
 
     protected override Widget Scaffold() => Current is { } current ? LinkTo(current) : Create();
 
-    private Widget Create() => Shell.Frame("Create your account", [
+    private Widget Create() => Shell.Content("Create your account", [
         Shell.Post(new CreateAccount(), "Create your account", [
             Shell.Input("register", "Your name", "name", Pending.Name is { Length: > AccountRules.LongestName } name ? name[..AccountRules.LongestName] : Pending.Name ?? ""),
             Shell.Hidden("register", "account", Pending.Key),
@@ -66,7 +66,7 @@ public sealed record ConfirmSignInPage(VerifiedSignIn Pending, Provider Provider
         Shell.Go(new ChooseSignIn(Pending.ReturnTo), "Back to sign-in"),
     ], $"This is the first time that anyone has signed in with this {Provider.Name} account.");
 
-    private Widget LinkTo(Account current) => Shell.Frame($"Link {Provider.Name} to your account", [
+    private Widget LinkTo(Account current) => Shell.Content($"Link {Provider.Name} to your account", [
         Text(Pending.Name is { Length: > 0 } name ? $"You signed in to {Provider.Name} as {name}." : $"You signed in to {Provider.Name}."),
         Shell.Post(new LinkSignIn(), "Link this sign-in", [
             Shell.Hidden("link", "account", Pending.Key),
@@ -89,7 +89,7 @@ public sealed record StepUpPage(IReadOnlyList<Provider> Linked, string ReturnTo)
         return new StepUpPage([.. providers.All.Where(provider => linked.Contains(provider.Key))], link.Url);
     }
 
-    protected override Widget Scaffold() => Shell.Frame("Sign in again to continue", [
+    protected override Widget Scaffold() => Shell.Content("Sign in again to continue", [
         Linked.Count == 0 ? Text("None of the providers that are linked to your account can do this.", TextStyle.Muted)
             : Shell.Links(Linked, "Sign in again with", provider => new(provider.Key, ReturnTo, true)),
         Shell.Go(new ShowApp(), "Back to your organisations"),

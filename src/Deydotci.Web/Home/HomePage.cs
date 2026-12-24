@@ -18,13 +18,14 @@ public sealed partial record ShowHome
 /// in a slide-over drawer. A visitor goes to the identity host, which finds their provider.
 /// This page never lists the providers, because each one belongs to a customer.
 /// </summary>
-public sealed record HomePage(SessionView Session) : Page
+public sealed record HomePage(SessionView Session) : Page, IAccountPage
 {
     private const string ProvisionDrawer = "provision-org";
 
     public override string Title => "deydotci";
+    public string? SignedInAs => Session.Account?.DisplayName;
 
-    protected override Widget Scaffold() => Shell.Frame(Session.Account?.DisplayName, [
+    protected override Widget Scaffold() => Shell.Content([
         Session.Account is null ? SignIn() : SignedIn(),
     ]);
 
@@ -42,15 +43,15 @@ public sealed record HomePage(SessionView Session) : Page
                 Button("Provision organisation", variant: ButtonVariant.Primary, command: Command.ShowModal(ProvisionDrawer)),
             ]).Class("dc-page-head-actions"),
         ]).Class("dc-page-head"),
+        Session.Organisations.Count <= 10 ? null : Shell.FilterBar("organisations", "Filter organisations…", "organisation-count", $"{Session.Organisations.Count}"),
         Session.Organisations.Count == 0
             ? Text("You aren't a member of any organisation yet.", TextStyle.Muted)
-            : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+            : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: "organisations", children: [
                 .. Session.Organisations.Select(organisation => Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
                     Expanded(Shell.Go(new ShowOrganisation(organisation.Organisation), organisation.Name, "dc-plain-link entry-name list-link")),
                     Text(Labels.Of(organisation.Storage), TextStyle.Muted),
-                ]).Class("dc-ledger-row")),
+                ]).Class("dc-ledger-row").Attr("data-filter-item", "").Attr("data-filter-text", organisation.Name)),
             ]).Class("dc-ledger"),
-        Session.LinkedProviders.Count == 0 ? null : SignIns(),
         Shell.Drawer(ProvisionDrawer, "Provision a root organisation",
             Forms.Post(new ProvisionOrganisation(), "Provision a root organisation", [
                 Forms.Input("provision", "Organisation name", "name"),
@@ -64,9 +65,4 @@ public sealed record HomePage(SessionView Session) : Page
             ], formKey: ProvisionDrawer, enhance: false),
             "You become its founding administrator, with access to every unit."),
     ]);
-
-    private Widget SignIns() => Shell.Section("Your sign-ins", [
-        Text("Linked: " + string.Join(", ", Session.LinkedProviders.Select(provider => provider.Name))).Class("linked-providers"),
-        Shell.Go(new ChooseSignIn(Link: true), "Link another sign-in"),
-    ], "Any linked provider opens this account. Each organisation chooses which ones it accepts.");
 }

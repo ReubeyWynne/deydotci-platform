@@ -94,7 +94,7 @@ TokenEndpoints.Map(app);
 app.MapHyperAssets();
 app.MapDeydotciThemeAssets();
 app.MapGet("/health", () => Results.Ok());
-var pages = app.MapGroup("");
+var pages = app.MapGroup("").WithLayout((body, _) => Shell.Layout(body));
 pages.AddEndpointFilter(MessagePage.ShowRefusalsAsync);
 pages.MapRoutes();
 await app.RunAsync();

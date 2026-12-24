@@ -60,7 +60,7 @@ app.UseAuthorization();
 app.MapHyperAssets();
 app.MapDeydotciThemeAssets();
 app.MapGet("/health", () => Results.Ok());
-var pages = app.MapGroup("");
+var pages = app.MapGroup("").WithLayout(Shell.Layout);
 pages.AddEndpointFilter(RefusalPages.ShowAsync);
 pages.MapRoutes();
 if (development) pages.MapRoutes(ShowSessionLab.Group);

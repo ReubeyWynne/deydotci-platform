@@ -242,8 +242,9 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
     public async Task AnEndedSessionLeavesASignInLinkAndTheDraftAndNoMoreRequests()
     {
         var (watching, changing) = await OpenMembers("Alder");
+        await OpenAccountMenu(changing);
         await Submit(changing, "Sign out", "Sign out");
-        await Expect(changing.GetByText("Signed in as")).ToHaveCountAsync(0);
+        await Expect(changing.Locator(".dc-account-name")).ToHaveCountAsync(0);
 
         // The next connection notices, which without this comes within five minutes.
         var answers = new List<int>();

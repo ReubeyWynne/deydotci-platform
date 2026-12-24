@@ -4,13 +4,13 @@ using Deydotci.Web.Ui;
 namespace Deydotci.Web.Workforce;
 
 /// <summary>Who revealed confidential details, or tried to, within the viewer's audit scope. It never shows a value.</summary>
-public sealed record DisclosureAuditPage(DisclosuresView View) : Page
+public sealed record DisclosureAuditPage(DisclosuresView View) : Page, IOrganisationPage
 {
     public override string Title => "Disclosure audit · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Audit;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Audit,
+    protected override Widget Scaffold() => Shell.Content(
         [
             View.Rows.Count == 0
                 ? Text("There are no attempts that you can see.", TextStyle.Muted)

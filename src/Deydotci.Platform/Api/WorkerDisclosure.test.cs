@@ -118,6 +118,10 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         var masked = (await ada.Site.Page(nell)).Body!;
         Assert.Contains(Sensitive.Mask, masked.TextContent);
         Assert.DoesNotContain(secret, masked.InnerHtml);
+
+        // A request can carry every signal of its page, so the field for a new value has none.
+        Assert.DoesNotContain(masked.QuerySelector("form[aria-label='Record a confidential detail'] input[name='value']")!.Attributes,
+            attribute => attribute.Name.StartsWith("data-", StringComparison.Ordinal) && attribute.Name != "data-hw");
         Assert.DoesNotContain(secret, (await Read(ada.Site.Get(acme + "/workers.csv"))).Html);
 
         var (ben, benAccount) = await Join(ada, acme, "Ben", "confidential-reader", "North");
@@ -229,7 +233,7 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
         using (var offered = await ada.Follow("/sign-in/meridian", mallory))
         using (var linked = await ada.Submit(offered, "Link this sign-in"))
             Assert.Equal(HttpStatusCode.Forbidden, linked.StatusCode);
-        Assert.Equal("Linked: Harbour", (await ada.Site.Page("/")).QuerySelector(".linked-providers")!.TextContent);
+        Assert.Equal("Linked: Harbour", (await ada.Site.Page("/profile")).QuerySelector(".linked-providers")!.TextContent);
 
         // After a new sign-in through Harbour, the link carries on by itself and asks for confirmation.
         var again = (await Browser.Read(refused)).QuerySelector("a[href^='/sign-in/harbour']")!.GetAttribute("href")!;

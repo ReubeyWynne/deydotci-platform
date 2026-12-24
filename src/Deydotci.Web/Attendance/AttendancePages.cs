@@ -6,15 +6,15 @@ using Deydotci.Web.Workforce;
 namespace Deydotci.Web.Attendance;
 
 /// <summary>One week of time in the units where the viewer can read it, rendered as a warm editorial ledger.</summary>
-public sealed record TimePage(TimeView View) : Page
+public sealed record TimePage(TimeView View) : Page, IOrganisationPage
 {
     public override string Title => $"Attendance of {View.Context.Name} · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Attendance;
 
     private string Org => View.Context.Id;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Attendance,
+    protected override Widget Scaffold() => Shell.Content(
         [
             Summary(),
             Entries(),
@@ -67,19 +67,19 @@ public sealed record TimePage(TimeView View) : Page
 }
 
 /// <summary>One entry, what the viewer may do with it, and its chronological history. Dialogs live outside morphed regions.</summary>
-public sealed record TimeEntryPage(TimeDetailView View) : Page
+public sealed record TimeEntryPage(TimeDetailView View) : Page, IOrganisationPage
 {
     public const string CorrectDrawer = "correct-time";
     public const string VoidDialog = "void-time";
 
     public override string Title => $"Time of {View.Entry.Worker} · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Attendance;
 
     private string Org => View.Context.Id;
     private TimeEntryView Entry => View.Entry;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Attendance,
+    protected override Widget Scaffold() => Shell.Content(
         [
             DetailBody(),
         ],
