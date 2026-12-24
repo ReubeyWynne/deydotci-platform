@@ -15,6 +15,7 @@ namespace Deydotci.Platform.Onboarding;
 /// <summary>Requests for dedicated databases through the pages, staff's command and PostgreSQL.</summary>
 [Verifies(typeof(DedicatedCommand)), Verifies(typeof(ProvisioningRequests)), Verifies(typeof(ProvisioningEndpoints))]
 [Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Start)), Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Handle)), Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.NotFound))]
+[Trait("Category", "slow")]
 public class DedicatedCommandTests(RecoveryDatabase database) : IClassFixture<RecoveryDatabase>
 {
     private static async Task<(bool Succeeded, string Output)> Run(RecoveryHost host, params string[] arguments)

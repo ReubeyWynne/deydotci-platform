@@ -48,6 +48,8 @@ public sealed class TwoOfEachHost : PlatformHost, IAsyncLifetime
         await postgres.StartAsync(TestContext.Current.CancellationToken);
         // The first copy creates the databases, as the first one of a release does.
         _ = Server;
+        // Both copies of the pages call the identity host at once. The test server would then start it twice, and the second start fails.
+        _ = Identity;
         apis = [this, NewApi()];
         pages = [NewPages(ApiAddress), NewPages(SecondApi)];
         copies.AddRange(pages!);
@@ -114,6 +116,7 @@ public sealed class TwoOfEachHost : PlatformHost, IAsyncLifetime
 
 /// <summary>The live members and workforce pages across copies of the hosts, when everything runs and when something stops.</summary>
 [Verifies(typeof(ChangeSender)), Verifies(typeof(ChangeFeed)), Verifies(typeof(CommitListener)), Verifies(typeof(SignalEndpoints)), Verifies(typeof(SignalConnections)), Verifies(typeof(SignalsSetup))]
+[Trait("Category", "slow")]
 public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEachHost>
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
