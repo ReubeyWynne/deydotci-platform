@@ -437,6 +437,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 
         // The page had nothing to reveal when it loaded.
         await OpenDrawerAndSubmit(ada, "Record detail", "Record a confidential detail", "Save detail", ("New value", "1 High Street"));
+        await Expect(ada.Locator("form[aria-label='Record a confidential detail'] input[name=value]")).ToHaveValueAsync("");
         await ada.GetByRole(AriaRole.Button, new() { Name = "Reveal detail", Exact = true }).ClickAsync();
         await Submit(ada, "Reveal a confidential detail", "Reveal");
         await Expect(ada.Locator(".disclosed")).ToHaveTextAsync("1 High Street");

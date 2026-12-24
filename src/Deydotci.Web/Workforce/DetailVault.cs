@@ -54,7 +54,7 @@ internal sealed partial record DetailDialogs(ShowWorker Worker, IReadOnlyList<De
 
     private Widget RecordForm() => Forms.Post(new RecordWorkerDetail(Worker.Org, Worker.Worker), "Record a confidential detail", [
         Forms.Choice("record", "Detail", "category", Enum.GetValues<DetailKind>()),
-        Forms.Input("record", "New value", "value"),
+        Forms.Confidential("record", "New value", "value"),
         Forms.Submit("Save detail"),
     ], formKey: Record);
 

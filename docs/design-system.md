@@ -77,6 +77,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - Safe single-field edits (such as Employee number) use an **inline micro-editor** right where the value lives.
 
 ### 4.2 Progressive enhancement with Datastar-first UX
+- Confidential text never goes into a signal, because a request can carry every signal of its page. Use `Forms.Confidential`, which binds none.
 - Every form emits a valid semantic HTML `<form method="post" action="..." aria-label="...">` with exact field `name`s and standard `<input type="hidden" name="..." value="...">` elements (never signal-bound hidden inputs that could clobber server values).
 - Enhanced browsers intercept submit via Datastar (`@post(action, {contentType: 'form'})`) to patch only the changed region, close the active drawer/dialog, refresh idempotency keys, and append a `Kit.Toast` confirmation.
 - Non-Datastar requests (disabled JS, direct HTTP clients, integration tests) keep full-page POST-redirect-GET semantics and exact HTTP status codes.

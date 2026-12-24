@@ -16,6 +16,22 @@ internal sealed record HiddenField(string Name, string Value) : Widget
 }
 
 /// <summary>
+/// A text input for confidential text. It has no signal, because a request can carry every signal of its page. Only the
+/// form that holds the input sends its text. Every text input of Hyper needs a signal today, so remove this once one can go without.
+/// </summary>
+internal sealed record ConfidentialInput(string Name) : Widget
+{
+    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (true, false);
+
+    protected override void RenderCore(RenderContext ctx)
+    {
+        var el = ctx.Element("input", Key, (true, false)).Attr("type", "text").Attr("name", Name).Attr("required", "").Attr("autocomplete", "off").Attr("spellcheck", "false");
+        el.Open();
+        el.Close();
+    }
+}
+
+/// <summary>
 /// Progressive-enhancement forms: every form is valid native HTML (<c>method="post"</c> with exact names and
 /// server-rendered hidden fields) so zero-JS and HTTP tests work as before. Enhanced browsers intercept submit
 /// through Datastar (<c>@post(..., {contentType: 'form'})</c>) for in-place patches, inline errors, and toasts.
@@ -66,6 +82,10 @@ internal static class Forms
         var input = TextField(Bind(key, name), placeholder: placeholder, type: type, name: name, required: required);
         return Field(label, value is null ? input : input.Attr("value", value), hint, key: Ident(key, name));
     }
+
+    /// <summary>A required field for confidential text. Use it in place of <see cref="Input"/>, which binds a signal.</summary>
+    public static Widget Confidential(string key, string label, string name) =>
+        Field(label, new ConfidentialInput(name).Class("ui-field").Attr("data-hw", "field"), key: Ident(key, name));
 
     public static Widget Choice(string key, string label, string name, IReadOnlyList<ChoiceOption> options, bool required = true) =>
         Field(label, Select(Bind(key, name), options, name, required: required), key: Ident(key, name));
