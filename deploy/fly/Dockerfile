@@ -9,6 +9,8 @@ FROM caddy:2 AS caddy
 # This base also has the ICU and OpenSSL libraries that .NET needs.
 FROM postgres:17-trixie
 COPY --from=identity /usr/share/dotnet /usr/share/dotnet
+# The base trusts no certificate authority, so the identity host couldn't call Microsoft.
+COPY --from=identity /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=identity /app /srv/identity
 COPY --from=platform /app /srv/platform
 COPY --from=web /app /srv/web
