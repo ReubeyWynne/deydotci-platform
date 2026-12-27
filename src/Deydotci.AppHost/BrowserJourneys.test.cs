@@ -540,7 +540,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
     }
     /// <summary>The visible controls whose text or icon sits more than two pixels above or below the middle.</summary>
     private const string OffCentre = """
-        () => [...document.querySelectorAll('button, .ui-btn, .dc-week-nav a, .dc-nav-link')].filter(control => {
+        () => [...document.querySelectorAll('button, .ui-btn, .ui-nav-item')].filter(control => {
           if (!control.checkVisibility() || control.closest('dialog, [popover]')) return false;
           const box = control.getBoundingClientRect(), parts = [];
           const texts = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);

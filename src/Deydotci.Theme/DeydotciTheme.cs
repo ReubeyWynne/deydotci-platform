@@ -15,10 +15,8 @@ public static class DeydotciTheme
     private static readonly Dictionary<string, string> Fonts = new(StringComparer.Ordinal)
     {
         ["newsreader-latin.woff2"] = "Deydotci.Theme.Fonts.newsreader-latin.woff2",
-        ["newsreader-latin-italic.woff2"] = "Deydotci.Theme.Fonts.newsreader-latin-italic.woff2",
         ["instrument-sans-latin.woff2"] = "Deydotci.Theme.Fonts.instrument-sans-latin.woff2",
         ["ibm-plex-mono-400.woff2"] = "Deydotci.Theme.Fonts.ibm-plex-mono-400.woff2",
-        ["ibm-plex-mono-500.woff2"] = "Deydotci.Theme.Fonts.ibm-plex-mono-500.woff2",
     };
 
     private static readonly Dictionary<string, byte[]> FontCache = LoadFonts();
@@ -67,7 +65,7 @@ public static class DeydotciTheme
         .With(Tokens.ControlPadding, 12)
         .With(Tokens.CardPadding, 16)
         .With(Tokens.LabelStyle, "plain")
-        .With(Tokens.IndicatorStyle, "rule")
+        .With(Tokens.IndicatorStyle, "fill")
         .With(Tokens.PanelStyle, "ruled")
         .With(Tokens.CornerShape, "round");
 
@@ -84,6 +82,7 @@ public static class DeydotciTheme
     {
         options.UseHyperUI(Theme);
         options.AddTheme(Vault);
+        options.AddStyles(DeydotciLinks.Accented, DeydotciBrand.MarkStyle);
         options.UseToasts();
         options.UseCommandPalette();
         options.UseTree();

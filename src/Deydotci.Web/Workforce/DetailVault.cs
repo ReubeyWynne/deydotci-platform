@@ -11,28 +11,23 @@ internal sealed partial record DetailVault(ShowWorker Worker, IReadOnlyList<Deta
     public override Key? Key => "worker-vault";
 
     protected override Widget Build() => Container(child: Widgets.Theme(DeydotciTheme.Vault,
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Row(children: [
-                Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                    Heading(HeadingLevel.H2, "Confidential details", TextStyle.Title),
-                    Text("Values stay hidden until you reveal one. Every attempt is audited with your name, purpose, and detail kind.", TextStyle.Muted).Class("dc-section-note"),
-                ]).Class("dc-section-title-group")),
-                Row(children: [
-                    Held.Count > 0 && CanDisclose && StepUp is null
-                        ? Button("Reveal detail", variant: ButtonVariant.Outline, command: Command.ShowModal(DetailDialogs.Reveal)) : null,
-                    CanWrite ? Button("Record detail", variant: ButtonVariant.Outline, command: Command.ShowModal(DetailDialogs.Record)) : null,
-                ]).Class("dc-section-actions"),
-            ]).Class("dc-vault-head"),
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+            Shell.SectionHead("Confidential details", "Values stay hidden until you reveal one. Every attempt is audited with your name, purpose, and detail kind."),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+                Held.Count > 0 && CanDisclose && StepUp is null
+                    ? Button("Reveal detail", variant: ButtonVariant.Outline, command: Command.ShowModal(DetailDialogs.Reveal)) : null,
+                CanWrite ? Button("Record detail", variant: ButtonVariant.Outline, command: Command.ShowModal(DetailDialogs.Record)) : null,
+            ]),
             DataList(Enum.GetValues<DetailKind>(), [
                 new("Detail", kind => Text(Labels.Of(kind))) { Width = ColumnWidth.Flex() },
-                new("Value", kind => Held.Contains(kind) ? Text("••••••").Attr("aria-label", "Hidden").Class("masked") : Text("Not recorded", TextStyle.Muted))
+                new("Value", kind => Held.Contains(kind) ? Text("••••••", TextStyle.Muted with { LetterSpacing = Length.Em(0.14) }).Attr("aria-label", "Hidden").Class("masked") : Text("Not recorded", TextStyle.Muted))
                     { Width = ColumnWidth.Flex() },
             ], kind => kind.ToString()),
             Container(key: DisclosedValue.Id),
             Held.Count == 0 ? null
                 : !CanDisclose ? Text("You don't have permission to reveal these details.", TextStyle.Muted)
                 : StepUp is { } needed ? SignInAgain(needed) : null,
-        ]).Class("dc-vault")));
+        ]).Styled(Shell.VaultBox)));
 
     private Widget SignInAgain(SignInNeeded needed) => Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
         Text("Sign in again before you reveal a detail. " + needed.Reason),

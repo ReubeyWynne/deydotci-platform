@@ -31,7 +31,7 @@ public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page, 
         heading: "Workforce",
         subtitle: "People who work in your units, will start there, or left from there.",
         actions: [
-            Shell.Go(new ExportWorkers(Address.Org), "Export CSV", "ui-btn ui-outline"),
+            GoButton(new ExportWorkers(Address.Org), "Export CSV"),
             !CanRegister ? null : Button("Register worker", variant: ButtonVariant.Primary, command: Command.ShowModal(RegisterDrawer)),
         ]);
 
@@ -51,13 +51,13 @@ internal sealed partial record WorkerTable(ListWorkers Address, IReadOnlyList<Wo
     public override Key? Key => "workers-table";
 
     protected override Widget Build() => Shell.Section("Workforce records", [
-        Text($"Records you can read: {Paging.Total}", TextStyle.Muted).Class("total dc-num"),
+        Text($"Records you can read: {Paging.Total}", TextStyle.Muted with { Tabular = true }).Class("total"),
         Workers.Count > 0 ? Rows() : Text(string.IsNullOrWhiteSpace(Address.Q) ? "No workforce records in your scope yet." : $"No workers match \"{Address.Q}\".", TextStyle.Muted),
         Shell.Pages(Paging, page => Address with { Page = page }),
     ]);
 
     private Widget Rows() => DataList(Workers, [
-        new("Name", worker => Shell.Go(new ShowWorker(Address.Org, worker.Id), worker.Name, "dc-plain-link entry-name")) { Width = ColumnWidth.Flex() },
+        new("Name", worker => Shell.Open(new ShowWorker(Address.Org, worker.Id), worker.Name)) { Width = ColumnWidth.Flex() },
         new("Units", worker => Text(string.Join(", ", worker.Units))) { Width = ColumnWidth.Flex() },
         new("Employers", worker => Text(string.Join(", ", worker.Employers))) { Width = ColumnWidth.Flex() },
         new("Status", worker => Shell.Dot(worker.Status)),

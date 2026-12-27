@@ -16,7 +16,7 @@ internal static class Forms
     /// <summary>A keyed inline error alert rendered inside a form when a Datastar submission is refused.</summary>
     public static Widget ErrorSlot(string errorKey, string? message = null) =>
         Container(key: errorKey, child: message is null ? null : Text(message))
-            .Class("dc-form-error").Attr("role", "alert").Attr("aria-live", "polite");
+            .Styled(Shell.Notice).Class(message is null ? "dc-form-error danger empty" : "dc-form-error danger").Attr("role", "alert").Attr("aria-live", "polite");
 
     public static Widget Post(IRoute action, string label, IReadOnlyList<Widget?> children, string? formKey = null, bool enhance = true)
     {
@@ -73,13 +73,13 @@ internal static class Forms
     /// </summary>
     /// <param name="list">The list without a search. It answers with a patch of its results.</param>
     public static Widget Search(IRoute list, string label, string placeholder, string? value, params IReadOnlyList<Widget?> filters) =>
-        Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, tag: SemanticTag.Form, children: [
-            Expanded(TextField("q", InputType.Search, value, placeholder: placeholder).Class("dc-filter-input")
+        Container(tag: SemanticTag.Form, child: Wrap(spacing: 8, runSpacing: 8, children: [
+            SizedBox(width: Length.Clamp(160, Length.Vi(66), 320), child: TextField("q", InputType.Search, value, placeholder: placeholder)
                 .Attr("aria-label", label)
                 .On("input__debounce.200ms", Hyper.Widgets.Submit(list))),
             SubmitButton("Search", ButtonVariant.Outline),
             .. filters.Select(filter => filter is null ? null : SizedBox(width: 160, child: filter.On("change", Hyper.Widgets.Submit(list)))),
-        ]).Class("dc-filter-bar").Attr("method", "get").Attr("action", list.Url).Attr("aria-label", label)
+        ])).Attr("method", "get").Attr("action", list.Url).Attr("aria-label", label)
             .On("submit__prevent", Hyper.Widgets.Submit(list));
 
     /// <summary>One value of a closed list, or all of them.</summary>
@@ -88,7 +88,7 @@ internal static class Forms
             .Attr("aria-label", label);
 
     public static Widget Submit(string label, ButtonVariant variant = ButtonVariant.Primary) =>
-        Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");
+        Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]);
 
     /// <summary>
     /// The part that every accepted form adds to its patch: it closes the form's overlay and empties the form, makes a live

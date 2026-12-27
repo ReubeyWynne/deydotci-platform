@@ -27,6 +27,7 @@ public sealed record ChooseSignInPage(ChooseSignIn Request, IReadOnlyList<Accoun
     ], "Your email address leads to your organisation's identity provider. We don't store it.");
 
     private Widget Development(IReadOnlyList<Account> accounts) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, children: [
+        Rule(),
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 2, children: [
             Heading(HeadingLevel.H2, "Development sign-in", TextStyle.Title),
             Text("This signs in without a provider. It is only for tests and local work.", TextStyle.Muted),
@@ -46,7 +47,7 @@ public sealed record ChooseSignInPage(ChooseSignIn Request, IReadOnlyList<Accoun
                 ]),
             ])),
         ]),
-    ]).Class("dc-auth-dev");
+    ]);
 }
 
 /// <summary>Shows a provider account that nobody holds. A signed-in person can link it. Anybody else can create an account.</summary>
@@ -63,7 +64,7 @@ public sealed record ConfirmSignInPage(VerifiedSignIn Pending, Provider Provider
             Shell.Submit("Create account"),
         ]),
         Text("If you already have an account here, don't create another. Go back, sign in the way you did before, and then link this provider.", TextStyle.Muted),
-        Shell.Go(new ChooseSignIn(Pending.ReturnTo), "Back to sign-in"),
+        Go(new ChooseSignIn(Pending.ReturnTo), "Back to sign-in"),
     ], $"This is the first time that anyone has signed in with this {Provider.Name} account.");
 
     private Widget LinkTo(Account current) => Shell.Content($"Link {Provider.Name} to your account", [
@@ -73,7 +74,7 @@ public sealed record ConfirmSignInPage(VerifiedSignIn Pending, Provider Provider
             HiddenInput("identity", current.Id.ToString("N")),
             Shell.Submit("Link this sign-in"),
         ]),
-        Shell.Go(new ShowApp(), "Don't link it"),
+        Go(new ShowApp(), "Don't link it"),
     ], $"Afterwards, either sign-in opens the account of {current.DisplayName}.");
 }
 
@@ -92,6 +93,6 @@ public sealed record StepUpPage(IReadOnlyList<Provider> Linked, string ReturnTo)
     protected override Widget Scaffold() => Shell.Content("Sign in again to continue", [
         Linked.Count == 0 ? Text("None of the providers that are linked to your account can do this.", TextStyle.Muted)
             : Shell.Links(Linked, "Sign in again with", provider => new(provider.Key, ReturnTo, true)),
-        Shell.Go(new ShowApp(), "Back to your organisations"),
+        Go(new ShowApp(), "Back to your organisations"),
     ], $"This needs a sign-in from the last {StepUp.Window.TotalMinutes:0} minutes.");
 }

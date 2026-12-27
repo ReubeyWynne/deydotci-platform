@@ -21,9 +21,9 @@ public sealed partial record SwitchOrganisation(string Org, string? Q = null)
     /// <summary>The name of the open organisation, as the button that opens the search.</summary>
     internal static Widget Finder(OrganisationContext context) => Ui.Finder.Of(Key, "Switch organisation", "Search your organisations…",
         new SwitchOrganisation(context.Id), Results([], more: false),
-        trigger: Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 4, children: [
-            Text(context.Name).Class("dc-bar-label"), Icon(DeydotciIcons.ChevronDown, 14),
-        ]));
+        trigger: Row(mainAxisSize: MainAxisSize.Min, spacing: 4, children: [
+            Flexible(Text(context.Name, new TextStyle { NoWrap = true, Overflow = TextOverflow.Ellipsis })), Icon(DeydotciIcons.ChevronDown, 14),
+        ]).Styled(TopBar.Label));
 
     internal static PaletteCommand Command(OrganisationLink organisation) =>
         PaletteCommand.Link(organisation.Name, new ShowOrganisation(organisation.Id), navigation: LinkNavigation.Document);

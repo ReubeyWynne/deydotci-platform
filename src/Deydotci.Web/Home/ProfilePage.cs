@@ -30,6 +30,6 @@ public sealed record ProfilePage(AccountView Account, IReadOnlyList<ProviderView
 
     private Widget SignIns() => Shell.Section("Your sign-ins", [
         Text("Linked: " + string.Join(", ", LinkedProviders.Select(provider => provider.Name))).Class("linked-providers"),
-        Shell.Go(new ChooseSignIn(new ShowProfile().Url, Link: true), "Link another sign-in"),
+        Go(new ChooseSignIn(new ShowProfile().Url, Link: true), "Link another sign-in"),
     ], "Any linked provider opens this account. Each organisation chooses which ones it accepts.");
 }

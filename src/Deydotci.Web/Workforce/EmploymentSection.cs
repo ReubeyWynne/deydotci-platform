@@ -9,7 +9,7 @@ namespace Deydotci.Web.Workforce;
 internal sealed partial record EmploymentSection(ShowWorker Worker, EmploymentView Employment, bool CanMove) : Component
 {
     protected override Widget Build() => Shell.Section($"Employment with {Employment.Employer}", [
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 18, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
                 Expanded(Text(Days(Employment.FirstDay, Employment.LastDay))),
                 Shell.Dot(Employment.Status),
@@ -20,12 +20,12 @@ internal sealed partial record EmploymentSection(ShowWorker Worker, EmploymentVi
                 new("Days", assignment => Text(Days(assignment.FirstDay, assignment.LastDay))) { Width = ColumnWidth.Flex() },
             ]),
             Employment.Contracts.Count == 0 ? Text("No contract recorded", TextStyle.Muted) : Contracts(),
-            Row(children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
                 Employment.CanRecordTime ? Opens("Record time", EmploymentDialogs.Time(Employment.Id)) : null,
                 Employment.CanPlan() ? Opens("Add contract", EmploymentDialogs.Contracts(Employment.Id)) : null,
                 Employment.CanPlan() && CanMove ? Opens("Move unit", EmploymentDialogs.Move(Employment.Id)) : null,
                 Employment.CanChange ? Opens(Employment.LastDay is null ? "End employment" : "Correct last day", EmploymentDialogs.End(Employment.Id), ButtonVariant.Ghost) : null,
-            ]).Class("dc-action-strip"),
+            ]),
         ]).Class("dc-employment"),
     ]);
 
@@ -61,7 +61,7 @@ internal sealed partial record EmployeeNumber(ShowWorker Worker, EmploymentView 
                 Row(mainAxisAlignment: MainAxisAlignment.End, spacing: 8, children: [
                     Button("Cancel", variant: ButtonVariant.Outline, command: Command.HidePopover(EditorOf(Employment))),
                     SubmitButton("Save number"),
-                ]).Class("dc-form-actions"),
+                ]),
             ], formKey: "num-" + Employment.Id)), ButtonVariant.Ghost),
     ]);
 

@@ -58,7 +58,7 @@ All fonts are self-hosted OFL WOFF2 subsets embedded in `Deydotci.Theme` and ser
 | `Title` | `Instrument Sans` | `1.0625rem` (17px) | `600` | Section titles, drawer/dialog titles, member names |
 | `Body` | `Instrument Sans` | `0.9375rem` (15px) | `400` | Prose, table cells, form labels, controls |
 | `Small` | `Instrument Sans` | `0.8125rem` (13px) | `400` | Hints, metadata, badges, table headers, footer controls |
-| `Mono` | `IBM Plex Mono` | `0.8125rem–0.9375rem` | `400/500` | Opaque IDs, invitation links, UTC audit timestamps, disclosed values |
+| `Mono` | `IBM Plex Mono` | `0.8125rem–0.9375rem` | `400` | Opaque IDs, invitation links, UTC audit timestamps, disclosed values |
 
 Rules:
 - Minimum UI text size is `0.8125rem` (13px).
@@ -102,15 +102,24 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - **One layout draws the chrome.** `Program.cs` gives `Shell.Layout` to the pages' route group, and a page returns only `Shell.Content`. A page of an organisation implements `IOrganisationPage`, so the layout knows the organisation and the current area. The identity host has its own layout.
 - **The top bar says who and where.** The signed-in person's display name opens a menu with Profile, Organisations and Sign out. A mouse opens it by pointing, and a tap or click also works. Beside it, the organisation's name opens the organisation picker. The search and the colour mode are square icon buttons on the right.
 - **The organisation picker searches on the server.** It shows at most ten organisations and says when there are more, because one person can belong to very many. Enter opens the best match. No page loads the whole list, except the list of organisations on the home page.
-- **Areas move with the screen.** They are a rail beside the page from `900px`, and a bar at the bottom below that. There is no menu button.
-- **Phones keep frequent actions near the thumb** (`<= 640px`). All of the page's actions float together above the areas in one rounded cluster, and menus and pickers open from the bottom edge. A picker's search field sits below its results, so it doesn't move while they change.
+- **Areas move with the screen.** They are a rail beside the page, and a bar at the bottom on a screen of `760px` or less. There is no menu button.
+- **Phones keep frequent actions near the thumb** (`<= 760px`). All of the page's actions float together above the areas in one rounded cluster. The account menu and the pickers open at the bottom edge, and the pickers are Hyper's own bottom sheets.
 - **`⌘K` / `Ctrl+K` search**: Jump to any area of the open organisation, or to another organisation, without touching the mouse.
 - **Hierarchical `Kit.Tree`**: Render the organisation chart as an accessible WAI-ARIA tree with arrow-key navigation and contextual `+ Sub-unit` buttons that pre-select the parent unit in the drawer.
 - **Lists search on the server.** `Forms.Search` sends `?q=` while the person types, and searches every page of the list. A filter in the browser would see only the page that is open.
 
 ### 4.6 Geometry, spacing & responsive checks
-- Desktop workspace canvas max-width `72rem` with responsive inline gutters (`1.25rem` phone, `2rem–2.5rem` desktop).
+- The content is at most `1088px` wide beside the areas, and `896px` on pages without them. The gutters are `20px` on a phone and `32px` on a desktop.
 - Verify all key screens at `1440×900`, `1366×768`, and `390×844` with zero horizontal overflow (`scrollWidth <= innerWidth`), loaded embedded fonts, and clean Light/Dark contrast.
+
+### 4.7 Where a style belongs
+Use the first of these that can express it:
+1. **A Hyper widget or its arguments** set layout: `Row`, `Column`, `Wrap`, `AutoGrid`, `Split`, `Container`, `spacing`. `Shell.Section`, `LedgerRow`, `Ruled` and `Kpis` hold the shapes that pages repeat.
+2. **A token** in `DeydotciTheme.Theme` sets a colour, size or font that the kit reads.
+3. **A `StyleClass` field** sets hover, state and narrow-screen styles. The frame's are in `Shell.Styles.cs`, and the others sit beside their widget.
+4. **`theme.css`** holds only what the other three can't express. Each rule there says why.
+
+In a compiled (`partial`) component, don't chain `.Class(...)` onto a helper of our own that already adds a class. Template verification fails in development.
 
 ## 5. Anti-patterns (do not ship)
 - A coloured or thicker border on one side of an element, for active items, callouts, notices or toasts. Use a tint and an even border, or colour and weight.

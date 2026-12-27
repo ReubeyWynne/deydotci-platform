@@ -18,20 +18,18 @@ internal sealed partial record MemberList(ListMembers Address, IReadOnlyList<Mem
 /// <summary>One member with their grants. The buttons open the dialogs of <see cref="MemberDialogs"/>.</summary>
 internal sealed partial record MemberEntry(MemberView Member, bool CanEnd) : Component
 {
-    protected override Widget Build() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-        Row(children: [
+    protected override Widget Build() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 4, children: [
+        Row(spacing: 16, children: [
             Expanded(Text(Member.DisplayName, TextStyle.Title).Class("member-name")),
             Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
                 Button("Grant", () => GrantAccessForm.Member.Value = Member.Id, ButtonVariant.Outline, Command.ShowModal(MembersPage.GrantDrawer)),
                 CanEnd ? Button("End membership", variant: ButtonVariant.Ghost, command: Command.ShowModal(MemberDialogs.End(Member.Id))) : null,
             ]),
-        ]).Class("dc-member-head"),
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Member.Grants.Count == 0 ? Text("No grants", TextStyle.Muted) : null,
-            .. Member.Grants.Select(grant => Shell.Grant(grant, grant.Revocable
-                ? Button("Revoke", variant: ButtonVariant.Ghost, command: Command.ShowModal(MemberDialogs.Revoke(grant.Id))) : null)),
-        ]).Class("dc-member-grants"),
-    ]).Class("member dc-member");
+        ]),
+        Member.Grants.Count == 0 ? Text("No grants", TextStyle.Muted) : null,
+        .. Member.Grants.Select(grant => Shell.Grant(grant, grant.Revocable
+            ? Button("Revoke", variant: ButtonVariant.Ghost, command: Command.ShowModal(MemberDialogs.Revoke(grant.Id))) : null)),
+    ]).Class("member");
 }
 
 /// <summary>The confirmations that the list can open. They are outside the list, so that a patch of the list leaves an open one alone.</summary>

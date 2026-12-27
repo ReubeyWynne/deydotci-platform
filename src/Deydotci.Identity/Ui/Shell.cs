@@ -10,28 +10,30 @@ internal static class Shell
     /// <summary>The layout around every page, which <c>Program.cs</c> gives to the pages' route group.</summary>
     public static Widget Layout(Widget body) =>
         Column(children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Link(new ShowApp(), DeydotciBrand.Wordmark(), navigation: LinkNavigation.Document).Class("dc-brand"),
-                body,
-            ]).Class("dc-auth-card"),
-        ]).Class("dc-auth-frame");
+            Spacer(),
+            Container(width: Length.FromViewport(448), padding: EdgeInsets.All(28), color: Colors.Surface, border: new BorderSide(Colors.Border), radius: Radius.Lg,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [
+                    DeydotciBrand.Wordmark(new ShowApp()),
+                    body,
+                ])),
+            Spacer(),
+        ]);
 
     /// <summary>What a page puts inside the layout.</summary>
     public static Widget Content(string heading, IReadOnlyList<Widget?> content, string? subtitle = null) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 24, children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
                 Headline(heading),
                 subtitle is null ? null : Text(subtitle, TextStyle.Muted),
-            ]).Class("dc-auth-head"),
+            ]),
+            Rule(),
             .. content,
         ]);
 
-    public static Widget Go(IRoute route, string label) => Link(route, Text(label), navigation: LinkNavigation.Document).Class("dc-link");
-
     public static Widget Links(IEnumerable<Provider> providers, string verb, Func<Provider, StartSignIn> route) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 10, children: [
-            .. providers.Select(provider => Link(route(provider), Text($"{verb} {provider.Name}"), navigation: LinkNavigation.Document).Class("dc-provider-link")),
-        ]).Class("dc-auth-providers");
+            .. providers.Select(provider => GoButton(route(provider), $"{verb} {provider.Name}")),
+        ]);
 
     private static string Ident(string key, string name) => new([.. (key + "_" + name).Where(char.IsAsciiLetterOrDigit)]);
 
@@ -41,7 +43,7 @@ internal static class Shell
     public static Widget Input(string key, string label, string name, string value, InputType type = default) =>
         Field(label, TextField(name, type, value, required: true), key: Ident(key, name));
 
-    public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]).Class("dc-form-actions");
+    public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]);
 }
 
 /// <summary>A page of this host. No script runs here, because nothing should be able to read what someone types to sign in.</summary>
@@ -70,7 +72,7 @@ public sealed record MessagePage(string Heading, string Message, int Status) : I
 
     protected override Widget Scaffold() => Shell.Content(Heading, [
         Text(Message),
-        Shell.Go(new ShowApp(), "Back to your organisations"),
+        Go(new ShowApp(), "Back to your organisations"),
     ]);
 
     public static async ValueTask<object?> ShowRefusalsAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

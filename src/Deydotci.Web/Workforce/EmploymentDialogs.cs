@@ -58,7 +58,7 @@ internal sealed partial record EmploymentDialogs(ShowWorker Worker, string Name,
             Row(mainAxisAlignment: MainAxisAlignment.End, spacing: 8, children: [
                 Button("Cancel", variant: ButtonVariant.Outline, command: Command.Close(End(Employment.Id))),
                 SubmitButton(Employment.LastDay is null ? "End employment" : "Correct the last day", ButtonVariant.Danger),
-            ]).Class("dc-form-actions"),
+            ]),
         ], formKey: End(Employment.Id))).Attr("role", "alertdialog");
 
     private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

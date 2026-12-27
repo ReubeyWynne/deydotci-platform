@@ -21,14 +21,12 @@ internal sealed partial record InvitationLink(InvitationIssued Invitation, strin
 {
     public override Key? Key => InviteForm.Id;
 
-    protected override Widget Build() => Container(child: Widgets.Theme(DeydotciTheme.Vault, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+    protected override Widget Build() => Container(child: Widgets.Theme(DeydotciTheme.Vault, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
         Text($"Send this link to {Invitation.Name}", TextStyle.Title),
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            Text(Address).Class("invitation-link"),
-            Row(spacing: 8, children: [Shell.Copy("Copy link", Address), Leave]),
-        ]).Class("dc-secret-box"),
+        Text(Address).Class("ui-mono dc-secret invitation-link"),
+        Row(spacing: 12, children: [Shell.Copy("Copy link", Address), Leave]),
         Text($"It works once, for {Invitation.ValidDays} days. Anyone who has it can join, so send it privately. You can't see it again after you leave.", TextStyle.Muted),
-    ]).Class("dc-vault")));
+    ]).Styled(Shell.VaultBox)));
 }
 
 /// <summary>The same link as a page of its own, for a browser without script.</summary>
@@ -39,6 +37,6 @@ public sealed record InvitationIssuedPage(InvitationIssued Invitation, string Ad
     public Area Area => Area.Members;
 
     protected override Widget Scaffold() => Shell.Content(
-        [new InvitationLink(Invitation, Address, Shell.Go(new ListMembers(Invitation.Context.Id), "Back to members"))],
+        [new InvitationLink(Invitation, Address, Go(new ListMembers(Invitation.Context.Id), "Back to members"))],
         heading: "Invitation created");
 }

@@ -23,5 +23,6 @@
     <Using Include="Hyper.UI" />
     <Using Include="Hyper.Widgets" Static="true" />
     <Using Include="Hyper.UI.Kit" Static="true" />
+    <Using Include="Deydotci.Theme.DeydotciLinks" Static="true" />
   </ItemGroup>
 </Project>

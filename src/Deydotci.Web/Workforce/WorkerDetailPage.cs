@@ -21,11 +21,7 @@ public sealed record WorkerDetailPage(WorkerDetailView View) : Page, IOrganisati
         [Employments(), Vault(), EmploymentDialogs(), VaultDialogs()],
         heading: View.Worker.Name,
         subtitle: Summary,
-        breadcrumb: Row(children: [
-            Shell.Go(new ListWorkers(Address.Org), "Workforce"),
-            Text("/").Class("dc-crumb-slash").Attr("aria-hidden", "true"),
-            Text(View.Worker.Name),
-        ]).Class("dc-breadcrumb"),
+        breadcrumb: Go(new ListWorkers(Address.Org), "Back to the workforce"),
         actions: [
             CanStart ? Button("Start employment", variant: ButtonVariant.Outline, command: Command.ShowModal(StartEmploymentDrawer.Id)) : null,
         ]);

@@ -66,16 +66,15 @@ public sealed record OrganisationPage(OrganisationView View) : Page, IOrganisati
     protected override Widget Scaffold() => Shell.Content(
         [
             KpiStrip(),
-            Row(children: [
-                Expanded(ChartSection()),
-                Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 32, children: [
+            Split(Breakpoint.Md, secondaryWidth: Length.Percent(40), spacing: 40,
+                primary: ChartSection(),
+                secondary: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 32, children: [
                     EmployersSection(),
                     Shell.Section("Your access", View.YourGrants.Count == 0
                         ? [Text("No grants", TextStyle.Muted)]
                         : [.. View.YourGrants.Select(grant => Shell.Grant(grant))]),
                     View.SignInPolicy is null ? null : PolicySection(),
                 ])),
-            ]).Class("dc-split"),
         ],
         heading: View.Context.Name,
         subtitle: "Organisation chart, legal employers, your access, and sign-in policy.",
@@ -88,16 +87,16 @@ public sealed record OrganisationPage(OrganisationView View) : Page, IOrganisati
                 "Every member's session must meet this policy. Your own sign-in must meet it before you can save it."),
         ]);
 
-    internal Widget KpiStrip() => Row(children: [
+    internal Widget KpiStrip() => Shell.Kpis([
         Shell.Kpi(View.Units.Count.ToString(CultureInfo.InvariantCulture), View.Units.Count == 1 ? "Unit" : "Units"),
         Shell.Kpi(View.Employers.Count.ToString(CultureInfo.InvariantCulture), View.Employers.Count == 1 ? "Employer" : "Employers"),
         Shell.Kpi(View.YourGrants.Count(g => g.Status == GrantStatus.Active).ToString(CultureInfo.InvariantCulture), "Your active grants"),
-    ], key: "org-kpis").Class("dc-kpis");
+    ], key: "org-kpis");
 
     internal Widget ChartSection() => Shell.Section("Organisation chart", [
         View.Units.Count == 0
             ? Text("No units yet.", TextStyle.Muted)
-            : Container(child: Tree("org-tree", BuildTree(View.Units), "Organisation chart")).Class("dc-tree-wrap"),
+            : Tree("org-tree", BuildTree(View.Units), "Organisation chart"),
     ], actions: View.ManageableUnits.Count == 0 ? null : [
         Button("Add unit", variant: ButtonVariant.Outline, command: Command.ShowModal(AddUnitDrawer)),
     ], key: "org-chart");
@@ -113,10 +112,8 @@ public sealed record OrganisationPage(OrganisationView View) : Page, IOrganisati
         View.Employers.Count == 0
             ? Text("No employers yet", TextStyle.Muted)
             : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                .. View.Employers.Select(employer => Row(crossAxisAlignment: CrossAxisAlignment.Center, children: [
-                    Text(employer.Name).Class("employer"),
-                ]).Class("dc-ledger-row")),
-            ]).Class("dc-ledger"),
+                .. View.Employers.Select(employer => Shell.LedgerRow(Text(employer.Name).Class("employer"))),
+            ]),
     ], "The legal entities that employ people. One employer can staff several units.",
     actions: !View.CanAddEmployers ? null : [
         Button("Add employer", variant: ButtonVariant.Outline, command: Command.ShowModal(AddEmployerDrawer)),
@@ -143,15 +140,9 @@ public sealed record OrganisationPage(OrganisationView View) : Page, IOrganisati
 
         return Shell.Section("Sign-in policy", [
             Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                    Expanded(Text("Accepted sign-ins", TextStyle.Muted)),
-                    Text(accepted),
-                ]).Class("dc-ledger-row"),
-                Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                    Expanded(Text("Maximum age", TextStyle.Muted)),
-                    Text(maxAge),
-                ]).Class("dc-ledger-row"),
-            ]).Class("dc-ledger"),
+                Shell.LedgerRow(Expanded(Text("Accepted sign-ins", TextStyle.Muted)), Text(accepted)),
+                Shell.LedgerRow(Expanded(Text("Maximum age", TextStyle.Muted)), Text(maxAge)),
+            ]),
         ], "Every member's session must meet this policy.",
         actions: [Button("Edit policy", variant: ButtonVariant.Outline, command: Command.ShowModal(PolicyDrawer))],
         key: "org-policy");

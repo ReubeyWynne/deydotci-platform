@@ -28,39 +28,34 @@ public sealed record HomePage(SessionView Session, string? Search = null) : Page
     public override string Title => "deydotci";
     public string? SignedInAs => Session.Account?.DisplayName;
 
-    protected override Widget Scaffold() => Shell.Content([
-        Session.Account is null ? SignIn() : SignedIn(),
-    ]);
+    protected override Widget Scaffold() => Session.Account is null ? Shell.Content([SignIn()]) : SignedIn();
 
     private Widget SignIn() => Shell.Section("Sign in", [
-        Shell.Go(new ChooseSignIn(), "Sign in"),
+        Go(new ChooseSignIn(), "Sign in"),
     ], "Continue with your organisation's sign-in.");
 
-    private Widget SignedIn() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 36, children: [
-        Row(children: [
-            Expanded(Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                Headline("Your organisations"),
-                Text("Select a workspace to manage units, members, workforce, and attendance.", TextStyle.Muted),
-            ]).Class("dc-page-head-copy")),
-            Row(children: [
-                Button("Provision organisation", variant: ButtonVariant.Primary, command: Command.ShowModal(ProvisionDrawer)),
-            ]).Class("dc-page-head-actions"),
-        ]).Class("dc-page-head"),
-        Session.Organisations.Count <= 10 ? null : Forms.Search(new ShowHome(), "Search organisations", "Search your organisations…", Search),
-        Organisations(),
-        Shell.Drawer(ProvisionDrawer, "Provision a root organisation",
-            Forms.Post(new ProvisionOrganisation(), "Provision a root organisation", [
-                Forms.Input("provision", "Organisation name", "name"),
-                Forms.Choice("provision", "Storage", "storage", [
-                    new("shared", "Shared database, as one tenant among many"),
-                    new("dedicated", "Dedicated database, for this organisation alone. Our staff approve it first"),
-                ]),
-                // A random ID, not one in time order, so that nobody can guess another visitor's pending request.
-                HiddenInput("request", Guid.NewGuid().ToString("N")),
-                Forms.Submit("Provision"),
-            ], formKey: ProvisionDrawer, enhance: false),
-            "You become its founding administrator, with access to every unit."),
-    ]);
+    private Widget SignedIn() => Shell.Content(
+        [
+            Session.Organisations.Count <= 10 ? null : Forms.Search(new ShowHome(), "Search organisations", "Search your organisations…", Search),
+            Organisations(),
+        ],
+        heading: "Your organisations",
+        subtitle: "Select a workspace to manage units, members, workforce, and attendance.",
+        actions: [Button("Provision organisation", command: Command.ShowModal(ProvisionDrawer))],
+        overlays: [
+            Shell.Drawer(ProvisionDrawer, "Provision a root organisation",
+                Forms.Post(new ProvisionOrganisation(), "Provision a root organisation", [
+                    Forms.Input("provision", "Organisation name", "name"),
+                    Forms.Choice("provision", "Storage", "storage", [
+                        new("shared", "Shared database, as one tenant among many"),
+                        new("dedicated", "Dedicated database, for this organisation alone. Our staff approve it first"),
+                    ]),
+                    // A random ID, not one in time order, so that nobody can guess another visitor's pending request.
+                    HiddenInput("request", Guid.NewGuid().ToString("N")),
+                    Forms.Submit("Provision"),
+                ], formKey: ProvisionDrawer, enhance: false),
+                "You become its founding administrator, with access to every unit."),
+        ]);
 
     internal Patch Searched() => Patch.Widgets(Organisations());
 
@@ -70,10 +65,9 @@ public sealed record HomePage(SessionView Session, string? Search = null) : Page
         return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: "organisations", children: [
             found.Length > 0 ? null
                 : Text(Session.Organisations.Count == 0 ? "You aren't a member of any organisation yet." : $"No organisations match \"{Search}\".", TextStyle.Muted),
-            .. found.Select(organisation => Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                Expanded(Shell.Go(new ShowOrganisation(organisation.Organisation), organisation.Name, "dc-plain-link entry-name list-link")),
-                Text(Labels.Of(organisation.Storage), TextStyle.Muted),
-            ]).Class("dc-ledger-row")),
-        ]).Class("dc-ledger");
+            .. found.Select(organisation => Shell.LedgerRow(
+                Expanded(Shell.Open(new ShowOrganisation(organisation.Organisation), organisation.Name).Class("list-link")),
+                Text(Labels.Of(organisation.Storage), TextStyle.Muted))),
+        ]);
     }
 }

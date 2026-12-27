@@ -69,7 +69,7 @@ internal static class RefusalPages
     /// </summary>
     public static Widget Section(Refusal refusal, IRoute page) => Shell.Section(TitleOf(refusal.Status), [
         Text(refusal.Detail ?? "You can't see this any more."),
-        refusal.Kind == RefusalKind.SignInPolicy ? Shell.Go(page, "See what this organisation accepts") : Shell.Go(new ShowHome(), "Back to your organisations"),
+        refusal.Kind == RefusalKind.SignInPolicy ? Go(page, "See what this organisation accepts") : Go(new ShowHome(), "Back to your organisations"),
     ]);
 
     internal static string TitleOf(int status) => status switch
@@ -89,7 +89,7 @@ public sealed record MessagePage(string Heading, string Message, int Status = St
     public override int StatusCode => Status;
 
     protected override Widget Scaffold() => Shell.Content([
-        Shell.Section(Heading, [Text(Message), Action, Shell.Go(new ShowHome(), "Back to your organisations")]),
+        Shell.Section(Heading, [Text(Message), Action, Go(new ShowHome(), "Back to your organisations")]),
     ]);
 }
 
