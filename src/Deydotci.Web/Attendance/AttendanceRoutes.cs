@@ -36,7 +36,7 @@ public sealed partial record CorrectWorkedTime(string Org, string Worker, string
     {
         await api.CorrectTime(route.Org, route.Worker, route.Entry, new() { Revision = form.Revision(), Times = TimeForm.Read(form), Reason = form.Choice<TimeCorrection>("reason") }, cancellation);
         var page = new TimeEntryPage(await api.GetTime(route.Org, route.Worker, route.Entry, cancellation));
-        return (page.Changed() + Forms.Accepted("Saved correction.", TimeEntryPage.CorrectDrawer))
+        return (page.Changed() + Forms.Accepted("Saved correction.", CorrectTimeForm.Drawer))
             .WithDocumentAt(new ShowTime(route.Org, route.Worker, route.Entry));
     }
 }
@@ -54,7 +54,7 @@ public sealed partial record ApproveWorkedTime(string Org, string Worker, string
         {
             var week = new ListTime(route.Org, day, form.Number("page"));
             var page = new TimePage(await api.ListTime(week.Org, week.Day, week.Page, cancellation));
-            return (Patch.Widgets(page.Summary(), page.Entries()) + Forms.Accepted(approved))
+            return (page.Changed() + Forms.Accepted(approved))
                 .WithDocumentAt(week);
         }
         var detail = new TimeEntryPage(await api.GetTime(route.Org, route.Worker, route.Entry, cancellation));
@@ -70,7 +70,7 @@ public sealed partial record VoidWorkedTime(string Org, string Worker, string En
     {
         await api.VoidTime(route.Org, route.Worker, route.Entry, new() { Revision = form.Revision(), Reason = form.Choice<TimeVoiding>("reason") }, cancellation);
         var detail = new TimeEntryPage(await api.GetTime(route.Org, route.Worker, route.Entry, cancellation));
-        return (detail.Changed() + Forms.Accepted("Voided time entry.", TimeEntryPage.VoidDialog))
+        return (detail.Changed() + Forms.Accepted("Voided time entry.", VoidTimeForm.Dialog))
             .WithDocumentAt(new ShowTime(route.Org, route.Worker, route.Entry));
     }
 }

@@ -119,7 +119,7 @@ Use the first of these that can express it:
 3. **A `StyleClass` field** sets hover, state and narrow-screen styles. The frame's are in `Shell.Styles.cs`, and the others sit beside their widget.
 4. **`theme.css`** holds only what the other three can't express. Each rule there says why.
 
-In a compiled (`partial`) component, don't chain `.Class(...)` onto a helper of our own that already adds a class. Template verification fails in development.
+In the `Build` of a compiled (`partial`) component, don't chain `.Class(...)` onto a helper that already adds a class, such as `Shell.Section` or the kit's `Tabular`. Template verification fails in development. Move that widget into a method of the component.
 
 ## 5. Anti-patterns (do not ship)
 - A coloured or thicker border on one side of an element, for active items, callouts, notices or toasts. Use a tint and an even border, or colour and weight.
