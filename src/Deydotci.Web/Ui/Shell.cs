@@ -86,7 +86,7 @@ internal static partial class Shell
                 Heading(HeadingLevel.H2, title, TextStyle.Title),
                 note is null ? null : Text(note, TextStyle.Muted),
             ])),
-            actions is { Count: > 0 } ? Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: actions) : null,
+            actions?.Any(action => action is not null) == true ? Row(mainAxisSize: MainAxisSize.Min, spacing: 8, children: actions) : null,
         ]);
 
     /// <summary>One row of a list, above a hairline.</summary>
