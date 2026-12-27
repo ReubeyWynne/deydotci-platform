@@ -9,6 +9,7 @@ using Deydotci.Platform.Tenancy;
 using Deydotci.Platform.Workforce;
 using Deydotci.Platform.Api;
 using JasperFx;
+using JasperFx.CodeGeneration;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using JasperFx.MultiTenancy;
@@ -98,6 +99,9 @@ builder.Services.AddSingleton<TenantDatabases>();
 builder.Services.AddSingleton<ProvisioningProbe>();
 builder.Services.AddSingleton<JoinProbe>();
 
+// Wolverine otherwise refuses to start in production without handler code that the build has written. The host compiles that
+// code when it starts instead, as it does in development.
+builder.Services.CritterStackDefaults(options => options.Production.GeneratedCodeMode = TypeLoadMode.Dynamic);
 builder.Host.UseWolverine(options =>
 {
     options.Policies.AutoApplyTransactions();

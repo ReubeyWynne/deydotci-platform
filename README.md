@@ -18,6 +18,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 - [The board for attendance](docs/event-model/keep-time.md)
 - [Restart and recover OpenBao](docs/operations/openbao.md)
 - [Keep people signed in across restarts](docs/operations/session-keys.md)
+- [Run the platform on Azure](docs/operations/azure.md)
 - [The API as an OpenAPI document](docs/api/openapi.json)
 - [Design system and UX specification](docs/design-system.md)
 - [Decisions for milestone 0](docs/decisions.md)
@@ -74,6 +75,8 @@ The script installs the .NET SDK when it is missing, starts everything and print
 GitHub gives each port its own HTTPS address, such as `https://{codespace}-5100.app.github.dev`, and only your GitHub account can open it. Browsers use those addresses, and the hosts call each other through `localhost`. Keep the ports private, because the accounts and secrets in this repository are public. Running the hosts from their images (`Platform__Container=true`) doesn't work in a codespace.
 
 ## Settings outside local development
+
+[`deploy/azure`](docs/operations/azure.md) sets all of these on one small machine.
 
 | Host | Setting | Value |
 |---|---|---|

@@ -68,3 +68,38 @@ jobs:
           name: browser-tests
           path: TestResults/browser
           if-no-files-found: ignore
+
+  # The machine on Azure looks for these images every ten minutes, so each merge that passes all tests goes live by itself.
+  publish:
+    if: github.event_name == 'push'
+    needs: [test, slow-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # An older run must not replace the images of a newer one.
+    concurrency:
+      group: publish
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build the container images
+        run: |
+          for host in identity platform web; do
+            image=ghcr.io/reubeywynne/deydotci-$host
+            docker build --target "$host" --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$image:main" -t "$image:$GITHUB_SHA" .
+          done
+      # The tests run development hosts, which get different defaults from Wolverine. A production host once refused to start.
+      - name: Check that the API starts as a production host
+        run: scripts/check-production.sh ghcr.io/reubeywynne/deydotci-platform:main
+      - name: Publish the container images
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          for host in identity platform web; do
+            docker push --all-tags "ghcr.io/reubeywynne/deydotci-$host"
+          done
