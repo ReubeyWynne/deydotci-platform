@@ -38,12 +38,12 @@ Azure charges for a machine until it is *deallocated*, and one that only shuts d
 
 ## Change a setting
 
-Run `setup.sh` again with the settings below. It keeps the data, the secrets and people's sessions. State every setting that you changed before, because the script doesn't remember them.
+Run `setup.sh` again with the settings below. It keeps the data, the secrets and people's sessions. State every setting that you changed before, because the script remembers only the size and the region.
 
 | Setting | Meaning | Without it |
 |---|---|---|
 | `RUN_MINUTES` | How many minutes the machine runs after each start, or `never` to keep it running | `60` |
-| `SIZE` | The size of the machine. A change restarts it | `Standard_B2als_v2` |
+| `SIZE` | The size of the machine. A change restarts it | The size it has, or `Standard_B2als_v2` for a new one |
 | `LOCATION` | The region of a new machine | `swedencentral` |
 | `EMAIL_DOMAINS` | The domains that lead to Microsoft's sign-in, with spaces between them | Those of your directory and of your own account |
 
@@ -74,7 +74,7 @@ The last one lists the organisations that wait for [a dedicated database](dedica
 
 | What happens | What to do |
 |---|---|
-| Azure answers `SkuNotAvailable` or `QuotaExceeded` | Set `LOCATION=northeurope`, or another `SIZE` with 4 GB. When the group `deydotci` already exists in another region, [delete it](#delete-everything) first |
+| Azure answers `SkuNotAvailable` or `QuotaExceeded` | Run `deydotci-platform/deploy/azure/sizes.sh`. It lists the cheapest machines that Azure lets you create in eight regions, and the command for the first one. When the group `deydotci` already exists in another region, [delete it](#delete-everything) first |
 | The browser warns about the certificate | Wait a minute. If it continues, read the logs of `caddy` |
 | "None of the providers that are linked to your account can do this" when you reveal a detail | Microsoft didn't state when you signed in. Check the optional claim `auth_time` of the application `deydotci sign-in` |
 

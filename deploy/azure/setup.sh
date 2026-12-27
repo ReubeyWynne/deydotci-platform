@@ -2,7 +2,7 @@
 # Creates or changes the platform on Azure. Run it in Azure Cloud Shell (https://shell.azure.com, Bash).
 # docs/operations/azure.md has the steps and the costs. Settings, all optional:
 #   LOCATION        the region of a new machine (swedencentral)
-#   SIZE            the size of the machine (Standard_B2als_v2)
+#   SIZE            the size of the machine (the one it has, or Standard_B2als_v2 for a new one; sizes.sh lists others)
 #   RUN_MINUTES     how long the machine runs after each start, or "never" to keep it running (60)
 #   EMAIL_DOMAINS   the email domains that lead to Microsoft's sign-in (those of the directory and of your own account)
 set -euo pipefail
@@ -24,6 +24,7 @@ for host in identity platform web; do
 done
 
 key=$(az vm show -g "$group" -n deydotci --query 'osProfile.linuxConfiguration.ssh.publicKeys[0].keyData' -o tsv 2> /dev/null || true)
+size=${SIZE:-$(az vm show -g "$group" -n deydotci --query hardwareProfile.vmSize -o tsv 2> /dev/null || true)}
 if [[ -z $key ]]; then
   az account show --query '{Subscription:name, Account:user.name}' -o table
   read -rp "This creates a machine that costs money in this subscription. Type yes to go on: " answer
@@ -38,7 +39,7 @@ fi
 
 echo "Creating the machine. This takes a few minutes."
 host=$(az deployment group create -g "$group" -n deydotci -f "$here/main.bicep" --query properties.outputs.hostName.value -o tsv \
-  -p sshPublicKey="$key" size="${SIZE:-Standard_B2als_v2}" stops="$stops")
+  -p sshPublicKey="$key" size="${size:-Standard_B2als_v2}" stops="$stops")
 az vm start -g "$group" -n deydotci -o none
 
 echo "Registering the sign-in at Microsoft Entra."
