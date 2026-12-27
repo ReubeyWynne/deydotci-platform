@@ -10,7 +10,13 @@ docker run -d --name deydotci-check-fly --memory 2g -v /data -p 127.0.0.1::8080 
 answers() { curl -fs --noproxy '*' -m 2 -o /dev/null "http://$(docker port deydotci-check-fly "$1")/health"; }
 for _ in {1..90}; do
   [[ $(docker inspect -f '{{.State.Running}}' deydotci-check-fly) == true ]] || break
-  answers 8080 && answers 8081 && { echo "The platform started."; exit; }
+  if answers 8080 && answers 8081; then
+    # Fly's proxy leaves the port out of the Host header. The identity host must still know its full address.
+    curl -fs --noproxy '*' -m 5 -H 'Host: check.example' "http://$(docker port deydotci-check-fly 8081)/.well-known/openid-configuration" |
+      grep -qF '"https://check.example:8443/connect/token"' || { echo "The identity host doesn't know its public address." >&2; exit 1; }
+    echo "The platform started."
+    exit
+  fi
   sleep 1
 done
 docker logs --tail 80 deydotci-check-fly >&2
