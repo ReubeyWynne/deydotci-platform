@@ -276,12 +276,16 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using (var first = await ada.Follow("/sign-in/harbour", harbour))
         {
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-            Assert.Contains("first time", (await Browser.Read(first)).Body!.TextContent);
+            // The identity host's pages have no script, and their policy refuses any.
+            Assert.Contains("script-src 'none'", first.Headers.GetValues("Content-Security-Policy").Single());
+            var page = await Browser.Read(first);
+            Assert.Empty(page.Scripts);
+            Assert.Contains("first time", page.Body!.TextContent);
         }
-        Assert.DoesNotContain("Signed in as", (await ada.Site.Page("/")).Body!.TextContent);
+        Assert.Null((await ada.Site.Page("/")).QuerySelector(".dc-account-name"));
         var name = "Ada " + Guid.NewGuid().ToString("N");
         await ada.Register("harbour", harbour, name);
-        Assert.Contains("Signed in as " + name, (await ada.Site.Page("/")).Body!.TextContent);
+        Assert.Equal(name, (await ada.Site.Page("/")).QuerySelector(".dc-account-name")?.TextContent);
         Assert.Equal(1, await Bindings("harbour", name));
 
         // The same email address at another provider is another account that nobody has used.
@@ -300,12 +304,12 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         {
             await ada.Register("harbour", harbour, name);
             await ada.Link("meridian", meridian);
-            Assert.Contains("Linked: Harbour, Meridian", (await ada.Site.Page("/")).QuerySelector(".linked-providers")!.TextContent);
+            Assert.Contains("Linked: Harbour, Meridian", (await ada.Site.Page("/profile")).QuerySelector(".linked-providers")!.TextContent);
         }
 
         using var again = app.NewPerson();
         await again.SignIn("meridian", meridian);
-        Assert.Contains("Signed in as " + name, (await again.Site.Page("/")).Body!.TextContent);
+        Assert.Equal(name, (await again.Site.Page("/")).QuerySelector(".dc-account-name")?.TextContent);
 
         // Ben proves that he controls Ada's Meridian account, but it already belongs to her identity.
         using var ben = app.NewPerson();
@@ -313,7 +317,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         await ben.Register("harbour", await app.NewAccount("harbour", "Ben"), benName);
         using var refused = await ben.Follow("/sign-in/meridian?link=true", meridian);
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Contains("Signed in as " + benName, (await ben.Site.Page("/")).Body!.TextContent);
+        Assert.Equal(benName, (await ben.Site.Page("/")).QuerySelector(".dc-account-name")?.TextContent);
         Assert.Equal((1, 0), (await Bindings("meridian", name), await Bindings("meridian", benName)));
     }
 
@@ -342,7 +346,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using (var changed = await ada.Submit(page, "Link this sign-in", new() { ["identity"] = Guid.NewGuid().ToString("N") }))
             Assert.Equal(HttpStatusCode.Conflict, changed.StatusCode);
         using (var late = await ada.Submit(page, "Link this sign-in")) Assert.Equal(HttpStatusCode.BadRequest, late.StatusCode);
-        Assert.Equal("Linked: Harbour", (await ada.Site.Page("/")).QuerySelector(".linked-providers")!.TextContent);
+        Assert.Equal("Linked: Harbour", (await ada.Site.Page("/profile")).QuerySelector(".linked-providers")!.TextContent);
     }
 
     [Fact]
@@ -421,7 +425,8 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         var page = await mia.Site.Page(birch);
         Assert.Equal(["Meridian"], Mentioned(page));
         Assert.Equal(["Only Meridian"], page.QuerySelectorAll("select[name='providers'] option").Select(option => option.TextContent.Trim()));
-        Assert.Equal(["Meridian"], Mentioned(await mia.Site.Page("/")));
+        Assert.Empty(Mentioned(await mia.Site.Page("/")));
+        Assert.Equal(["Meridian"], Mentioned(await mia.Site.Page("/profile")));
 
         // The answer is the same for another customer's provider and for one that doesn't exist.
         var answers = new List<string>();
@@ -526,8 +531,12 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using var nadia = app.NewPerson();
         await nadia.Register("harbour", await app.NewAccount("harbour", "Nadia"), "Nadia");
         await nadia.Join(await ada.Invite(acme, "Nadia"));
-        var north = (await ada.Site.Page(acme + "/members")).QuerySelectorAll("select[name='unit'] option").First(o => o.TextContent.Contains("North")).GetAttribute("value")!;
-        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "Grant access", new() { ["role"] = "administrator", ["unit"] = north, ["scope"] = "subtree" }));
+        var form = await ada.Site.Page(acme + "/members");
+        string Option(string select, string text) => form.QuerySelectorAll($"select[name='{select}'] option").First(o => o.TextContent.Contains(text)).GetAttribute("value")!;
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "Grant access", new()
+        {
+            ["member"] = Option("member", "Nadia"), ["role"] = "administrator", ["unit"] = Option("unit", "North"), ["scope"] = "subtree",
+        }));
 
         var members = await Members(acme);
         var (founder, delegated) = (members.Single(m => m.DisplayName == "Ada"), members.Single(m => m.DisplayName == "Nadia"));

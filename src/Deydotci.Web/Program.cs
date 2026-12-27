@@ -21,6 +21,7 @@ builder.Services.AddSessionKeys(builder.Configuration, "deydotci-web", required:
 builder.Services.AddHyper(options =>
 {
     options.UseDeydotciTheme();
+    options.AddDeclaredStyles();
     options.AddJsonTypes(LiveSignals.Default);
     // Compares each compiled template with a normal rendering.
     options.VerifyTemplates = development;
@@ -60,7 +61,7 @@ app.UseAuthorization();
 app.MapHyperAssets();
 app.MapDeydotciThemeAssets();
 app.MapGet("/health", () => Results.Ok());
-var pages = app.MapGroup("");
+var pages = app.MapGroup("").WithLayout(Shell.Layout);
 pages.AddEndpointFilter(RefusalPages.ShowAsync);
 pages.MapRoutes();
 if (development) pages.MapRoutes(ShowSessionLab.Group);

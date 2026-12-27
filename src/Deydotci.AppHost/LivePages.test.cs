@@ -69,12 +69,20 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
 
     private static ILocator Grants(IPage page) => page.Locator("#member-list").GetByRole(AriaRole.Button, new() { Name = "Revoke", Exact = true });
 
+    private static async Task GrantToBen(IPage page, string role)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = "Grant", Exact = true }).ClickAsync();
+        var form = Form(page, "Grant access");
+        // Ben's own button chose Ben, also after an earlier grant emptied the form.
+        await Expect(form.GetByLabel("Member", new() { Exact = true }).Locator("option:checked")).ToHaveTextAsync("Ben");
+        await form.GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(role);
+        await Submit(page, "Grant access", "Grant access");
+    }
+
     private async Task ChangeGrant(IPage changing)
     {
         await changing.ReloadAsync();
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
-        await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[changes % Roles.Length]);
-        await Submit(changing, "Grant access", "Grant access");
+        await GrantToBen(changing, Roles[changes % Roles.Length]);
         changes++;
         await Expect(Grants(changing)).ToHaveCountAsync(changes);
     }
@@ -159,6 +167,27 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Expect(Grants(watching)).ToHaveCountAsync(1);
     }
 
+    /// <summary>The form offers only the members in the list, so a search has to change both.</summary>
+    [Fact]
+    public async Task ASearchOfTheMembersChangesWhomTheFormOffers()
+    {
+        var (watching, changing) = await OpenMembers("Linden");
+        await watching.Keyboard.PressAsync("Escape");
+        var search = watching.GetByRole(AriaRole.Searchbox, new() { Name = "Search members", Exact = true });
+        await search.FillAsync("nobody");
+        await Expect(watching.GetByText("No members match \"nobody\".")).ToBeVisibleAsync();
+        await search.FillAsync("ben");
+        await GrantToBen(watching, Roles[0]);
+        await Expect(Grants(watching)).ToHaveCountAsync(1);
+        // The form keeps to the search after a grant, and the page still follows changes from elsewhere.
+        changes++;
+        await ChangeGrant(changing);
+        await Expect(Grants(watching)).ToHaveCountAsync(2, Soon);
+        await Expect(watching.GetByText("Reload the page before you grant access.")).ToBeHiddenAsync();
+        await GrantToBen(watching, Roles[2]);
+        await Expect(Grants(watching)).ToHaveCountAsync(3);
+    }
+
     /// <summary>The members form offered only Ben, so a new unit makes it out of date.</summary>
     [Fact]
     public async Task AFormSaysWhenItsChoicesHaveChanged()
@@ -227,9 +256,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Hide(watching, true);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         changes++;
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
-        await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[2]);
-        await Submit(changing, "Grant access", "Grant access");
+        await GrantToBen(changing, Roles[2]);
         await Expect(Grants(changing)).ToHaveCountAsync(changes);
         await Task.Delay(1500, TestContext.Current.CancellationToken);
         await Expect(Grants(watching)).ToHaveCountAsync(changes - 1);
@@ -242,8 +269,9 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
     public async Task AnEndedSessionLeavesASignInLinkAndTheDraftAndNoMoreRequests()
     {
         var (watching, changing) = await OpenMembers("Alder");
+        await OpenAccountMenu(changing);
         await Submit(changing, "Sign out", "Sign out");
-        await Expect(changing.GetByText("Signed in as")).ToHaveCountAsync(0);
+        await Expect(changing.Locator(".dc-account-name")).ToHaveCountAsync(0);
 
         // The next connection notices, which without this comes within five minutes.
         var answers = new List<int>();

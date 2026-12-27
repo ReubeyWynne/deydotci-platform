@@ -31,7 +31,7 @@ internal sealed partial record EmploymentDialogs(ShowWorker Worker, string Name,
     private Widget RecordTime() => Dialog(Time(Employment.Id), $"Record time for {Name}",
         Forms.Post(new RecordWorkedTime(Worker.Org, Worker.Worker, Employment.Id), $"Record time in the {Employment.Name()}", [
             TimeForm.Fields("time" + Employment.Id),
-            Forms.Hidden("time" + Employment.Id, "entry", Entry),
+            HiddenInput("entry", Entry),
             Forms.Submit("Record time"),
         ], formKey: Time(Employment.Id), enhance: false));
 
@@ -40,14 +40,14 @@ internal sealed partial record EmploymentDialogs(ShowWorker Worker, string Name,
         Forms.Input("contract" + Employment.Id, "Weekly hours", "hours", hint: "A casual contract can guarantee 0 hours."),
         Forms.Input("contract" + Employment.Id, "First day of these terms", "first-day", Employment.Contracts.Count == 0 ? Iso(Employment.FirstDay) : null, type: InputType.Date),
         Forms.Input("contract" + Employment.Id, "Last day, for a fixed term only", "last-day", required: false, type: InputType.Date),
-        Forms.Hidden("contract" + Employment.Id, "contract", Contract),
+        HiddenInput("contract", Contract),
         Forms.Submit("Add contract"),
     ], formKey: Contracts(Employment.Id));
 
     private Widget MoveForm() => Forms.Post(new MoveWorkerToUnit(Worker.Org, Worker.Worker, Employment.Id), $"Move within the {Employment.Name()}", [
         Forms.Units("move" + Employment.Id, "New unit", "unit", Units),
         Forms.Input("move" + Employment.Id, "First day there", "first-day", type: InputType.Date),
-        Forms.Hidden("move" + Employment.Id, "assignment", Assignment),
+        HiddenInput("assignment", Assignment),
         Forms.Submit("Move worker"),
     ], formKey: Move(Employment.Id));
 
@@ -58,8 +58,8 @@ internal sealed partial record EmploymentDialogs(ShowWorker Worker, string Name,
             Row(mainAxisAlignment: MainAxisAlignment.End, spacing: 8, children: [
                 Button("Cancel", variant: ButtonVariant.Outline, command: Command.Close(End(Employment.Id))),
                 SubmitButton(Employment.LastDay is null ? "End employment" : "Correct the last day", ButtonVariant.Danger),
-            ]).Class("dc-form-actions"),
-        ], formKey: End(Employment.Id))).Attr("role", "alertdialog").StaysOpen();
+            ]),
+        ], formKey: End(Employment.Id))).Attr("role", "alertdialog");
 
     private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
@@ -74,7 +74,7 @@ internal sealed partial record StartEmploymentDrawer(ShowWorker Worker, IReadOnl
             Forms.Employers("employment", Employers),
             Forms.Units("employment", "Unit", "unit", Units),
             Forms.Input("employment", "First day", "first-day", type: InputType.Date),
-            Forms.Hidden("employment", "employment", Employment),
+            HiddenInput("employment", Employment),
             Forms.Submit("Start employment"),
         ], formKey: Id),
         "For a second job, or a return to an earlier employer. The other employments stay as they are.");

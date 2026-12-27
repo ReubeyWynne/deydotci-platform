@@ -20,7 +20,7 @@ internal static class SignInLinks
         : For(needed.Providers, returnTo, "Sign in again with", needed.Fresh);
 
     private static Widget List(IEnumerable<ProviderView> providers, string verb, Func<ProviderView, StartSignIn> route) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [.. providers.Select(provider => Shell.Go(route(provider), $"{verb} {provider.Name}"))]);
+        Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [.. providers.Select(provider => Go(route(provider), $"{verb} {provider.Name}"))]);
 }
 
 /// <summary>Refuses a sensitive action until the person signs in again, and offers to do that.</summary>
@@ -29,11 +29,11 @@ public sealed record StepUpPage(SignInNeeded Needed, string ReturnTo) : Page
     public override string Title => "Sign in again · deydotci";
     public override int StatusCode => StatusCodes.Status403Forbidden;
 
-    protected override Widget Scaffold() => Shell.Frame(null, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section("Sign in again to continue", [
             Text(Needed.Reason),
             SignInLinks.ToStepUp(Needed, ReturnTo),
-            Shell.Go(new ShowHome(), "Back to your organisations"),
+            Go(new ShowHome(), "Back to your organisations"),
         ]),
     ]);
 }
@@ -44,11 +44,11 @@ public sealed record SignInRequiredPage(string Organisation, string Path, SignIn
     public override string Title => $"Sign in to {Organisation} · deydotci";
     public override int StatusCode => StatusCodes.Status403Forbidden;
 
-    protected override Widget Scaffold() => Shell.Frame(null, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section($"Sign in again to open {Organisation}", [
             Text(Needed.Reason),
             SignInLinks.ToMeet(Needed, Path),
-            Shell.Go(new ShowHome(), "Back to your organisations"),
+            Go(new ShowHome(), "Back to your organisations"),
         ]),
     ]);
 }

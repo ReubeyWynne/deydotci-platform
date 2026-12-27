@@ -6,27 +6,30 @@ using Deydotci.Web.Ui;
 namespace Deydotci.Web.Members;
 
 [Route("GET /orgs/{Org}/members")]
-public sealed partial record ListMembers(string Org, int? Page = null)
+public sealed partial record ListMembers(string Org, int? Page = null, string? Q = null)
 {
-    public static async Task<IResult> Handle(ListMembers route, IPlatformApi api, CancellationToken cancellation) =>
-        new MembersPage(route, await api.ListMembers(route.Org, route.Page, cancellation));
+    public static async Task<IResult> Handle(ListMembers route, IPlatformApi api, CancellationToken cancellation)
+    {
+        var page = new MembersPage(route, await api.ListMembers(route.Org, route.Page, route.Q, cancellation));
+        return page.Searched().WithDocument(page);
+    }
 }
 
 /// <summary>Keeps the list of an open members page current.</summary>
 [Route("GET /orgs/{Org}/members/live")]
-public sealed partial record WatchMembers(string Org, int? Page = null)
+public sealed partial record WatchMembers(string Org, int? Page = null, string? Q = null)
 {
     [LiveStream]
     internal static IResult Handle(WatchMembers route, HttpContext http, IPlatformApi api, LiveStream live)
     {
-        var address = new ListMembers(route.Org, route.Page);
+        var address = new ListMembers(route.Org, route.Page, route.Q);
         return live.Follow(http, new(route.Org, address, [Areas.Access, Areas.Organisation]),
-            read: cancellation => api.ListMembers(route.Org, route.Page, cancellation),
+            read: cancellation => api.ListMembers(route.Org, route.Page, route.Q, cancellation),
             show: view => new MembersPage(address, view).Changed());
     }
 }
 
-// After each of the next three, the page's stream reads again and patches the list. Only the stream knows which page of it is open.
+// After each of the next three, the page's stream reads again and patches the list. Only the stream knows which part of it is open.
 
 [Route("POST /orgs/{Org}/members/revoke")]
 public sealed partial record EndMembership(string Org)
@@ -49,9 +52,11 @@ public sealed partial record GrantAccess(string Org)
             Grant = form.Id("grant"), Role = form.Text("role"), Unit = form.Id("unit"), ThisUnitOnly = form.Text("scope") == "only",
             From = form.Date("from"), Until = form.Date("until"),
         }, cancellation);
-        var page = new MembersPage(new(route.Org), await api.ListMembers(route.Org, null, cancellation));
-        return (Patch.Widgets(page.Form()) + Forms.Accepted("Granted access.", MembersPage.GrantDrawer))
-            .WithDocumentAt(new ListMembers(route.Org));
+        // The form offers the members that the page shows, so the next one needs the same part of the list.
+        var address = new ListMembers(route.Org, form.Number("page"), form.Text("q"));
+        var page = new MembersPage(address, await api.ListMembers(address.Org, address.Page, address.Q, cancellation));
+        return (Patch.Widgets(page.Form()) + Patch.Signals(GrantAccessForm.Member, "") + Forms.Accepted("Granted access.", MembersPage.GrantDrawer))
+            .WithDocumentAt(address);
     }
 }
 

@@ -15,10 +15,8 @@ public static class DeydotciTheme
     private static readonly Dictionary<string, string> Fonts = new(StringComparer.Ordinal)
     {
         ["newsreader-latin.woff2"] = "Deydotci.Theme.Fonts.newsreader-latin.woff2",
-        ["newsreader-latin-italic.woff2"] = "Deydotci.Theme.Fonts.newsreader-latin-italic.woff2",
         ["instrument-sans-latin.woff2"] = "Deydotci.Theme.Fonts.instrument-sans-latin.woff2",
         ["ibm-plex-mono-400.woff2"] = "Deydotci.Theme.Fonts.ibm-plex-mono-400.woff2",
-        ["ibm-plex-mono-500.woff2"] = "Deydotci.Theme.Fonts.ibm-plex-mono-500.woff2",
     };
 
     private static readonly Dictionary<string, byte[]> FontCache = LoadFonts();
@@ -59,15 +57,15 @@ public static class DeydotciTheme
         .With(TextRoles.Body, Length.Rem(0.9375), FontWeight.W400)
         .With(TextRoles.Small, Length.Rem(0.8125), FontWeight.W400)
         // Geometry & structure.
-        .With(CoreTokens.RadiusSm, 3)
-        .With(CoreTokens.RadiusMd, 4)
-        .With(CoreTokens.RadiusLg, 6)
+        .With(CoreTokens.RadiusSm, 6)
+        .With(CoreTokens.RadiusMd, 10)
+        .With(CoreTokens.RadiusLg, 16)
         .With(Tokens.ControlHeight, 34)
         .With(Tokens.TouchTarget, 44)
         .With(Tokens.ControlPadding, 12)
         .With(Tokens.CardPadding, 16)
         .With(Tokens.LabelStyle, "plain")
-        .With(Tokens.IndicatorStyle, "rule")
+        .With(Tokens.IndicatorStyle, "fill")
         .With(Tokens.PanelStyle, "ruled")
         .With(Tokens.CornerShape, "round");
 
@@ -84,10 +82,12 @@ public static class DeydotciTheme
     {
         options.UseHyperUI(Theme);
         options.AddTheme(Vault);
+        options.AddStyles(DeydotciLinks.Accented, DeydotciBrand.MarkStyle);
         options.UseToasts();
         options.UseCommandPalette();
         options.UseTree();
-        options.AddAssets(typeof(DeydotciTheme), "Styles.theme.css", "Scripts.theme.js");
+        options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
+        options.AddAssets(typeof(DeydotciTheme), "Styles.theme.css");
         options.AddHeadElement(Favicon);
         options.AddHeadElement($"""<link rel="preload" href="{FontPrefix}newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>""");
         options.AddHeadElement($"""<link rel="preload" href="{FontPrefix}instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>""");
@@ -106,18 +106,6 @@ public static class DeydotciTheme
         return app;
     }
 
-    /// <summary>Light / System / Dark colour-scheme switcher controlled by <c>theme.js</c>.</summary>
-    public static Widget ModeSwitcher() =>
-        Container(tag: SemanticTag.Div, child: Row(children: [
-            ModeButton("light", "Light"),
-            ModeButton("system", "System"),
-            ModeButton("dark", "Dark"),
-        ]).Class("dc-mode-switch")).Attr("role", "group").Attr("aria-label", "Appearance");
-
-    private static Widget ModeButton(string mode, string label) =>
-        new PlainButton(Text(label)).Class("dc-mode-btn").Attr("data-theme-set", mode)
-            .Attr("aria-pressed", mode == "system" ? "true" : "false");
-
     private static Dictionary<string, byte[]> LoadFonts()
     {
         var assembly = typeof(DeydotciTheme).Assembly;
@@ -131,19 +119,5 @@ public static class DeydotciTheme
             cache[file] = copy.ToArray();
         }
         return cache;
-    }
-}
-
-/// <summary>An enabled native <c>&lt;button type="button"&gt;</c> for delegated progressive-enhancement scripts.</summary>
-public sealed record PlainButton(Widget Child) : Widget
-{
-    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
-
-    protected override void RenderCore(RenderContext ctx)
-    {
-        var el = ctx.Element("button", Key, (false, false)).Attr("type", "button");
-        el.Open();
-        RenderChild(Child, ctx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false }));
-        el.Close();
     }
 }

@@ -7,18 +7,20 @@ namespace Deydotci.Web.Members;
 /// The members and grants within the viewer's scope, with drawers that invite someone and grant access. It decides which
 /// part answers which event. The parts only draw what they receive.
 /// </summary>
-public sealed record MembersPage(ListMembers Address, MembersView View) : Page
+public sealed record MembersPage(ListMembers Address, MembersView View) : Page, IOrganisationPage
 {
     public const string GrantDrawer = "grant-access-drawer", InviteDrawer = "invite-member-drawer";
 
     public override string Title => $"Members of {View.Context.Name} · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Members;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Members,
+    private WatchMembers Stream => new(Address.Org, Address.Page, Address.Q);
+
+    protected override Widget Scaffold() => Shell.Content(
         [
-            LiveRegion.Of(new WatchMembers(Address.Org, Address.Page), [
-                View.Rows.Count > 0 ? Shell.FilterBar(MemberList.Id, "Filter members or grants…", "member-count", $"{View.Rows.Count} shown") : null,
+            LiveRegion.Of(Stream, [
+                Forms.Search(new ListMembers(Address.Org), "Search members", "Search name, role, or unit…", Address.Q),
                 List(),
                 Dialogs(),
                 Shell.Drawer(GrantDrawer, "Grant access", Form(),
@@ -36,6 +38,12 @@ public sealed record MembersPage(ListMembers Address, MembersView View) : Page
 
     /// <summary>Something that this page shows has changed.</summary>
     internal Patch Changed() => Patch.Widgets(List(), Dialogs()) + OutdatedForm.Compare(Form().Offer);
+
+    /// <summary>
+    /// The viewer searched. The page then follows the new search. The dialogs and the form change too, because each belongs
+    /// to the members in the list.
+    /// </summary>
+    internal Patch Searched() => Patch.Widgets(List(), Dialogs(), Form(), LiveRegion.Opener(Stream));
 
     internal GrantAccessForm Form() => new(Address, View.Rows, View.Roles, View.DelegableUnits, Forms.NewId());
 

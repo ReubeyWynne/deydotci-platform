@@ -2,19 +2,6 @@ using Deydotci.Web.Live;
 
 namespace Deydotci.Web.Ui;
 
-/// <summary>A clean server-rendered hidden input without Datastar signal binding.</summary>
-internal sealed record HiddenField(string Name, string Value) : Widget
-{
-    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
-
-    protected override void RenderCore(RenderContext ctx)
-    {
-        var el = ctx.Element("input", Key, (false, false)).Attr("type", "hidden").Attr("name", Name).Attr("value", Value);
-        el.Open();
-        el.Close();
-    }
-}
-
 /// <summary>
 /// Progressive-enhancement forms: every form is valid native HTML (<c>method="post"</c> with exact names and
 /// server-rendered hidden fields) so zero-JS and HTTP tests work as before. Enhanced browsers intercept submit
@@ -22,8 +9,6 @@ internal sealed record HiddenField(string Name, string Value) : Widget
 /// </summary>
 internal static class Forms
 {
-    private static Signal<string> Bind(string key, string name) => new(Ident(key, name));
-
     private static string Ident(string key, string name) => new([.. (key + "_" + name).Where(char.IsAsciiLetterOrDigit)]);
 
     public static string ErrorId(string key) => "err-" + Ident(key, "form");
@@ -31,16 +16,16 @@ internal static class Forms
     /// <summary>A keyed inline error alert rendered inside a form when a Datastar submission is refused.</summary>
     public static Widget ErrorSlot(string errorKey, string? message = null) =>
         Container(key: errorKey, child: message is null ? null : Text(message))
-            .Class("dc-form-error").Attr("role", "alert").Attr("aria-live", "polite");
+            .Styled(Shell.Notice).Class(message is null ? "dc-form-error danger empty" : "dc-form-error danger").Attr("role", "alert").Attr("aria-live", "polite");
 
     public static Widget Post(IRoute action, string label, IReadOnlyList<Widget?> children, string? formKey = null, bool enhance = true)
     {
         var errorKey = ErrorId(formKey ?? label);
-        var form = Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 14, tag: SemanticTag.Form, children: [
+        var form = PostForm(action, [
             enhance ? ErrorSlot(errorKey) : null,
-            enhance ? new HiddenField("_err", errorKey) : null,
+            enhance ? HiddenInput("_err", errorKey) : null,
             .. children,
-        ]).Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
+        ], spacing: 14).Attr("aria-label", label);
 
         return enhance
             ? form.On("submit__prevent", Hyper.Widgets.Submit(action))
@@ -58,17 +43,16 @@ internal static class Forms
             : form;
     }
 
-    /// <summary>A hidden field rendered as a plain <c>&lt;input type="hidden"&gt;</c> with no signal binding.</summary>
-    public static Widget Hidden(string key, string name, string value) => new HiddenField(name, value);
+    /// <summary>A text, date or time field. No field here binds a signal, because a request can carry every signal of its page.</summary>
+    public static Widget Input(string key, string label, string name, string? value = null, bool required = true, InputType type = default, string? hint = null, string? placeholder = null) =>
+        Field(label, TextField(name, type, value, placeholder, required: required), hint, key: Ident(key, name));
 
-    public static Widget Input(string key, string label, string name, string? value = null, bool required = true, InputType type = default, string? hint = null, string? placeholder = null)
-    {
-        var input = TextField(Bind(key, name), placeholder: placeholder, type: type, name: name, required: required);
-        return Field(label, value is null ? input : input.Attr("value", value), hint, key: Ident(key, name));
-    }
+    /// <summary>A required field for confidential text, which the browser neither remembers nor sends to a spelling service.</summary>
+    public static Widget Confidential(string key, string label, string name) =>
+        Field(label, TextField(name, autocomplete: "off", required: true).Attr("spellcheck", "false"), key: Ident(key, name));
 
     public static Widget Choice(string key, string label, string name, IReadOnlyList<ChoiceOption> options, bool required = true) =>
-        Field(label, Select(Bind(key, name), options, name, required: required), key: Ident(key, name));
+        Field(label, Select(name, options, required: required), key: Ident(key, name));
 
     /// <summary>Every value of a closed list, in the order of its declaration.</summary>
     public static Widget Choice<T>(string key, string label, string name, IEnumerable<T> options) where T : struct, Enum =>
@@ -84,8 +68,27 @@ internal static class Forms
     public static IReadOnlyList<ChoiceOption> Options(IEnumerable<EmployerView> employers) =>
         [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))];
 
+    /// <summary>
+    /// Searches the whole list on the server while the person types or changes a filter. Without script, it is a form with a button.
+    /// </summary>
+    /// <param name="list">The list without a search. It answers with a patch of its results.</param>
+    public static Widget Search(IRoute list, string label, string placeholder, string? value, params IReadOnlyList<Widget?> filters) =>
+        Container(tag: SemanticTag.Form, child: Wrap(spacing: 8, runSpacing: 8, children: [
+            SizedBox(width: Length.Clamp(160, Length.Vi(66), 320), child: TextField("q", InputType.Search, value, placeholder: placeholder)
+                .Attr("aria-label", label)
+                .On("input__debounce.200ms", Hyper.Widgets.Submit(list))),
+            SubmitButton("Search", ButtonVariant.Outline),
+            .. filters.Select(filter => filter is null ? null : SizedBox(width: 160, child: filter.On("change", Hyper.Widgets.Submit(list)))),
+        ])).Attr("method", "get").Attr("action", list.Url).Attr("aria-label", label)
+            .On("submit__prevent", Hyper.Widgets.Submit(list));
+
+    /// <summary>One value of a closed list, or all of them.</summary>
+    public static Widget Filter<T>(string label, string name, string all, string? value) where T : struct, Enum =>
+        Select(name, [new("", all), .. Enum.GetValues<T>().Select(option => new ChoiceOption(option.ToString(), Labels.Of(option)))], value ?? "")
+            .Attr("aria-label", label);
+
     public static Widget Submit(string label, ButtonVariant variant = ButtonVariant.Primary) =>
-        Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");
+        Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]);
 
     /// <summary>
     /// The part that every accepted form adds to its patch: it closes the form's overlay and empties the form, makes a live

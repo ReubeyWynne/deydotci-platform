@@ -76,7 +76,8 @@ public sealed partial record SetWorkerNumber(string Org, string Worker, string E
         var number = form.Text("number");
         await api.SetEmployeeNumber(route.Org, route.Worker, route.Employer, new() { Number = number }, cancellation);
         var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return (page.EmploymentsChanged() + Forms.Accepted($"Saved employee number {number}."))
+        return (page.EmploymentsChanged() + EmployeeNumber.Close(page.View.Employments.Where(employment => employment.EmployerId == route.Employer))
+                + Forms.Accepted($"Saved employee number {number}."))
             .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }
@@ -112,8 +113,11 @@ public sealed partial record RevealWorkerDetail(string Org, string Worker)
 }
 
 [Route("GET /orgs/{Org}/disclosures")]
-public sealed partial record ListDisclosures(string Org, int? Page = null)
+public sealed partial record ListDisclosures(string Org, int? Page = null, string? Q = null, string? Kind = null, string? Result = null)
 {
-    public static async Task<IResult> Handle(ListDisclosures route, IPlatformApi api, CancellationToken cancellation) =>
-        new DisclosureAuditPage(await api.ListDisclosures(route.Org, route.Page, cancellation));
+    public static async Task<IResult> Handle(ListDisclosures route, IPlatformApi api, CancellationToken cancellation)
+    {
+        var page = new DisclosureAuditPage(route, await api.ListDisclosures(route.Org, route.Page, route.Q, route.Kind, route.Result, cancellation));
+        return page.Searched().WithDocument(page);
+    }
 }

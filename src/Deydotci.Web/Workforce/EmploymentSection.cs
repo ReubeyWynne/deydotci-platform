@@ -9,7 +9,7 @@ namespace Deydotci.Web.Workforce;
 internal sealed partial record EmploymentSection(ShowWorker Worker, EmploymentView Employment, bool CanMove) : Component
 {
     protected override Widget Build() => Shell.Section($"Employment with {Employment.Employer}", [
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 18, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
                 Expanded(Text(Days(Employment.FirstDay, Employment.LastDay))),
                 Shell.Dot(Employment.Status),
@@ -20,12 +20,12 @@ internal sealed partial record EmploymentSection(ShowWorker Worker, EmploymentVi
                 new("Days", assignment => Text(Days(assignment.FirstDay, assignment.LastDay))) { Width = ColumnWidth.Flex() },
             ]),
             Employment.Contracts.Count == 0 ? Text("No contract recorded", TextStyle.Muted) : Contracts(),
-            Row(children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
                 Employment.CanRecordTime ? Opens("Record time", EmploymentDialogs.Time(Employment.Id)) : null,
                 Employment.CanPlan() ? Opens("Add contract", EmploymentDialogs.Contracts(Employment.Id)) : null,
                 Employment.CanPlan() && CanMove ? Opens("Move unit", EmploymentDialogs.Move(Employment.Id)) : null,
                 Employment.CanChange ? Opens(Employment.LastDay is null ? "End employment" : "Correct last day", EmploymentDialogs.End(Employment.Id), ButtonVariant.Ghost) : null,
-            ]).Class("dc-action-strip"),
+            ]),
         ]).Class("dc-employment"),
     ]);
 
@@ -42,7 +42,7 @@ internal sealed partial record EmploymentSection(ShowWorker Worker, EmploymentVi
     private static string Days(DateOnly first, DateOnly? last) => last is { } end ? $"{Employments.Day(first)} to {Employments.Day(end)}" : $"From {Employments.Day(first)}";
 }
 
-/// <summary>The employee number, with a small form that takes its place while someone edits it.</summary>
+/// <summary>The employee number, with a small form that opens beside it.</summary>
 internal sealed partial record EmployeeNumber(ShowWorker Worker, EmploymentView Employment) : Component
 {
     public override Key? Key => "emp-num-" + Employment.Id;
@@ -53,22 +53,23 @@ internal sealed partial record EmployeeNumber(ShowWorker Worker, EmploymentView 
         ? Text($"Employee number: {number}").Class("employee-number")
         : Text("No employee number", TextStyle.Muted).Class("employee-number");
 
-    private Widget Editor() => Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-            Display(),
-            Toggle(Employment.EmployeeNumber is null ? "Set" : "Edit", "open"),
-        ]).Attr("data-inline-view", ""),
-        Forms.Post(new SetWorkerNumber(Worker.Org, Worker.Worker, Employment.EmployerId), $"Set the number for the {Employment.Name()}", [
-            Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                Expanded(TextField(new Signal<string>("num_" + Employment.Id), name: "number", placeholder: "Employee number", required: true)
-                    .Attr("aria-label", "Employee number").Attr("value", Employment.EmployeeNumber ?? "")),
-                SubmitButton("Save number"),
-                Toggle("Cancel", "close"),
-            ]).Class("dc-inline-form"),
-        ], formKey: "num-" + Employment.Id).Attr("hidden", "").Attr("data-inline-form", ""),
-    ]).Class("dc-inline-edit").Attr("data-inline-editor", "");
+    private Widget Editor() => Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
+        Display(),
+        Popover(EditorOf(Employment), Text(Employment.EmployeeNumber is null ? "Set" : "Edit"),
+            Container(width: 272, padding: EdgeInsets.All(8), child: Forms.Post(new SetWorkerNumber(Worker.Org, Worker.Worker, Employment.EmployerId), $"Set the number for the {Employment.Name()}", [
+                Field("Employee number", TextField("number", value: Employment.EmployeeNumber, required: true).Attr("autofocus"), key: "number-" + Employment.Id),
+                Row(mainAxisAlignment: MainAxisAlignment.End, spacing: 8, children: [
+                    Button("Cancel", variant: ButtonVariant.Outline, command: Command.HidePopover(EditorOf(Employment))),
+                    SubmitButton("Save number"),
+                ]),
+            ], formKey: "num-" + Employment.Id)), ButtonVariant.Ghost),
+    ]);
 
-    private static Widget Toggle(string label, string action) => new PlainButton(Text(label)).Class("ui-btn ui-ghost").Attr("data-inline-toggle", action);
+    /// <summary>Closes the form of every employment that shares the number, once it is saved.</summary>
+    public static Patch Close(IEnumerable<EmploymentView> employments) =>
+        employments.Aggregate(Patch.None, (patch, employment) => patch + Patch.Run(Command.HidePopover(EditorOf(employment))));
+
+    private static string EditorOf(EmploymentView employment) => "edit-number-" + employment.Id;
 }
 
 /// <summary>What the section and the dialogs of an employment both need.</summary>

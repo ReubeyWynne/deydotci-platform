@@ -80,7 +80,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
 
     public override string Title => "Session lab · deydotci";
 
-    protected override Widget Scaffold() => Shell.Frame(null, [
+    protected override Widget Scaffold() => Shell.Content([
         Shell.Section("Live stream", [
             // The element that opens the stream stays outside the patches, because replacing it would close the stream.
             Column(key: "lab-live", children: [Tick(0)])
@@ -110,7 +110,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
     private static Widget Tick(int count) => Container(key: "lab-tick", child: Text($"Tick {count}"));
 
     public static Widget Notice(ShowSessionLab? returnTo) => Column(key: "lab-notice", spacing: 8, children: returnTo is null ? [] : [
-        Text("Your session has ended."), Shell.Go(new ChooseSignIn(returnTo.Url), "Sign in again")]);
+        Text("Your session has ended."), Go(new ChooseSignIn(returnTo.Url), "Sign in again")]);
 
     /// <summary>Counts until the browser leaves, or until <paramref name="until"/>.</summary>
     public static async IAsyncEnumerable<Patch> Ticks(DateTimeOffset? until, [EnumeratorCancellation] CancellationToken cancellation)

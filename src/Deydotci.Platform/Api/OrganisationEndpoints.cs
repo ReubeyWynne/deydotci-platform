@@ -24,6 +24,14 @@ public static class OrganisationEndpoints
                 : null);
     }
 
+    /// <summary>The caller's other organisations, for a switcher that searches as the person types.</summary>
+    [WolverineGet("/api/orgs/{org}/others", OperationId = "FindOrganisations"), RequireMember]
+    public static async Task<OrganisationMatches> Find(string? q, SignedInMember member, MemberLookup members, TimeProvider clock, CancellationToken cancellation)
+    {
+        var (found, more) = await members.OthersAsync(member, q, limit: 10, cancellation);
+        return new(member.ToContext(clock.GetUtcNow()), [.. found.Select(placement => new OrganisationLink(placement.Organisation.ToTenantId(), placement.Name))], more);
+    }
+
     [WolverinePost("/api/orgs/{org}/units", OperationId = "AddUnit"), RequirePermission(Permissions.OrganisationManage)]
     public static Task AddUnit(AddUnit body, SignedInMember member, IMessageBus bus, CancellationToken cancellation) =>
         bus.InvokeForTenantAsync(member.Tenant, new Onboarding.AddUnit(member.Organisation, member.Id, OrganisationUnitId.New(),

@@ -4,6 +4,7 @@ using Deydotci.Platform.Organisations;
 using Deydotci.Platform.Protection;
 using Deydotci.Platform.Shared;
 using Marten;
+using Marten.Linq.MatchesSql;
 using Wolverine.Marten;
 using Wolverine.Persistence;
 using Wolverine.Persistence.EventSourcing;
@@ -90,8 +91,12 @@ public static class DiscloseWorkerDetailHandler
     }
 }
 
-/// <summary>One page of the audit, newest first, for the units in which the actor holds <see cref="PermissionKey.WorkforceAudit"/>.</summary>
-public record ListDisclosures(RootOrganisationId Organisation, MembershipId Actor, int Page = 1, int PageSize = 25);
+/// <summary>
+/// One page of the audit, newest first, for the units in which the actor holds <see cref="PermissionKey.WorkforceAudit"/>.
+/// <paramref name="Search"/> finds the name of a member or a worker.
+/// </summary>
+public record ListDisclosures(RootOrganisationId Organisation, MembershipId Actor, int Page = 1, int PageSize = 25,
+    string? Search = null, DetailCategory? Category = null, DisclosureOutcome? Outcome = null);
 
 public record DisclosureRow(DateTimeOffset At, string Actor, string Worker, DetailCategory Category, DisclosurePurpose Purpose, DisclosureOutcome Outcome);
 
@@ -112,11 +117,22 @@ public static class ListDisclosuresHandler
         Guid[] units = [.. AccessPolicy.PermittedUnits(actor, chart, PermissionKey.WorkforceAudit, clock.GetUtcNow()).Select(unit => unit.Value)];
         if (units.Length == 0) return new([], page, size, 0);
 
-        var readable = session.Query<DisclosureRecord>().Where(record => record.UnitIds.Any(unit => units.Contains(unit)))
-            .OrderByDescending(record => record.At).ThenBy(record => record.Id);
+        var readable = session.Query<DisclosureRecord>().Where(record => record.UnitIds.Any(unit => units.Contains(unit)));
+        // The records hold these by name, and Marten would compare them as numbers.
+        if (query.Category is { } category) readable = readable.Where(record => record.MatchesSql("d.data ->> 'Category' = ?", category.ToString()));
+        if (query.Outcome is { } outcome) readable = readable.Where(record => record.MatchesSql("d.data ->> 'Outcome' = ?", outcome.ToString()));
+        if (query.Search?.Trim() is { Length: > 0 } term)
+        {
+            // The records hold IDs only, so the names are found first.
+            Guid[] foundWorkers = [.. await session.Query<WorkerRecord>().Where(worker => worker.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Select(worker => worker.Id).ToListAsync(cancellation)];
+            Guid[] foundMembers = [.. (await session.Query<MemberAccess>().Where(member => member.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .ToListAsync(cancellation)).Select(member => member.Id.Value)];
+            readable = readable.Where(record => foundWorkers.Contains(record.WorkerId) || foundMembers.Contains(record.ActorId));
+        }
         var total = await readable.LongCountAsync(cancellation);
-        var records = await readable.Skip((page - 1) * size).Take(size).ToListAsync(cancellation);
-        // The records hold IDs only, so the names come from the documents that own them.
+        var records = await readable.OrderByDescending(record => record.At).ThenBy(record => record.Id).Skip((page - 1) * size).Take(size).ToListAsync(cancellation);
+        // The names come from the documents that own them.
         var workers = (await session.LoadManyAsync<WorkerRecord>(cancellation, records.Select(r => r.WorkerId).Distinct()))
             .ToDictionary(worker => worker.Id, worker => worker.Name);
         MembershipId[] actors = [.. records.Select(r => new MembershipId(r.ActorId)).Distinct()];

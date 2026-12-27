@@ -52,7 +52,7 @@ public sealed class MemberAuthorization(MemberLookup members, TimeProvider clock
 /// The member that the request's authorisation found, with the organisation's chart at that moment. It serves for names
 /// and choices. Every command and query reads both streams again before it decides anything.
 /// </summary>
-public record SignedInMember(Caller Caller, MemberAccess Access, OrganisationChart Chart, Contracts.OrganisationLink[]? Organisations = null)
+public record SignedInMember(Caller Caller, MemberAccess Access, OrganisationChart Chart)
 {
     public RootOrganisationId Organisation => Chart.Organisation;
     public MembershipId Id => Access.Membership;
@@ -103,24 +103,34 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
             .OrderBy(pair => pair.link.OrganisationName, StringComparer.CurrentCultureIgnoreCase)];
     }
 
+    /// <summary>
+    /// The first <paramref name="limit"/> other organisations of the member whose name contains <paramref name="search"/>,
+    /// and whether more match. The database applies the limit, because one person can belong to very many organisations.
+    /// </summary>
+    public async Task<(OrganisationPlacement[] Found, bool More)> OthersAsync(SignedInMember member, string? search, int limit, CancellationToken cancellation)
+    {
+        await using var session = control.QuerySession();
+        var others = (await session.Query<IdentityMembership>()
+            .Where(link => link.IdentityKey == member.Caller.Identity.Value && link.Confirmed && !link.Ended && link.OrganisationKey != member.Organisation.Value)
+            .Select(link => link.OrganisationKey).ToListAsync(cancellation)).ToArray();
+        var active = session.Query<OrganisationPlacement>().Where(placement => placement.Id.IsOneOf(others) && placement.Status == PlacementStatus.Active);
+        if (search?.Trim() is { Length: > 0 } term) active = active.Where(placement => placement.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+        var found = await active.OrderBy(placement => placement.Name, StringComparer.OrdinalIgnoreCase).ThenBy(placement => placement.Id).Take(limit + 1).ToListAsync(cancellation);
+        return ([.. found.Take(limit)], found.Count > limit);
+    }
+
     public async Task<MemberResult> FindAsync(ClaimsPrincipal user, RootOrganisationId organisation, CancellationToken cancellation)
     {
         if (Caller.Of(user) is not { } caller) return default;
         var identity = caller.Identity;
         IdentityMembership? link;
         OrganisationPlacement? placement;
-        Contracts.OrganisationLink[] organisations;
         await using (var session = control.QuerySession())
         {
             placement = await session.LoadAsync<OrganisationPlacement>(organisation.Value, cancellation);
             if (placement is not { IsActive: true }) return default;
             link = await session.LoadAsync<IdentityMembership>(IdentityMembership.KeyOf(identity, organisation), cancellation);
             if (link is not { Confirmed: true, Ended: false }) return default;
-            var links = await session.Query<IdentityMembership>().Where(row => row.IdentityKey == identity.Value && row.Confirmed && !row.Ended).ToListAsync(cancellation);
-            var placements = await session.LoadManyAsync<OrganisationPlacement>(cancellation, links.Select(row => row.OrganisationKey));
-            organisations = [.. links
-                .Join(placements.Where(p => p.IsActive), row => row.OrganisationKey, p => p.Id, (row, p) => new Contracts.OrganisationLink(p.Organisation.ToTenantId(), p.Name))
-                .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
         await using var tenant = tenants.LightweightSession(organisation.ToTenantId());
         var access = await tenant.Events.FetchLatest<MemberAccess>(link.MembershipKey, cancellation);
@@ -129,6 +139,6 @@ public sealed class MemberLookup(IControlPlaneStore control, IDocumentStore tena
         if (chart is null) return default;
         return chart.SignIn.Check(caller.SignIns, clock.GetUtcNow()) is { } requirement
             ? new(null, requirement, placement.Name)
-            : new(new(caller, access, chart, organisations), null, placement.Name);
+            : new(new(caller, access, chart), null, placement.Name);
     }
 }

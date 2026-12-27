@@ -23,7 +23,7 @@ internal static class LiveRegion
     /// </summary>
     public static Widget Opener(IRoute stream)
     {
-        var open = Listen(new LiveAddress(stream), reopen: true);
+        var open = Listen(new LiveAddress(stream), SignalFilter.None, reopen: true);
         return StatusLine().Init(open).On(Saved, open, EventModifiers.Window);
     }
 
@@ -35,11 +35,11 @@ internal static class LiveRegion
     /// filling in.
     /// </summary>
     public static Patch SessionEnded(IRoute page) =>
-        Patch.Widgets(StatusLine("Your session has ended, so this page no longer updates.", Shell.Go(new ChooseSignIn(page.Url), "Sign in again")));
+        Patch.Widgets(StatusLine("Your session has ended, so this page no longer updates.", Go(new ChooseSignIn(page.Url), "Sign in again")));
 
     /// <inheritdoc cref="SessionEnded"/>
     public static Patch NewRelease(IRoute page) =>
-        Patch.Widgets(StatusLine("This page has a new version. Reload it to see updates again.", Shell.Go(page, "Reload the page")));
+        Patch.Widgets(StatusLine("This page has a new version. Reload it to see updates again.", Go(page, "Reload the page")));
 
     /// <summary>Replaces all of the content, because the viewer lost access to it.</summary>
     public static Patch Refused(Refusal refusal, IRoute page) =>
@@ -48,7 +48,7 @@ internal static class LiveRegion
     /// <summary>It takes no space while it is empty.</summary>
     private static Widget StatusLine(string? message = null, Widget? action = null) =>
         Column(key: Status, crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: message is null ? [] : [Text(message), action])
-            .Class("notice").AsStatus();
+            .Styled(Shell.Notice).Class(message is null ? "warning empty" : "warning").AsStatus();
 }
 
 /// <summary>The address of a stream, with the build that drew the page.</summary>

@@ -11,11 +11,11 @@ namespace Deydotci.Platform.Api;
 public static class AccessEndpoints
 {
     [WolverineGet("/api/orgs/{org}/members", OperationId = "ListMembers"), RequirePermission(Permissions.AccessDelegate)]
-    public static async Task<MembersView> List(int? page, SignedInMember member, IdentityProviders providers,
+    public static async Task<MembersView> List(int? page, string? q, SignedInMember member, IdentityProviders providers,
         IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
         var now = clock.GetUtcNow();
-        var members = await bus.InvokeForTenantAsync<MemberPage>(member.Tenant, new ListMembers(member.Organisation, member.Id, page ?? 1), cancellation);
+        var members = await bus.InvokeForTenantAsync<MemberPage>(member.Tenant, new ListMembers(member.Organisation, member.Id, page ?? 1, Search: q), cancellation);
         return new(member.ToContext(now),
             [.. members.Rows.Select(row => new MemberView(row.Membership.ToString(), row.DisplayName,
                 [.. row.Grants.Select(g => g.Grant.ToView(member.Chart, now, g.Revocable))]))],

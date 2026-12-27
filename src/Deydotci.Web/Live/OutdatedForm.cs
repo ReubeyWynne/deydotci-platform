@@ -30,8 +30,8 @@ internal sealed partial record OutdatedForm(string Drawn, string Message, IRoute
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
             Text(Message),
-            Shell.Go(Page, "Reload the page"),
-        ]).Class("notice dc-outdated").AsStatus()
+            Go(Page, "Reload the page"),
+        ]).Styled(Shell.Notice).Class("warning empty").AsStatus()
             .Signals(new CurrentOffer { Fingerprint = Drawn })
-            .ClassWhen("dc-shown", () => Offer.Fingerprint != Drawn);
+            .ClassWhen("empty", () => Offer.Fingerprint == Drawn);
 }

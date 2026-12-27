@@ -7,25 +7,21 @@ namespace Deydotci.Web.Workforce;
 /// One worker's employments and confidential details. It decides which part answers which event. The parts only draw what
 /// they receive.
 /// </summary>
-public sealed record WorkerDetailPage(WorkerDetailView View) : Page
+public sealed record WorkerDetailPage(WorkerDetailView View) : Page, IOrganisationPage
 {
     public override string Title => $"{View.Worker.Name} · deydotci";
+    public OrganisationContext Context => View.Context;
+    public Area Area => Area.Workforce;
 
     private ShowWorker Address => new(View.Context.Id, View.Worker.Id);
 
     private bool CanStart => View.WritableUnits.Count > 0 && View.Employers.Count > 0;
 
-    protected override Widget Scaffold() => Shell.Organisation(
-        View.Context,
-        Area.Workforce,
+    protected override Widget Scaffold() => Shell.Content(
         [Employments(), Vault(), EmploymentDialogs(), VaultDialogs()],
         heading: View.Worker.Name,
         subtitle: Summary,
-        breadcrumb: Row(children: [
-            Shell.Go(new ListWorkers(Address.Org), "Workforce"),
-            Text("/").Class("dc-crumb-slash").Attr("aria-hidden", "true"),
-            Text(View.Worker.Name),
-        ]).Class("dc-breadcrumb"),
+        breadcrumb: Go(new ListWorkers(Address.Org), "Back to the workforce"),
         actions: [
             CanStart ? Button("Start employment", variant: ButtonVariant.Outline, command: Command.ShowModal(StartEmploymentDrawer.Id)) : null,
         ]);

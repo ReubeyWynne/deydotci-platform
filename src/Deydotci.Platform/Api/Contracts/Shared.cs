@@ -36,7 +36,7 @@ public sealed class NamesOnly<T>() : JsonStringEnumConverter<T>(namingPolicy: nu
 [JsonSerializable(typeof(SessionView))]
 [JsonSerializable(typeof(ProvisionRoot)), JsonSerializable(typeof(ProvisioningView))]
 [JsonSerializable(typeof(InvitationSecret)), JsonSerializable(typeof(InvitationView)), JsonSerializable(typeof(JoinView))]
-[JsonSerializable(typeof(OrganisationView)), JsonSerializable(typeof(AddUnit)), JsonSerializable(typeof(AddEmployer)), JsonSerializable(typeof(SetSignInPolicy))]
+[JsonSerializable(typeof(OrganisationView)), JsonSerializable(typeof(OrganisationMatches)), JsonSerializable(typeof(AddUnit)), JsonSerializable(typeof(AddEmployer)), JsonSerializable(typeof(SetSignInPolicy))]
 [JsonSerializable(typeof(MembersView)), JsonSerializable(typeof(InviteMember)), JsonSerializable(typeof(InvitationIssued))]
 [JsonSerializable(typeof(GrantRole))]
 [JsonSerializable(typeof(WorkersView)), JsonSerializable(typeof(RegisterWorker)), JsonSerializable(typeof(WorkerDetailView))]
