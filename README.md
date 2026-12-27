@@ -18,7 +18,7 @@ A workforce platform built on Hyper, Wolverine and Marten, with tests beside the
 - [The board for attendance](docs/event-model/keep-time.md)
 - [Restart and recover OpenBao](docs/operations/openbao.md)
 - [Keep people signed in across restarts](docs/operations/session-keys.md)
-- [Run the platform on Azure](docs/operations/azure.md)
+- [Run the platform on Fly.io](docs/operations/fly.md)
 - [The API as an OpenAPI document](docs/api/openapi.json)
 - [Design system and UX specification](docs/design-system.md)
 - [Decisions for milestone 0](docs/decisions.md)
@@ -76,7 +76,7 @@ GitHub gives each port its own HTTPS address, such as `https://{codespace}-5100.
 
 ## Settings outside local development
 
-[`deploy/azure`](docs/operations/azure.md) sets all of these on one small machine.
+[`deploy/fly`](docs/operations/fly.md) sets all of these on one small machine.
 
 | Host | Setting | Value |
 |---|---|---|

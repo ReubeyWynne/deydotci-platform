@@ -69,7 +69,7 @@ jobs:
           path: TestResults/browser
           if-no-files-found: ignore
 
-  # The machine on Azure looks for these images every ten minutes, so each merge that passes all tests goes live by itself.
+  # Each merge that passes all tests publishes the images and goes live on Fly.io. docs/operations/fly.md has the steps.
   publish:
     if: github.event_name == 'push'
     needs: [test, slow-tests]
@@ -95,6 +95,8 @@ jobs:
       # The tests run development hosts, which get different defaults from Wolverine. A production host once refused to start.
       - name: Check that the API starts as a production host, without a compiler
         run: scripts/check-production.sh ghcr.io/reubeywynne/deydotci-platform:main
+      - name: Check that the whole platform starts on one machine
+        run: scripts/check-fly.sh
       - name: Publish the container images
         env:
           TOKEN: ${{ github.token }}
@@ -108,3 +110,27 @@ jobs:
               sleep 15
             done
           done
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Two deployments at a time would fight over the one machine.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@98172f70657cb3e15db199af139be99bd3e61200
+        if: env.FLY_API_TOKEN != ''
+      - name: Deploy to Fly.io
+        run: |
+          if [[ -z $FLY_API_TOKEN ]]; then
+            echo "::notice::Nothing was deployed, because the secret FLY_API_TOKEN isn't set. docs/operations/fly.md has the steps."
+            exit
+          fi
+          flyctl deploy deploy/fly --remote-only --ha=false --no-public-ips --yes --build-arg "VERSION=$GITHUB_SHA"

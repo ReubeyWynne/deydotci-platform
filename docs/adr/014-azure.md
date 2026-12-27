@@ -1,6 +1,8 @@
 # 014 — Run a first deployment on one small Azure machine
 
-**Proposed**
+**Superseded by [015](015-fly.md)**
+
+It never ran. On 27 December 2026 Azure gave the new subscription no quota for this machine in Sweden, and then refused another region because it was "currently not accepting new customers". The scripts and the runbook are in the history of this repository, before the change that added 015.
 
 ## Context
 

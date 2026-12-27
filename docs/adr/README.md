@@ -19,7 +19,8 @@ Start with the [milestone 0 implementation](../decisions.md) and [delegated acce
 | [011](011-encryption.md) | Accepted | Encrypt confidential details with keys held in OpenBao |
 | [012](012-session-keys.md) | Accepted | Encrypt each host's session keys with a key file |
 | [013](013-live-pages.md) | Accepted | Keep open pages current with signals and fresh reads |
-| [014](014-azure.md) | Proposed | Run a first deployment on one small Azure machine |
+| [014](014-azure.md) | Superseded by 015 | Run a first deployment on one small Azure machine |
+| [015](015-fly.md) | Accepted | Run a first deployment on one Fly.io machine that stops when idle |
 
 When a decision changes, link its replacement from the old record. Update the implementation summary as capabilities ship.
 
