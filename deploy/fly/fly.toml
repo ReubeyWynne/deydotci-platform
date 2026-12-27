@@ -1,0 +1,54 @@
+# One machine that starts when somebody opens a page and stops some minutes after the last page is closed.
+# setup.sh creates the app, and each merge to main deploys it again. docs/operations/fly.md has the steps.
+app = "deydotci-platform"
+primary_region = "lhr"
+kill_signal = "SIGTERM"
+# PostgreSQL and OpenBao write their data before they stop.
+kill_timeout = 60
+swap_size_mb = 1024
+
+[build]
+  dockerfile = "Dockerfile"
+
+[mounts]
+  source = "data"
+  destination = "/data"
+
+# The pages
+[[services]]
+  protocol = "tcp"
+  internal_port = 8080
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [services.concurrency]
+    type = "requests"
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+# The identity host, on the same free name
+[[services]]
+  protocol = "tcp"
+  internal_port = 8081
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [services.concurrency]
+    type = "requests"
+
+  [[services.ports]]
+    port = 8443
+    handlers = ["tls", "http"]
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

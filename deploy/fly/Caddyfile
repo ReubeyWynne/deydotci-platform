@@ -1,0 +1,32 @@
+# Fly's proxy ends HTTPS and sends the pages to 8080 and the identity host to 8081. The hosts believe only a proxy on their own
+# machine about the address that the browser used, so Caddy passes it on.
+{
+	admin off
+	auto_https off
+	storage file_system /tmp/caddy
+}
+
+(host) {
+	reverse_proxy {args[0]} {
+		header_up X-Forwarded-Proto https
+		transport http {
+			# Frees a browser from a host that hangs. An idle live page sends something every 20 seconds.
+			read_timeout 60s
+		}
+	}
+}
+
+http://:8080 {
+	import host 127.0.0.1:5100
+}
+
+http://:8081 {
+	import host 127.0.0.1:5110
+}
+
+# The pages and the API call the identity host by its public address. start.sh points that name at this machine.
+https://{$HOST_NAME}:8443 {
+	bind 127.0.0.1
+	tls /run/deydotci/tls.crt /run/deydotci/tls.key
+	import host 127.0.0.1:5110
+}

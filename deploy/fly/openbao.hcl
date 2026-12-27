@@ -1,8 +1,8 @@
 # One node that unlocks itself with a key file on the same disk. Anyone who copies the disk can therefore open the confidential
-# details. docs/operations/azure.md says what must change before the platform holds a customer's data.
+# details. docs/operations/fly.md says what must change before the platform holds a customer's data.
 storage "raft" {
   path    = "/openbao/file"
-  node_id = "azure"
+  node_id = "fly"
 }
 
 listener "tcp" {
@@ -16,7 +16,7 @@ api_addr     = "https://127.0.0.1:8200"
 cluster_addr = "https://127.0.0.1:8201"
 
 seal "static" {
-  current_key_id = "azure-1"
+  current_key_id = "fly-1"
   current_key    = "file:///run/secrets/openbao/seal.key"
 }
 
