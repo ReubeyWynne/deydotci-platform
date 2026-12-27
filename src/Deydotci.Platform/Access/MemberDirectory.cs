@@ -19,6 +19,14 @@ public record MemberEntry(MembershipId Membership, string DisplayName, MemberGra
 /// </summary>
 public static class MemberDirectory
 {
+    /// <summary>Whether a name, a role or a unit contains the term. It reads only the grants that the delegate sees.</summary>
+    public static bool Matches(MemberEntry member, OrganisationChart chart, string term)
+    {
+        bool Contains(string text) => text.Contains(term, StringComparison.OrdinalIgnoreCase);
+        return Contains(member.DisplayName) || member.Grants.Any(entry =>
+            Contains(RoleCatalogue.Find(entry.Grant.Role)?.Name ?? "") || Contains(entry.Grant.Scope.Describe(chart)));
+    }
+
     public static MemberEntry[] Visible(MemberAccess actor, OrganisationChart chart, IEnumerable<MemberAccess> members, DateTimeOffset now)
     {
         var delegated = actor.Grants.Where(g => g.IsActive(now) && g.Allows(PermissionKey.AccessDelegate)).ToArray();
@@ -54,8 +62,8 @@ public sealed record ReadMemberDirectory(OrganisationChart Chart, MemberAccess A
     }
 }
 
-/// <summary>One page of the members that the actor may see, with the total across every page.</summary>
-public record ListMembers(RootOrganisationId Organisation, MembershipId Actor, int Page = 1, int PageSize = 25);
+/// <summary>One page of the members that the actor may see and that match the search, with the total across every page.</summary>
+public record ListMembers(RootOrganisationId Organisation, MembershipId Actor, int Page = 1, int PageSize = 25, string? Search = null);
 
 public record MemberPage(MemberEntry[] Rows, int Page, int PageSize, int Total)
 {
@@ -78,6 +86,7 @@ public static class ListMembersHandler
         IQuerySession session, TimeProvider clock, CancellationToken cancellation)
     {
         var visible = await session.QueryByPlanAsync(new ReadMemberDirectory(chart, actor, clock.GetUtcNow()), cancellation);
+        if (query.Search?.Trim() is { Length: > 0 } term) visible = [.. visible.Where(member => MemberDirectory.Matches(member, chart, term))];
         var size = Math.Clamp(query.PageSize, 1, 100);
         var page = Math.Clamp(query.Page, 1, Math.Max(1, (visible.Length + size - 1) / size));
         return new([.. visible.Skip((page - 1) * size).Take(size)], page, size, visible.Length);

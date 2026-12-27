@@ -368,6 +368,15 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         // Enter submits the form, which opens the best match.
         using var opened = await founder.Get($"{home}/switch?q=elm");
         Assert.Equal(elm, opened.Headers.Location?.OriginalString);
+
+        // The home page lists them all, and its search keeps the field for the next one.
+        async Task<int> Listed(string address)
+        {
+            var page = await founder.Page(address);
+            Assert.NotNull(page.QuerySelector("form[aria-label='Search organisations'] input[name='q']"));
+            return page.QuerySelectorAll(".list-link").Length;
+        }
+        Assert.Equal((13, 1, 0), (await Listed("/"), await Listed("/?q=ELM"), await Listed("/?q=stranger")));
     }
 
     [Fact, Verifies(typeof(Identity.ReserveMembershipHandler), nameof(Identity.ReserveMembershipHandler.Handle)), Verifies(typeof(AddMemberHandler), nameof(AddMemberHandler.Handle)), Verifies(typeof(Delegation), nameof(Delegation.AddMember))]
@@ -471,6 +480,10 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.All(members, page => Assert.Equal((32, 2), (page.Total, page.PageCount)));
         Assert.Equal(32, members.SelectMany(page => page.Rows).Select(row => row.Membership).Distinct().Count());
         Assert.Equal(2, (await Members(99)).Page);
+
+        // A search covers every page, by name, role or unit.
+        foreach (var (term, found) in new[] { ("rae", 1), (" North ", 1), ("workforce reader", 1), ("same", 30), ("nobody", 0) })
+            Assert.Equal(found, (await bus.InvokeForTenantAsync<MemberPage>(tenant, new ListMembers(org, admin, Search: term), cancel)).Total);
     }
 
     [Fact, Verifies(typeof(Workforce.RegisterWorkerHandler), nameof(Workforce.RegisterWorkerHandler.Handle)), Verifies(typeof(GrantAccessHandler), nameof(GrantAccessHandler.Handle))]

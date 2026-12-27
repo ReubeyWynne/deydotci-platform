@@ -88,7 +88,7 @@ public static class DeydotciTheme
         options.UseCommandPalette();
         options.UseTree();
         options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
-        options.AddAssets(typeof(DeydotciTheme), "Styles.theme.css", "Scripts.theme.js");
+        options.AddAssets(typeof(DeydotciTheme), "Styles.theme.css");
         options.AddHeadElement(Favicon);
         options.AddHeadElement($"""<link rel="preload" href="{FontPrefix}newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>""");
         options.AddHeadElement($"""<link rel="preload" href="{FontPrefix}instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>""");

@@ -188,6 +188,9 @@ public class WorkerDisclosureTests(DisclosureFixture app) : IClassFixture<Disclo
             page.QuerySelectorAll("tbody tr").Select(row => string.Join("|", new[] { 1, 2, 5 }.Select(i => row.Children[i].TextContent.Trim()))));
         Assert.DoesNotContain(secret, page.DocumentElement.OuterHtml);
         Assert.Equal(HttpStatusCode.Forbidden, await ben.Status(acme + "/disclosures"));
+        foreach (var (search, found) in new[] { ("q=rob", 1), ("q=SAM", 1), ("q=nell&result=Disclosed", 2), ("kind=HomeAddress", 0), ("kind=BankAccount&result=", 6) })
+            Assert.Equal(found, (await ada.Site.Page($"{acme}/disclosures?{search}")).QuerySelectorAll("tbody tr").Length);
+        Assert.Equal(HttpStatusCode.BadRequest, await ada.Status(acme + "/disclosures?result=1"));
 
         // The database holds the value only in encrypted form, and no log line holds it at all.
         Assert.Contains(app.Log, line => line.Contains("mt_doc_confidentialdetails", StringComparison.Ordinal));

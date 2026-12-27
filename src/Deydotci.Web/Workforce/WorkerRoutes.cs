@@ -113,8 +113,11 @@ public sealed partial record RevealWorkerDetail(string Org, string Worker)
 }
 
 [Route("GET /orgs/{Org}/disclosures")]
-public sealed partial record ListDisclosures(string Org, int? Page = null)
+public sealed partial record ListDisclosures(string Org, int? Page = null, string? Q = null, string? Kind = null, string? Result = null)
 {
-    public static async Task<IResult> Handle(ListDisclosures route, IPlatformApi api, CancellationToken cancellation) =>
-        new DisclosureAuditPage(await api.ListDisclosures(route.Org, route.Page, cancellation));
+    public static async Task<IResult> Handle(ListDisclosures route, IPlatformApi api, CancellationToken cancellation)
+    {
+        var page = new DisclosureAuditPage(route, await api.ListDisclosures(route.Org, route.Page, route.Q, route.Kind, route.Result, cancellation));
+        return page.Searched().WithDocument(page);
+    }
 }

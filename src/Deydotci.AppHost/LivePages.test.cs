@@ -167,6 +167,27 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Expect(Grants(watching)).ToHaveCountAsync(1);
     }
 
+    /// <summary>The form offers only the members in the list, so a search has to change both.</summary>
+    [Fact]
+    public async Task ASearchOfTheMembersChangesWhomTheFormOffers()
+    {
+        var (watching, changing) = await OpenMembers("Linden");
+        await watching.Keyboard.PressAsync("Escape");
+        var search = watching.GetByRole(AriaRole.Searchbox, new() { Name = "Search members", Exact = true });
+        await search.FillAsync("nobody");
+        await Expect(watching.GetByText("No members match \"nobody\".")).ToBeVisibleAsync();
+        await search.FillAsync("ben");
+        await GrantToBen(watching, Roles[0]);
+        await Expect(Grants(watching)).ToHaveCountAsync(1);
+        // The form keeps to the search after a grant, and the page still follows changes from elsewhere.
+        changes++;
+        await ChangeGrant(changing);
+        await Expect(Grants(watching)).ToHaveCountAsync(2, Soon);
+        await Expect(watching.GetByText("Reload the page before you grant access.")).ToBeHiddenAsync();
+        await GrantToBen(watching, Roles[2]);
+        await Expect(Grants(watching)).ToHaveCountAsync(3);
+    }
+
     /// <summary>The members form offered only Ben, so a new unit makes it out of date.</summary>
     [Fact]
     public async Task AFormSaysWhenItsChoicesHaveChanged()

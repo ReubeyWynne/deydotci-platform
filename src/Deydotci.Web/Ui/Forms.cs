@@ -68,6 +68,25 @@ internal static class Forms
     public static IReadOnlyList<ChoiceOption> Options(IEnumerable<EmployerView> employers) =>
         [.. employers.Select(employer => new ChoiceOption(employer.Id, employer.Name))];
 
+    /// <summary>
+    /// Searches the whole list on the server while the person types or changes a filter. Without script, it is a form with a button.
+    /// </summary>
+    /// <param name="list">The list without a search. It answers with a patch of its results.</param>
+    public static Widget Search(IRoute list, string label, string placeholder, string? value, params IReadOnlyList<Widget?> filters) =>
+        Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, tag: SemanticTag.Form, children: [
+            Expanded(TextField("q", InputType.Search, value, placeholder: placeholder).Class("dc-filter-input")
+                .Attr("aria-label", label)
+                .On("input__debounce.200ms", Hyper.Widgets.Submit(list))),
+            SubmitButton("Search", ButtonVariant.Outline),
+            .. filters.Select(filter => filter is null ? null : SizedBox(width: 160, child: filter.On("change", Hyper.Widgets.Submit(list)))),
+        ]).Class("dc-filter-bar").Attr("method", "get").Attr("action", list.Url).Attr("aria-label", label)
+            .On("submit__prevent", Hyper.Widgets.Submit(list));
+
+    /// <summary>One value of a closed list, or all of them.</summary>
+    public static Widget Filter<T>(string label, string name, string all, string? value) where T : struct, Enum =>
+        Select(name, [new("", all), .. Enum.GetValues<T>().Select(option => new ChoiceOption(option.ToString(), Labels.Of(option)))], value ?? "")
+            .Attr("aria-label", label);
+
     public static Widget Submit(string label, ButtonVariant variant = ButtonVariant.Primary) =>
         Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label, variant)]).Class("dc-form-actions");
 

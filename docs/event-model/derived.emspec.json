@@ -8531,6 +8531,13 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "Search",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
             }
           ],
           "dependencies": [
@@ -13731,6 +13738,29 @@
               "cardinality": "Single",
               "optional": false,
               "idAttribute": false
+            },
+            {
+              "name": "Search",
+              "type": "String",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false
+            },
+            {
+              "name": "Category",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "DetailCategory"
+            },
+            {
+              "name": "Outcome",
+              "type": "Custom",
+              "cardinality": "Single",
+              "optional": true,
+              "idAttribute": false,
+              "schema": "DisclosureOutcome"
             }
           ],
           "dependencies": [

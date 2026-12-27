@@ -7,10 +7,13 @@ using Deydotci.Web.Ui;
 namespace Deydotci.Web.Home;
 
 [Route("GET /")]
-public sealed partial record ShowHome
+public sealed partial record ShowHome(string? Q = null)
 {
-    public static async Task<IResult> Handle(ShowHome route, IPlatformApi api, CancellationToken cancellation) =>
-        new HomePage(await api.GetSession(cancellation));
+    public static async Task<IResult> Handle(ShowHome route, IPlatformApi api, CancellationToken cancellation)
+    {
+        var page = new HomePage(await api.GetSession(cancellation), route.Q);
+        return page.Searched().WithDocument(page);
+    }
 }
 
 /// <summary>
@@ -18,7 +21,7 @@ public sealed partial record ShowHome
 /// in a slide-over drawer. A visitor goes to the identity host, which finds their provider.
 /// This page never lists the providers, because each one belongs to a customer.
 /// </summary>
-public sealed record HomePage(SessionView Session) : Page, IAccountPage
+public sealed record HomePage(SessionView Session, string? Search = null) : Page, IAccountPage
 {
     private const string ProvisionDrawer = "provision-org";
 
@@ -43,15 +46,8 @@ public sealed record HomePage(SessionView Session) : Page, IAccountPage
                 Button("Provision organisation", variant: ButtonVariant.Primary, command: Command.ShowModal(ProvisionDrawer)),
             ]).Class("dc-page-head-actions"),
         ]).Class("dc-page-head"),
-        Session.Organisations.Count <= 10 ? null : Shell.FilterBar("organisations", "Filter organisations…", "organisation-count", $"{Session.Organisations.Count}"),
-        Session.Organisations.Count == 0
-            ? Text("You aren't a member of any organisation yet.", TextStyle.Muted)
-            : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: "organisations", children: [
-                .. Session.Organisations.Select(organisation => Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-                    Expanded(Shell.Go(new ShowOrganisation(organisation.Organisation), organisation.Name, "dc-plain-link entry-name list-link")),
-                    Text(Labels.Of(organisation.Storage), TextStyle.Muted),
-                ]).Class("dc-ledger-row").Attr("data-filter-item", "").Attr("data-filter-text", organisation.Name)),
-            ]).Class("dc-ledger"),
+        Session.Organisations.Count <= 10 ? null : Forms.Search(new ShowHome(), "Search organisations", "Search your organisations…", Search),
+        Organisations(),
         Shell.Drawer(ProvisionDrawer, "Provision a root organisation",
             Forms.Post(new ProvisionOrganisation(), "Provision a root organisation", [
                 Forms.Input("provision", "Organisation name", "name"),
@@ -65,4 +61,19 @@ public sealed record HomePage(SessionView Session) : Page, IAccountPage
             ], formKey: ProvisionDrawer, enhance: false),
             "You become its founding administrator, with access to every unit."),
     ]);
+
+    internal Patch Searched() => Patch.Widgets(Organisations());
+
+    private Widget Organisations()
+    {
+        var found = Session.Organisations.Where(organisation => organisation.Name.Contains(Search?.Trim() ?? "", StringComparison.OrdinalIgnoreCase)).ToArray();
+        return Column(crossAxisAlignment: CrossAxisAlignment.Stretch, key: "organisations", children: [
+            found.Length > 0 ? null
+                : Text(Session.Organisations.Count == 0 ? "You aren't a member of any organisation yet." : $"No organisations match \"{Search}\".", TextStyle.Muted),
+            .. found.Select(organisation => Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
+                Expanded(Shell.Go(new ShowOrganisation(organisation.Organisation), organisation.Name, "dc-plain-link entry-name list-link")),
+                Text(Labels.Of(organisation.Storage), TextStyle.Muted),
+            ]).Class("dc-ledger-row")),
+        ]).Class("dc-ledger");
+    }
 }

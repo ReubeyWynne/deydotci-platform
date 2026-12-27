@@ -9,7 +9,7 @@ internal sealed partial record MemberList(ListMembers Address, IReadOnlyList<Mem
     public override Key? Key => Id;
 
     protected override Widget Build() => Shell.Section("Members and grants", [
-        Members.Count == 0 ? Text("No other members within your scope.", TextStyle.Muted) : null,
+        Members.Count == 0 ? Text(string.IsNullOrWhiteSpace(Address.Q) ? "No other members within your scope." : $"No members match \"{Address.Q}\".", TextStyle.Muted) : null,
         .. Members.Select(member => new MemberEntry(member, CanEndMemberships)),
         Shell.Pages(Paging, page => Address with { Page = page }),
     ], "You see the members and grants within your own scope.");
@@ -31,8 +31,7 @@ internal sealed partial record MemberEntry(MemberView Member, bool CanEnd) : Com
             .. Member.Grants.Select(grant => Shell.Grant(grant, grant.Revocable
                 ? Button("Revoke", variant: ButtonVariant.Ghost, command: Command.ShowModal(MemberDialogs.Revoke(grant.Id))) : null)),
         ]).Class("dc-member-grants"),
-    ]).Class("member dc-member").Attr("data-filter-item", "")
-        .Attr("data-filter-text", string.Join(' ', [Member.DisplayName, .. Member.Grants.Select(grant => $"{grant.Role} {grant.Scope} {Labels.Of(grant.Status)}")]));
+    ]).Class("member dc-member");
 }
 
 /// <summary>The confirmations that the list can open. They are outside the list, so that a patch of the list leaves an open one alone.</summary>

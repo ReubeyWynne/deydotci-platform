@@ -106,7 +106,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - **Phones keep frequent actions near the thumb** (`<= 640px`). All of the page's actions float together above the areas in one rounded cluster, and menus and pickers open from the bottom edge. A picker's search field sits below its results, so it doesn't move while they change.
 - **`⌘K` / `Ctrl+K` search**: Jump to any area of the open organisation, or to another organisation, without touching the mouse.
 - **Hierarchical `Kit.Tree`**: Render the organisation chart as an accessible WAI-ARIA tree with arrow-key navigation and contextual `+ Sub-unit` buttons that pre-select the parent unit in the drawer.
-- **Instant filtering & search**: Client-side instant filtering on loaded lists (members, disclosure audit); server-side debounced `?q=` search on Workforce records.
+- **Lists search on the server.** `Forms.Search` sends `?q=` while the person types, and searches every page of the list. A filter in the browser would see only the page that is open.
 
 ### 4.6 Geometry, spacing & responsive checks
 - Desktop workspace canvas max-width `72rem` with responsive inline gutters (`1.25rem` phone, `2rem–2.5rem` desktop).

@@ -22,7 +22,7 @@ public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page, 
     protected override Widget Scaffold() => Shell.Content(
         [
             LiveRegion.Of(Stream, [
-                new WorkerSearch(Address),
+                Forms.Search(new ListWorkers(Address.Org), "Search workers", "Search name, unit, or employer…", Address.Q),
                 Table(),
                 !CanRegister ? null : Shell.Drawer(RegisterDrawer, "Register a worker", Form(),
                     "Creates a worker record, first employment, and unit assignment."),
@@ -44,22 +44,6 @@ public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page, 
     internal RegisterWorkerForm Form() => new(Address, View.WritableUnits, View.Employers, Forms.NewId());
 
     private WorkerTable Table() => new(Address, View.Rows, View.Paging);
-}
-
-/// <summary>Searches while the person types. Without script, it is a form with a button.</summary>
-internal sealed partial record WorkerSearch(ListWorkers Address) : Component
-{
-    protected override Widget Build()
-    {
-        var search = new ListWorkers(Address.Org);
-        return Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, tag: SemanticTag.Form, children: [
-            Expanded(TextField("q", InputType.Search, Address.Q, placeholder: "Search name, unit, or employer…").Class("dc-filter-input")
-                .Attr("aria-label", "Search workers")
-                .On("input__debounce.200ms", Submit(search))),
-            SubmitButton("Search", ButtonVariant.Outline),
-        ]).Class("dc-filter-bar").Attr("method", "get").Attr("action", search.Url).Attr("aria-label", "Search workers")
-            .On("submit__prevent", Submit(search));
-    }
 }
 
 internal sealed partial record WorkerTable(ListWorkers Address, IReadOnlyList<WorkerView> Workers, Paging Paging) : Component

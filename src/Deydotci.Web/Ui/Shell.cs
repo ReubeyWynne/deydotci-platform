@@ -132,16 +132,6 @@ internal static class Shell
     public static Widget Go(IRoute route, string label, string cssClass = "dc-link") =>
         Link(route, Text(label), navigation: LinkNavigation.Document).Class(cssClass);
 
-    public static Widget FilterBar(string listId, string placeholder, string? countId = null, string? initialCount = null) =>
-        Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-            Expanded(RawInput("filter", InputType.Search, placeholder: placeholder)
-                .Class("ui-field dc-filter-input")
-                .Attr("aria-label", placeholder)
-                .Attr("data-filter-list", listId)
-                .Attr("data-filter-count", countId ?? "")),
-            countId is null ? null : Text(initialCount ?? "", TextStyle.Muted).Attr("id", countId).Class("dc-filter-count"),
-        ]).Class("dc-filter-bar");
-
     /// <summary>Links to the pages of a list, when it has more than one.</summary>
     public static Widget? Pages(Paging paging, Func<int, IRoute> page) => paging.PageCount <= 1 ? null
         : Row(spacing: 12, crossAxisAlignment: CrossAxisAlignment.Center, children: [

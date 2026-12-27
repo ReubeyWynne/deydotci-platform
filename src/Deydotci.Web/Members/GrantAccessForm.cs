@@ -1,3 +1,4 @@
+using System.Globalization;
 using Deydotci.Web.Live;
 using Deydotci.Web.Ui;
 
@@ -28,6 +29,8 @@ internal sealed partial record GrantAccessForm(ListMembers Address, IReadOnlyLis
             Forms.Input("grant", "End date (UTC, optional)", "until", required: false, type: InputType.Date,
                 hint: "Access ends at the start of the end date. Leave the end blank to inherit the limit of your own authority for the selected scope and period."),
             HiddenInput("grant", Grant),
+            HiddenInput("page", (Address.Page ?? 1).ToString(CultureInfo.InvariantCulture)),
+            HiddenInput("q", Address.Q ?? ""),
             Forms.Submit("Grant access"),
         ], formKey: MembersPage.GrantDrawer),
     ]).Signals(Member, "");

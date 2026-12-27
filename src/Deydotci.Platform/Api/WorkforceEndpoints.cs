@@ -96,14 +96,19 @@ public static class WorkforceEndpoints
     }
 
     [WolverineGet("/api/orgs/{org}/disclosures", OperationId = "ListDisclosures"), RequirePermission(Permissions.WorkforceAudit)]
-    public static async Task<DisclosuresView> Audit(int? page, SignedInMember member, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
+    public static async Task<DisclosuresView> Audit(int? page, string? q, string? kind, string? result, SignedInMember member, IMessageBus bus, TimeProvider clock, CancellationToken cancellation)
     {
-        var audit = await bus.InvokeForTenantAsync<DisclosurePage>(member.Tenant, new ListDisclosures(member.Organisation, member.Id, page ?? 1), cancellation);
+        var audit = await bus.InvokeForTenantAsync<DisclosurePage>(member.Tenant, new ListDisclosures(member.Organisation, member.Id, page ?? 1,
+            Search: q, Category: Named<DetailCategory>(kind), Outcome: Named<DisclosureOutcome>(result)), cancellation);
         return new(member.ToContext(clock.GetUtcNow()),
             [.. audit.Rows.Select(row => new DisclosureView(row.At, row.Actor, row.Worker, row.Category.Same<DetailKind>(), row.Purpose.Same<DisclosureReason>(),
                 row.Outcome.Same<DisclosureResult>()))],
             new(audit.Page, audit.PageCount, audit.Total));
     }
+
+    /// <summary>A filter from the address. No value means every value.</summary>
+    private static T? Named<T>(string? name) where T : struct, Enum => string.IsNullOrEmpty(name) ? null
+        : Enum.GetNames<T>().Contains(name) ? Enum.Parse<T>(name) : throw new InvalidCommandException("Choose a filter from the lists.");
 
     private static WorkerView ToView(WorkerRow row) => new(row.Worker.ToString(), row.Name, row.Units, row.Employers, row.Status.Same<WorkStatus>());
 

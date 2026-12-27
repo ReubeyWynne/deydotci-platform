@@ -524,11 +524,6 @@ body {
   flex: 1 1 15rem;
   max-width: 24rem;
 }
-.dc-filter-count {
-  font-size: 0.8125rem;
-  color: var(--ui-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
 
 /* DataList editorial polish */
 .dc-canvas .ui-dl-wrap {
