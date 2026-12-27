@@ -93,7 +93,7 @@ jobs:
             docker build --target "$host" --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$image:main" -t "$image:$GITHUB_SHA" .
           done
       # The tests run development hosts, which get different defaults from Wolverine. A production host once refused to start.
-      - name: Check that the API starts as a production host
+      - name: Check that the API starts as a production host, without a compiler
         run: scripts/check-production.sh ghcr.io/reubeywynne/deydotci-platform:main
       - name: Publish the container images
         env:
@@ -101,5 +101,10 @@ jobs:
         run: |
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
           for host in identity platform web; do
-            docker push --all-tags "ghcr.io/reubeywynne/deydotci-$host"
+            # The registry sometimes answers "denied" to the first push of a new image, after it has accepted every layer.
+            for attempt in 1 2 3; do
+              docker push --all-tags "ghcr.io/reubeywynne/deydotci-$host" && break
+              [[ $attempt == 3 ]] && exit 1
+              sleep 15
+            done
           done

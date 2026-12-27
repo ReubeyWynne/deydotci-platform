@@ -3,7 +3,7 @@
 @description('The region. Sweden Central is in the EU and was the cheapest one that we compared.')
 param location string = resourceGroup().location
 
-@description('The size of the machine. The platform needs about 800 MB after some use, so 1 GB is too small.')
+@description('The size of the machine. The containers use about 600 MB, and the system needs memory too, so 1 GB is too small.')
 param size string = 'Standard_B2als_v2'
 
 @description('Whether the machine stops by itself. install.sh sets how long it runs after each start.')

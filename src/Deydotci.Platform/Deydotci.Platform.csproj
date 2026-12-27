@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup Condition="'$(HandlersCompiledIn)' == 'true'">
+    <DefineConstants>$(DefineConstants);HANDLERS_COMPILED_IN</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <!-- OpenIddict brings a version with a known vulnerability (GHSA-jhxf-6qff-p2jg). -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
@@ -6,7 +9,9 @@
     <PackageReference Include="OpenIddict.Validation.SystemNetHttp" Version="7.10.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="WolverineFx.Http.Marten" Version="7.2.0" />
-    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.2.0" />
+    <!-- Compiles Wolverine's handlers while the host runs, with about 30 MB of Roslyn. The release image has them compiled in, so it
+         sets this property and leaves the compiler out. -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.2.0" Condition="'$(HandlersCompiledIn)' != 'true'" />
     <PackageReference Include="Inlay.Build" Version="0.3.0-preview.8" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

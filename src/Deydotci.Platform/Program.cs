@@ -99,9 +99,14 @@ builder.Services.AddSingleton<TenantDatabases>();
 builder.Services.AddSingleton<ProvisioningProbe>();
 builder.Services.AddSingleton<JoinProbe>();
 
-// Wolverine otherwise refuses to start in production without handler code that the build has written. The host compiles that
-// code when it starts instead, as it does in development.
-builder.Services.CritterStackDefaults(options => options.Production.GeneratedCodeMode = TypeLoadMode.Dynamic);
+#if HANDLERS_COMPILED_IN
+// Wolverine expects compiled handlers in production only. The browser tests run the release image as a development host.
+builder.Services.CritterStackDefaults(options =>
+{
+    options.Development.GeneratedCodeMode = TypeLoadMode.Static;
+    options.Development.AssertAllPreGeneratedTypesExist = true;
+});
+#endif
 builder.Host.UseWolverine(options =>
 {
     options.Policies.AutoApplyTransactions();

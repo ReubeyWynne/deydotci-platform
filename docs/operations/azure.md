@@ -6,10 +6,7 @@ One small machine runs everything. [ADR 014](../adr/014-azure.md) has the reason
 
 A browser is enough, also on a phone.
 
-1. Wait until the `publish` job of the latest run on `main` has finished. Then make its three images public, because GitHub makes new ones private. Open each page, choose **Change visibility** and then **Public**. They hold only what this public repository holds.
-   - [deydotci-identity](https://github.com/users/ReubeyWynne/packages/container/deydotci-identity/settings)
-   - [deydotci-platform](https://github.com/users/ReubeyWynne/packages/container/deydotci-platform/settings)
-   - [deydotci-web](https://github.com/users/ReubeyWynne/packages/container/deydotci-web/settings)
+1. Wait until the `publish` job of the [latest run on `main`](https://github.com/ReubeyWynne/deydotci-platform/actions/workflows/ci.yml?query=branch%3Amain) has finished. It publishes one image for each host. Anyone can download them, and they hold only what this public repository holds.
 2. Open [Azure Cloud Shell](https://shell.azure.com), choose **Bash** and paste this:
 
    ```sh
