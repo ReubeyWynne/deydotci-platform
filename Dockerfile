@@ -9,8 +9,11 @@ COPY docs/api/ docs/api/
 FROM source AS build-identity
 RUN dotnet publish src/Deydotci.Identity/Deydotci.Identity.csproj -c Release -o /app
 
+# Wolverine writes the code of its handlers and endpoints to Internal/Generated, and the second build compiles it into the host. That
+# build leaves the compiler out. Writing the code opens no connection, but the host needs an issuer's address before it can start.
 FROM source AS build-platform
-RUN dotnet publish src/Deydotci.Platform/Deydotci.Platform.csproj -c Release -o /app
+RUN Identity__Issuer=https://unused.invalid dotnet run --project src/Deydotci.Platform/Deydotci.Platform.csproj -c Release --no-launch-profile -- codegen write
+RUN dotnet publish src/Deydotci.Platform/Deydotci.Platform.csproj -c Release -p:HandlersCompiledIn=true -o /app
 
 # The pages become one native executable, which needs a linker here and no .NET runtime later.
 FROM source AS build-web

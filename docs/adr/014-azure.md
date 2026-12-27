@@ -24,7 +24,7 @@ The prices are in US dollars a month without tax, for 730 hours. Public price li
 |---|---|---|
 | **One 4 GB machine, started eight times a month for an hour** | **About $6.40** | $0.31 for the machine, $2.40 for the disk and $3.65 for the address |
 | The same machine all the time | About $34 | The machine then costs $28.40 |
-| A 1 GB machine all the time | About $13 | It is too small. The containers alone used 725 to 800 MB after a short session, before the operating system |
+| A 1 GB machine all the time | About $13 | It is too small. The containers alone used about 600 MB after a short session, before the operating system and Docker |
 | Azure Container Apps and Azure's PostgreSQL | $40 or more, as an estimate | The smallest database server costs about $12 to $14 before storage. The hosts can't stop between requests, so they are charged all month. OpenBao also needs a real disk, which Container Apps doesn't offer |
 
 The [machine's hourly price](https://www.azurespeed.com/AzureVmPricing/Standard_B2als_v2) is $0.0389 in Sweden Central, $0.0408 in North Europe and $0.0425 in UK South. The [disk's price](https://techcommunity.microsoft.com/blog/azurestorageblog/cost-saving-with-standard-ssd-billing-caps/3758792) is Microsoft's for Central US, and the [address's price](https://dev.to/controlcloud/azure-you-deleted-the-vm-and-the-nic-kept-the-public-ip-still-billing-and-it-will-not-delete-225o) is for East US. The first 100 GB of outgoing traffic each month [are free](https://azure.microsoft.com/en-gb/pricing/details/bandwidth/). A new Azure account also gets $200 of credit for its first 30 days.

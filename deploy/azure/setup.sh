@@ -17,8 +17,8 @@ for host in identity platform web; do
   token=$(curl -fsS "https://ghcr.io/token?scope=repository:$image:pull" 2> /dev/null | sed -E 's/.*"token": *"([^"]*)".*/\1/') || token=
   if ! curl -fsS -o /dev/null -H "Authorization: Bearer $token" -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
     "https://ghcr.io/v2/$image/manifests/main" 2> /dev/null; then
-    echo "The machine can't download the image deydotci-$host. Wait for the publish job on main, then make the image public here:" >&2
-    echo "https://github.com/users/ReubeyWynne/packages/container/deydotci-$host/settings" >&2
+    echo "The machine can't download the image deydotci-$host. The publish job on main must have finished, and the image must be public:" >&2
+    echo "https://github.com/users/ReubeyWynne/packages/container/package/deydotci-$host" >&2
     exit 1
   fi
 done
