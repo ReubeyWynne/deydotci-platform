@@ -238,6 +238,7 @@ public sealed class BrowserTests : ICollectionFixture<PlatformFixture>
 /// a real provider. The rules behind each page have their own checks in Deydotci.Platform.
 /// </summary>
 [Collection(BrowserTests.Name)]
+[Trait("Category", "slow")]
 public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
 {
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;

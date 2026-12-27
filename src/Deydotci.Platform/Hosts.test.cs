@@ -15,9 +15,20 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 using Npgsql;
+using Wolverine;
 using Xunit;
 
 namespace Deydotci.Platform;
+
+internal static class TestHostSettings
+{
+    /// <summary>
+    /// Wolverine gives a running step 30 seconds to finish when a host stops. Some tests hold a step open that never
+    /// finishes, so their hosts wait one second.
+    /// </summary>
+    public static IServiceCollection StopWithoutWaiting(this IServiceCollection services) =>
+        services.ConfigureWolverine(options => options.Durability.DrainTimeout = TimeSpan.FromSeconds(1));
+}
 
 /// <summary>
 /// The platform in memory, with the identity host and the pages in front of it. The three hosts reach each other by
@@ -77,7 +88,8 @@ public abstract class PlatformHost : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ConfigureEveryHost(builder);
-        builder.UseSetting("ConnectionStrings:Platform", Connection).UseSetting("Identity:Issuer", IdentityAddress.ToString());
+        builder.UseSetting("ConnectionStrings:Platform", Connection).UseSetting("Identity:Issuer", IdentityAddress.ToString())
+            .ConfigureTestServices(services => services.StopWithoutWaiting());
     }
 
     public virtual HttpMessageHandler HandlerFor(Uri address) =>

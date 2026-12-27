@@ -95,8 +95,12 @@ Set `Identity__MetadataAddress` when a host can't reach the identity host throug
 ## Test it
 
 ```sh
-dotnet inlay test
+dotnet inlay test --profile fast   # use this while you work
+dotnet inlay test --profile slow   # the browser, recovery and live page tests
+dotnet inlay test                  # both
 ```
+
+Mark a test class with `[Trait("Category", "slow")]` when it drives a browser, restarts hosts or waits for a timeout. A pull request runs only the fast tests. The slow tests run after each merge to `main`, and on a pull request that has the label `full tests`. `inlay.profiles.json` defines both profiles.
 
 Inlay builds the colocated `*.test.cs` files into a generated xUnit project under `obj/inlay` and runs them.
 

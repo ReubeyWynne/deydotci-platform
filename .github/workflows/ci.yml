@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # The "full tests" label starts a run that includes the slow tests.
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -25,15 +27,38 @@ jobs:
       - run: dotnet tool restore
       - name: Build
         run: dotnet build Deydotci.slnx -c Release
+      # Pure checks, Bobcat specifications and the quick PostgreSQL tests. They use the runner's Docker.
+      - name: Run the fast tests
+        run: dotnet inlay test --profile fast
+      - name: Check that the committed Event Model matches the board and the host
+        run: scripts/event-model.sh --check
+
+  # The browser, recovery and live page tests. They run after each merge, and on a pull request with the label "full tests".
+  slow-tests:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full tests')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - name: Build
+        run: dotnet build Deydotci.slnx -c Release
       # The browser tests run these images. Building them first separates a failed build from a failed test.
       - name: Build the container images
         run: |
           for host in identity platform web; do
             docker build --target "$host" -t "deydotci-$host" .
           done
-      # Pure checks, Bobcat specifications, the PostgreSQL tests and the browser tests. They all use the runner's Docker.
-      - name: Test with Inlay
-        run: dotnet inlay test
+      - name: Run the slow tests
+        run: dotnet inlay test --profile slow
         env:
           Platform__Container: "true"
       - name: Keep the pages and the log of failed browser tests
@@ -43,5 +68,3 @@ jobs:
           name: browser-tests
           path: TestResults/browser
           if-no-files-found: ignore
-      - name: Check that the committed Event Model matches the board and the host
-        run: scripts/event-model.sh --check

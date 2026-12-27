@@ -1,0 +1,4 @@
+{
+  "fast": { "excludeCategories": ["slow"] },
+  "slow": { "categories": ["slow"] }
+}

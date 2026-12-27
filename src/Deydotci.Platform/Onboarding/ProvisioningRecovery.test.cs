@@ -83,6 +83,7 @@ public sealed class StopAt(ProvisioningStage stage) : ProvisioningProbe
 
 [Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Start)), Verifies(typeof(ProvisioningSaga), nameof(ProvisioningSaga.Handle)), Verifies(typeof(ProvisioningStepHandler), nameof(ProvisioningStepHandler.Handle)), Verifies(typeof(ProvisioningProgress))]
 [Verifies(typeof(ProvisioningEndpoints)), Verifies(typeof(ProvisioningRequests)), Verifies(typeof(Tenancy.TenantDatabases))]
+[Trait("Category", "slow")]
 public class ProvisioningRecoveryTests(RecoveryDatabase database) : IClassFixture<RecoveryDatabase>
 {
     [Theory]

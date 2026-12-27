@@ -59,7 +59,8 @@ internal sealed class LiveTab : IAsyncDisposable
         using var answer = await client.GetAsync(path, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         var tab = new LiveTab(client, await Browser.Read(answer));
-        await tab.Until(() => tab.Patches > 0, "the stream opened");
+        // The first answer is one event for each part of the page, and its ID comes last.
+        await tab.Until(() => tab.LastId is not (null or "new"), "the stream sent its whole first answer");
         tab.Patches = 0;
         return tab;
     }

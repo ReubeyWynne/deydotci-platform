@@ -16,6 +16,7 @@ namespace Deydotci.AppHost;
 /// <c>dotnet inlay test --project Deydotci.AppHost -- --explicit only</c>.
 /// </summary>
 [Collection(BrowserTests.Name)]
+[Trait("Category", "slow")]
 public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
 {
     private const string Handled = "/lab/session?handled=true&keepDraft=false", HandledWithDraft = "/lab/session?handled=true&keepDraft=true",
