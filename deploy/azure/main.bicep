@@ -6,8 +6,8 @@ param location string = resourceGroup().location
 @description('The size of the machine. The platform needs about 800 MB after some use, so 1 GB is too small.')
 param size string = 'Standard_B2als_v2'
 
-@description('When the machine stops each day, as HHmm in UK time. Leave it empty to run all the time.')
-param shutdownTime string = '2300'
+@description('Whether the machine stops by itself. install.sh sets how long it runs after each start.')
+param stops bool = true
 
 @description('Azure requires a key, although no port for SSH is open.')
 param sshPublicKey string
@@ -78,6 +78,7 @@ resource card 'Microsoft.Network/networkInterfaces@2024-05-01' = {
 resource machine 'Microsoft.Compute/virtualMachines@2024-07-01' = {
   name: name
   location: location
+  identity: { type: 'SystemAssigned' }
   properties: {
     hardwareProfile: { vmSize: size }
     securityProfile: { securityType: 'TrustedLaunch', uefiSettings: { secureBootEnabled: true, vTpmEnabled: true } }
@@ -105,14 +106,33 @@ resource machine 'Microsoft.Compute/virtualMachines@2024-07-01' = {
   }
 }
 
-// Azure requires this name. A machine that stops this way costs nothing but its disk and its address.
+// The machine stops itself through Azure, because Azure still charges for one that only shut down from the inside.
+// This right lets it do nothing else, and only to itself.
+resource stopRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
+  name: guid(resourceGroup().id, 'stop')
+  properties: {
+    roleName: 'Stop the machine ${name} (${uniqueString(resourceGroup().id)})'
+    description: 'Lets the machine release itself, so that Azure stops charging for it.'
+    type: 'CustomRole'
+    permissions: [{ actions: ['Microsoft.Compute/virtualMachines/deallocate/action'] }]
+    assignableScopes: [resourceGroup().id]
+  }
+}
+
+resource stopRight 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(machine.id, machine.name, 'stop')
+  scope: machine
+  properties: { roleDefinitionId: stopRole.id, principalId: machine.identity.principalId, principalType: 'ServicePrincipal' }
+}
+
+// Catches a machine that failed to stop itself. Azure requires this name.
 resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
   name: 'shutdown-computevm-${name}'
   location: location
   properties: {
-    status: empty(shutdownTime) ? 'Disabled' : 'Enabled'
+    status: stops ? 'Enabled' : 'Disabled'
     taskType: 'ComputeVmShutdownTask'
-    dailyRecurrence: { time: empty(shutdownTime) ? '2300' : shutdownTime }
+    dailyRecurrence: { time: '0400' }
     timeZoneId: 'GMT Standard Time'
     targetResourceId: machine.id
   }

@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Installs or changes the platform on this machine. setup.sh runs it as root, with these settings:
 #   HOST_NAME       the machine's public name
+#   RUN_MINUTES     how long the machine runs after each start, or "never"
 #   TENANT_ID, CLIENT_ID, CLIENT_SECRET, EMAIL_DOMAINS   the Microsoft Entra application that signs people in
 # It creates each secret once and keeps it, so it is safe to run again.
 set -euo pipefail
 umask 077
 source=$(cd "$(dirname "$0")" && pwd)
 settings=/etc/deydotci app=/opt/deydotci
+
+# The machine must not stop during an installation. Afterwards its time starts again, even if the installation failed.
+systemctl stop deydotci-stop.timer 2> /dev/null || true
+trap 'systemctl start deydotci-stop.timer 2> /dev/null || true' EXIT
 
 if ! command -v docker > /dev/null; then
   export DEBIAN_FRONTEND=noninteractive
@@ -121,13 +126,44 @@ cat > /etc/systemd/system/deydotci-update.timer <<'END'
 Description=Look for new images of the platform
 
 [Timer]
-OnBootSec=2min
+OnBootSec=30s
 OnUnitActiveSec=10min
 
 [Install]
 WantedBy=timers.target
 END
+
+install -m 755 "$source/stop.sh" "$app"
+cat > /etc/systemd/system/deydotci-stop.service <<END
+[Unit]
+Description=Release this machine, so that Azure stops charging for it
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$app/stop.sh
+END
+if [[ $RUN_MINUTES == never ]]; then
+  systemctl disable -q deydotci-stop.timer 2> /dev/null || true
+  rm -f /etc/systemd/system/deydotci-stop.timer
+else
+  # The time counts from the start of the timer, which is the start of the machine or the end of an installation. Azure needs
+  # a moment to stop the machine. If it still runs after five minutes, the request failed, and the timer sends another one.
+  cat > /etc/systemd/system/deydotci-stop.timer <<END
+[Unit]
+Description=Release this machine some time after it starts
+
+[Timer]
+OnActiveSec=${RUN_MINUTES}min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
+END
+fi
 systemctl daemon-reload
+[[ $RUN_MINUTES == never ]] || systemctl enable -q deydotci-stop.timer
 systemctl enable -q --now deydotci-update.timer
 systemctl start deydotci-update.service
 # A changed setting in a mounted file doesn't make Compose replace the container.

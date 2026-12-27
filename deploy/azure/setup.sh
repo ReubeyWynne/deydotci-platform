@@ -3,13 +3,14 @@
 # docs/operations/azure.md has the steps and the costs. Settings, all optional:
 #   LOCATION        the region of a new machine (swedencentral)
 #   SIZE            the size of the machine (Standard_B2als_v2)
-#   SHUTDOWN        when it stops each day in UK time, as HHmm, or "never" (2300)
+#   RUN_MINUTES     how long the machine runs after each start, or "never" to keep it running (60)
 #   EMAIL_DOMAINS   the email domains that lead to Microsoft's sign-in (those of the directory and of your own account)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 group=deydotci
-shutdown=${SHUTDOWN:-2300}
-[[ $shutdown == never ]] && shutdown=
+minutes=${RUN_MINUTES:-60}
+[[ $minutes == never || $minutes =~ ^[1-9][0-9]*$ ]] || { echo 'RUN_MINUTES must be a number of minutes, or "never".' >&2; exit 1; }
+[[ $minutes == never ]] && stops=false || stops=true
 
 for host in identity platform web; do
   image=reubeywynne/deydotci-$host
@@ -37,7 +38,7 @@ fi
 
 echo "Creating the machine. This takes a few minutes."
 host=$(az deployment group create -g "$group" -n deydotci -f "$here/main.bicep" --query properties.outputs.hostName.value -o tsv \
-  -p sshPublicKey="$key" size="${SIZE:-Standard_B2als_v2}" shutdownTime="$shutdown")
+  -p sshPublicKey="$key" size="${SIZE:-Standard_B2als_v2}" stops="$stops")
 az vm start -g "$group" -n deydotci -o none
 
 echo "Registering the sign-in at Microsoft Entra."
@@ -69,7 +70,7 @@ base64 -d <<< '$(tar -cz -C "$here/server" . | base64 -w0)' | tar -xz -C \"\$fol
 bash \"\$folder/install.sh\""
 az vm run-command create -g "$group" --vm-name deydotci -n install -l "$(az vm show -g "$group" -n deydotci --query location -o tsv)" \
   --script "$script" --timeout-in-seconds 1800 -o none \
-  --protected-parameters HOST_NAME="$host" TENANT_ID="$(az account show --query tenantId -o tsv)" CLIENT_ID="$client" CLIENT_SECRET="$secret" EMAIL_DOMAINS="$EMAIL_DOMAINS"
+  --protected-parameters HOST_NAME="$host" RUN_MINUTES="$minutes" TENANT_ID="$(az account show --query tenantId -o tsv)" CLIENT_ID="$client" CLIENT_SECRET="$secret" EMAIL_DOMAINS="$EMAIL_DOMAINS"
 result=$(az vm run-command show -g "$group" --vm-name deydotci -n install --instance-view --query instanceView -o json)
 if [[ $(jq -r .exitCode <<< "$result") != 0 ]]; then
   jq -r '.executionMessage, .output, .error' <<< "$result" >&2
@@ -80,6 +81,7 @@ echo "Waiting for the platform to answer."
 for _ in {1..60}; do
   if curl -fs -m 5 -o /dev/null "https://$host/health" && curl -fs -m 5 -o /dev/null "https://$host:8443/health"; then
     printf '\nThe platform is ready: https://%s\nSign in with an address at one of: %s\n' "$host" "$EMAIL_DOMAINS"
+    [[ $minutes == never ]] || echo "The machine stops in $minutes minutes."
     exit
   fi
   sleep 5

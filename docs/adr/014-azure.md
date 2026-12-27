@@ -4,14 +4,14 @@
 
 ## Context
 
-Deyci asked on 27 December 2026 for a deployment on Azure that is as cheap as possible. This record assumes one person who tries the platform for some hours a month, and no customer's data. It isn't a design for customers.
+Deyci asked on 27 December 2026 for a deployment on Azure that is as cheap as possible. Deyci expects to try it for about 20 minutes at a time, after an occasional update. This record assumes that no customer's data goes on it. It isn't a design for customers.
 
 Six programs must run: the three hosts, PostgreSQL, OpenBao and a proxy with HTTPS. Two things rule out hosting that stops between requests. The pages hold a stream to the API all the time, as [ADR 013](013-live-pages.md) says, and Wolverine checks the database for stored work.
 
 ## Decision
 
 1. **One virtual machine runs everything in containers.** It has two cores and 4 GB of memory, in Sweden Central, which is in the EU.
-2. **The machine stops at 23:00 UK time every day, and a person starts it when they need it.** A stopped machine costs only its disk and its address.
+2. **The machine stops one hour after each start, and a person starts it when they need it.** Deyci asked for this. The machine asks Azure to deallocate it, with a right that covers only that and only itself. It then costs only its disk and its address.
 3. **Microsoft Entra signs people in.** Every Azure account has a directory, and this use of it is free. Keycloak stays a development tool, because it needs more memory and its accounts here are public.
 4. **The machine fetches new images itself.** GitHub builds them after each merge that passes all tests. GitHub therefore needs no access to Azure.
 5. **The pages and the identity host share one name and use ports 443 and 8443.** Azure gives a machine one free name, so this needs no domain of our own.
@@ -22,7 +22,7 @@ The prices are in US dollars a month without tax, for 730 hours. Public price li
 
 | Option | Cost | Why |
 |---|---|---|
-| **One 4 GB machine for 40 hours a month** | **About $8** | $1.56 for the machine, $2.40 for the disk and $3.65 for the address |
+| **One 4 GB machine, started eight times a month for an hour** | **About $6.40** | $0.31 for the machine, $2.40 for the disk and $3.65 for the address |
 | The same machine all the time | About $34 | The machine then costs $28.40 |
 | A 1 GB machine all the time | About $13 | It is too small. The containers alone used 725 to 800 MB after a short session, before the operating system |
 | Azure Container Apps and Azure's PostgreSQL | $40 or more, as an estimate | The smallest database server costs about $12 to $14 before storage. The hosts can't stop between requests, so they are charged all month. OpenBao also needs a real disk, which Container Apps doesn't offer |
@@ -42,4 +42,4 @@ Backups in another place, with OpenBao's key apart from them. Three OpenBao node
 
 ## Check
 
-`deploy/azure/server` ran on 27 December 2026 with the published settings, with Keycloak in place of Microsoft Entra. A browser signed in, provisioned an organisation, recorded a confidential detail and revealed it. A second installation kept the session and the detail. The `publish` job checks that the API starts as a production host before it publishes the images. Nothing has run on Azure yet.
+`deploy/azure/server` ran on 27 December 2026 with the published settings, with Keycloak in place of Microsoft Entra. A browser signed in, provisioned an organisation, recorded a confidential detail and revealed it. A second installation kept the session and the detail. The `publish` job checks that the API starts as a production host before it publishes the images. The request to stop ran against a stand-in for Azure, which refused it once and then accepted it. Nothing has run on Azure yet.
