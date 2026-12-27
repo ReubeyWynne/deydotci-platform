@@ -1,0 +1,25 @@
+# Caddy gets the certificate from Let's Encrypt and renews it. Both sites share one name, because Azure gives a machine only one.
+
+{
+	# The firewall lets no UDP through, so browsers would try HTTP/3 for nothing.
+	servers {
+		protocols h1 h2
+	}
+}
+
+(host) {
+	reverse_proxy {args[0]} {
+		transport http {
+			# Frees a browser from a host that hangs. An idle live page sends something every 20 seconds.
+			read_timeout 60s
+		}
+	}
+}
+
+{$HOST_NAME} {
+	import host 127.0.0.1:5100
+}
+
+{$HOST_NAME}:8443 {
+	import host 127.0.0.1:5110
+}
