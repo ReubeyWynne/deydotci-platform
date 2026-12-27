@@ -50,7 +50,7 @@ public sealed partial record GrantAccess(string Org)
             From = form.Date("from"), Until = form.Date("until"),
         }, cancellation);
         var page = new MembersPage(new(route.Org), await api.ListMembers(route.Org, null, cancellation));
-        return (Patch.Widgets(page.Form()) + Forms.Accepted("Granted access.", MembersPage.GrantDrawer))
+        return (Patch.Widgets(page.Form()) + Patch.Signals(GrantAccessForm.Member, "") + Forms.Accepted("Granted access.", MembersPage.GrantDrawer))
             .WithDocumentAt(new ListMembers(route.Org));
     }
 }

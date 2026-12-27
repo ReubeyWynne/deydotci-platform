@@ -240,7 +240,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         Assert.Equal(["Mae", "Uma"], page.QuerySelectorAll(".member-name").Select(e => e.TextContent.Trim()));
         var picker = page.QuerySelectorAll("form").Single(f => f.GetAttribute("aria-label") == "Grant access");
-        Assert.Equal(["Mae", "Uma"], picker.QuerySelectorAll("select[name='member'] option").Select(o => o.TextContent.Trim()));
+        Assert.Equal(["Choose a member", "Mae", "Uma"], picker.QuerySelectorAll("select[name='member'] option").Select(o => o.TextContent.Trim()));
         Assert.Equal(["North", "North East"], picker.QuerySelectorAll("select[name='unit'] option")
             .Select(o => o.TextContent.Trim().TrimStart('·', ' ')));
         Assert.Equal(["Revoke Workforce reader from Mae"], page.QuerySelectorAll("form")

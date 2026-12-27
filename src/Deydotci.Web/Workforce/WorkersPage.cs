@@ -49,14 +49,12 @@ public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page, 
 /// <summary>Searches while the person types. Without script, it is a form with a button.</summary>
 internal sealed partial record WorkerSearch(ListWorkers Address) : Component
 {
-    private static readonly Signal<string> Text = new("workers_q");
-
     protected override Widget Build()
     {
         var search = new ListWorkers(Address.Org);
         return Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, tag: SemanticTag.Form, children: [
-            Expanded(TextField(Text, type: InputType.Search, name: "q", placeholder: "Search name, unit, or employer…").Class("dc-filter-input")
-                .Attr("aria-label", "Search workers").Attr("value", Address.Q ?? "")
+            Expanded(TextField("q", InputType.Search, Address.Q, placeholder: "Search name, unit, or employer…").Class("dc-filter-input")
+                .Attr("aria-label", "Search workers")
                 .On("input__debounce.200ms", Submit(search))),
             SubmitButton("Search", ButtonVariant.Outline),
         ]).Class("dc-filter-bar").Attr("method", "get").Attr("action", search.Url).Attr("aria-label", "Search workers")
@@ -98,7 +96,7 @@ internal sealed partial record RegisterWorkerForm(ListWorkers Address, IReadOnly
                 Forms.Employers("worker", Employers),
                 Forms.Units("worker", "Unit", "unit", Units),
                 Forms.Input("worker", "First day", "first-day", type: InputType.Date),
-                Forms.Hidden("worker", "worker", Worker),
+                HiddenInput("worker", Worker),
                 Forms.Submit("Register worker"),
             ], formKey: WorkersPage.RegisterDrawer),
     ]);

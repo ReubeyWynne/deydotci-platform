@@ -32,7 +32,7 @@ internal static class TimeForm
     /// <summary>The revision that the page showed, so that nobody changes or approves something that they haven't seen.</summary>
     public static int Revision(this FormInput form) => form.Number("revision") ?? throw new RefusedException("The form has an invalid number.");
 
-    public static Widget Revision(string key, TimeEntryView entry) => Forms.Hidden(key, "revision", entry.Revision.ToString(CultureInfo.InvariantCulture));
+    public static Widget Revision(TimeEntryView entry) => HiddenInput("revision", entry.Revision.ToString(CultureInfo.InvariantCulture));
 
     public static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

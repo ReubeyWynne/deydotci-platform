@@ -86,7 +86,12 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 app.Services.CheckSessionKeys();
 
-app.UseScriptNonces();
+// No page of this host has a script, so the browser refuses any.
+app.Use((http, next) =>
+{
+    http.Response.Headers.ContentSecurityPolicy = "script-src 'none'; object-src 'none'; base-uri 'none'";
+    return next(http);
+});
 app.UseHyperCsrf();
 app.UseAuthentication();
 app.UseAuthorization();

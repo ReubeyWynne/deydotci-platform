@@ -276,7 +276,11 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using (var first = await ada.Follow("/sign-in/harbour", harbour))
         {
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-            Assert.Contains("first time", (await Browser.Read(first)).Body!.TextContent);
+            // The identity host's pages have no script, and their policy refuses any.
+            Assert.Contains("script-src 'none'", first.Headers.GetValues("Content-Security-Policy").Single());
+            var page = await Browser.Read(first);
+            Assert.Empty(page.Scripts);
+            Assert.Contains("first time", page.Body!.TextContent);
         }
         Assert.Null((await ada.Site.Page("/")).QuerySelector(".dc-account-name"));
         var name = "Ada " + Guid.NewGuid().ToString("N");
@@ -527,8 +531,12 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         using var nadia = app.NewPerson();
         await nadia.Register("harbour", await app.NewAccount("harbour", "Nadia"), "Nadia");
         await nadia.Join(await ada.Invite(acme, "Nadia"));
-        var north = (await ada.Site.Page(acme + "/members")).QuerySelectorAll("select[name='unit'] option").First(o => o.TextContent.Contains("North")).GetAttribute("value")!;
-        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "Grant access", new() { ["role"] = "administrator", ["unit"] = north, ["scope"] = "subtree" }));
+        var form = await ada.Site.Page(acme + "/members");
+        string Option(string select, string text) => form.QuerySelectorAll($"select[name='{select}'] option").First(o => o.TextContent.Contains(text)).GetAttribute("value")!;
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "Grant access", new()
+        {
+            ["member"] = Option("member", "Nadia"), ["role"] = "administrator", ["unit"] = Option("unit", "North"), ["scope"] = "subtree",
+        }));
 
         var members = await Members(acme);
         var (founder, delegated) = (members.Single(m => m.DisplayName == "Ada"), members.Single(m => m.DisplayName == "Nadia"));

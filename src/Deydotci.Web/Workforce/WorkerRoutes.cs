@@ -76,7 +76,8 @@ public sealed partial record SetWorkerNumber(string Org, string Worker, string E
         var number = form.Text("number");
         await api.SetEmployeeNumber(route.Org, route.Worker, route.Employer, new() { Number = number }, cancellation);
         var page = new WorkerDetailPage(await api.GetWorker(route.Org, route.Worker, cancellation));
-        return (page.EmploymentsChanged() + Forms.Accepted($"Saved employee number {number}."))
+        return (page.EmploymentsChanged() + EmployeeNumber.Close(page.View.Employments.Where(employment => employment.EmployerId == route.Employer))
+                + Forms.Accepted($"Saved employee number {number}."))
             .WithDocumentAt(new ShowWorker(route.Org, route.Worker));
     }
 }

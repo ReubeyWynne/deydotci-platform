@@ -85,10 +85,10 @@ internal static class Shell
 
     /// <summary>A right-hand slide-over drawer on desktop and a native swipe-down bottom sheet on mobile.</summary>
     public static Widget Drawer(Key key, string title, Widget body, string? subtitle = null) =>
-        Sheet(key, title, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
+        Sheet(key, title, placement: SheetPlacement.End, body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 16, children: [
             subtitle is null ? null : Text(subtitle, TextStyle.Muted),
             body,
-        ])).Class("dc-drawer").StaysOpen();
+        ]));
 
     /// <summary>A compact confirmation dialog for destructive actions with Cancel focused first.</summary>
     public static Widget ConfirmAction(Key key, string title, string message, IRoute action, string formLabel, string confirmLabel, IReadOnlyList<Widget?>? hiddenFields = null, bool enhance = true) =>
@@ -101,16 +101,27 @@ internal static class Shell
                     SubmitButton(confirmLabel, ButtonVariant.Danger),
                 ]).Class("dc-form-actions"),
             ], formKey: key.Value, enhance: enhance),
-        ])).Attr("role", "alertdialog").StaysOpen();
+        ])).Attr("role", "alertdialog");
 
-    /// <summary>The browser owns the <c>open</c> attribute of a dialog. Without this, a patch of an open dialog closes it.</summary>
-    public static Widget StaysOpen(this Widget dialog) => dialog.Attr("data-preserve-attr", "open");
+    /// <summary>A button that copies <paramref name="value"/>, through Hyper's clipboard script. The text beside it announces the result.</summary>
+    public static Widget Copy(string label, string value) => Row(mainAxisSize: MainAxisSize.Min, children: [
+        new CopyButton(label, value).Class("ui-btn ui-outline"),
+        Text("").Class("ui-visually-hidden").Attr("aria-live", "polite"),
+    ]);
 
-    /// <summary>A button that opens a drawer or dialog while optionally pre-selecting a field value inside it.</summary>
-    public static Widget OpenPreselected(string label, string dialogId, string fieldName, string value, ButtonVariant variant = ButtonVariant.Outline) =>
-        Button(label, variant: variant, command: Command.ShowModal(dialogId))
-            .Attr("data-preselect-field", fieldName)
-            .Attr("data-preselect-value", value);
+    /// <summary>The kit disables a button that has neither a command nor an action, and only an attribute gives this one its action.</summary>
+    private sealed record CopyButton(string Label, string Value) : Widget
+    {
+        protected override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
+
+        protected override void RenderCore(RenderContext ctx)
+        {
+            var button = ctx.Element("button", Key, (false, false)).Attr("type", "button").Attr("data-copy", Value);
+            button.Open();
+            RenderChild(Text(Label).Attr("data-copy-label", ""), ctx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false }));
+            button.Close();
+        }
+    }
 
     public static Widget Kpi(string value, string label, string? className = null) =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, children: [
@@ -123,8 +134,7 @@ internal static class Shell
 
     public static Widget FilterBar(string listId, string placeholder, string? countId = null, string? initialCount = null) =>
         Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 12, children: [
-            Expanded(RawInput(new Signal<string>("dc_filter_" + new string([.. listId.Where(char.IsAsciiLetterOrDigit)])),
-                type: InputType.Search, placeholder: placeholder)
+            Expanded(RawInput("filter", InputType.Search, placeholder: placeholder)
                 .Class("ui-field dc-filter-input")
                 .Attr("aria-label", placeholder)
                 .Attr("data-filter-list", listId)

@@ -74,11 +74,12 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - Read surfaces stay calm, scannable, and ledger-clean.
 - Creation and edit workflows open in right-hand **slide-over drawers** on desktop (`>= 640px`), inheriting Hyper's native swipe-down **bottom sheet** on phones (`< 640px`).
 - Confirmations and focused single-purpose prompts open in **compact dialogs**.
-- Safe single-field edits (such as Employee number) use an **inline micro-editor** right where the value lives.
+- Safe single-field edits (such as Employee number) open a small form in a **popover** beside the value.
 
 ### 4.2 Progressive enhancement with Datastar-first UX
-- Confidential text never goes into a signal, because a request can carry every signal of its page. Use `Forms.Confidential`, which binds none.
-- Every form emits a valid semantic HTML `<form method="post" action="..." aria-label="...">` with exact field `name`s and standard `<input type="hidden" name="..." value="...">` elements (never signal-bound hidden inputs that could clobber server values).
+- Form fields bind no signals, because a request can carry every signal of its page. Confidential text must never go into one. `Forms.Confidential` also keeps it out of the browser's memory and spelling service.
+- The identity host's pages load no script, and their policy refuses any. They have no colour mode button and follow the stored choice or the device.
+- Every form emits a valid semantic HTML `<form method="post" action="..." aria-label="...">` with exact field `name`s and standard `<input type="hidden" name="..." value="...">` elements.
 - Enhanced browsers intercept submit via Datastar (`@post(action, {contentType: 'form'})`) to patch only the changed region, close the active drawer/dialog, refresh idempotency keys, and append a `Kit.Toast` confirmation.
 - Non-Datastar requests (disabled JS, direct HTTP clients, integration tests) keep full-page POST-redirect-GET semantics and exact HTTP status codes.
 
@@ -92,7 +93,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 | Risk tier | Examples | Interaction pattern |
 |---|---|---|
 | Routine & reversible | Approve time | One-click in-place patch + live KPI update + toast |
-| Safe micro-edit | Set employee number | Inline toggle editor in place + save/cancel + toast |
+| Safe micro-edit | Set employee number | Popover beside the value + save/cancel + toast |
 | Standard mutation | Add unit, add employer, register worker, grant access, agree contract, move worker, edit policy, record time, correct time | Slide-over drawer with inline validation and fresh idempotency ID on success |
 | Irreversible / destructive | Revoke grant, end membership, void time, end employment | `alertdialog` confirmation with Cancel autofocused and `ButtonVariant.Danger` confirm |
 | Confidential / audited | Record or reveal worker secret | Scoped `Theme("vault")`, explicit purpose prompt, recent sign-in check, `Cache-Control: no-store`, revealed value inside vault with Copy + "Hide it" action |
@@ -113,7 +114,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 
 ## 5. Anti-patterns (do not ship)
 - A coloured or thicker border on one side of an element, for active items, callouts, notices or toasts. Use a tint and an even border, or colour and weight.
-- Text at the top left of its control. Hyper lays out every element as a column from the top left, so a control with a minimum height must centre its content on both axes. A browser test measures this on every main page.
+- Text at the top left of its control. Hyper centres native buttons, but any other element is a column from the top left, so a link that looks like a button must centre its content on both axes. A browser test measures this on every main page.
 - A list of organisations, people or units without a limit inside a menu.
 - Stacking permanent creation/edit forms underneath data lists or detail panels.
 - Using `<details>` folds as a substitute for contextual drawers or dialogs.

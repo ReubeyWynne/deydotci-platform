@@ -466,7 +466,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
         await Expect(Link(mia, "Nell")).ToBeVisibleAsync();
         await Link(mia, "Nell").ClickAsync();
 
-        // Inline micro-editor for employee number works directly inside the employment section without a modal.
+        // The employee number has a small form in a popover beside it, without a modal.
         await mia.GetByRole(AriaRole.Button, new() { Name = "Set", Exact = true }).ClickAsync();
         await Submit(mia, "Set the number for the employment with Cedar from 5 Jan 2026", "Save number", ("Employee number", "EMP-42"));
         await Expect(mia.Locator(".employee-number")).ToContainTextAsync("EMP-42");
@@ -545,7 +545,7 @@ public sealed class BrowserJourneys(PlatformFixture platform) : IAsyncLifetime
           const box = control.getBoundingClientRect(), parts = [];
           const texts = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
           while (texts.nextNode()) {
-            if (texts.currentNode.parentElement.closest('.dc-visually-hidden')) continue;
+            if (texts.currentNode.parentElement.closest('.ui-visually-hidden')) continue;
             const range = document.createRange();
             range.selectNodeContents(texts.currentNode);
             parts.push(...range.getClientRects());

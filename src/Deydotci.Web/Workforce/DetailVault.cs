@@ -49,7 +49,7 @@ internal sealed partial record DetailDialogs(ShowWorker Worker, IReadOnlyList<De
 
     protected override Widget Build() => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
         CanWrite ? Shell.Drawer(Record, "Record a detail", RecordForm(), "Confidential details are encrypted at rest and stay hidden until revealed.") : null,
-        CanReveal && Held.Count > 0 ? CompactDialog(Reveal, "Reveal a confidential detail", RevealForm()).StaysOpen() : null,
+        CanReveal && Held.Count > 0 ? CompactDialog(Reveal, "Reveal a confidential detail", RevealForm()) : null,
     ]);
 
     private Widget RecordForm() => Forms.Post(new RecordWorkerDetail(Worker.Org, Worker.Worker), "Record a confidential detail", [

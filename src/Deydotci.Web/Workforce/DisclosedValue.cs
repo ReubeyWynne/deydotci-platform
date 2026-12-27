@@ -15,8 +15,8 @@ internal sealed partial record DisclosedValue(DiscloseDetail Attempt, DisclosedD
         Text(Labels.Of(Attempt.Kind), TextStyle.Small),
         Text(Detail.Value).Class("disclosed"),
         Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-            new PlainButton(Text("Copy")).Class("ui-btn ui-outline").Attr("data-copy", Detail.Value),
-            new PlainButton(Text("Hide it")).Class("ui-btn ui-ghost").On("click", new Expr($"document.getElementById('{Id}')?.replaceChildren()")),
+            Shell.Copy("Copy", Detail.Value),
+            Button("Hide it", Js($"document.getElementById('{Id}')?.replaceChildren()"), ButtonVariant.Ghost),
             Expanded(SizedBox()),
             Text($"Purpose: {Labels.Of(Attempt.Purpose)}. Recorded in audit.", TextStyle.Muted),
         ]),
@@ -38,7 +38,7 @@ public sealed record DisclosedDetailPage(ShowWorker Worker, DiscloseDetail Attem
                     Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
                         Text(Detail.Value).Class("disclosed"),
                         Row(spacing: 8, children: [
-                            new PlainButton(Text("Copy")).Class("ui-btn ui-outline").Attr("data-copy", Detail.Value),
+                            Shell.Copy("Copy", Detail.Value),
                             Shell.Go(Worker, "Hide it and go back"),
                         ]),
                     ]).Class("dc-secret-box"),

@@ -25,7 +25,7 @@ internal sealed partial record InvitationLink(InvitationIssued Invitation, strin
         Text($"Send this link to {Invitation.Name}", TextStyle.Title),
         Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
             Text(Address).Class("invitation-link"),
-            Row(spacing: 8, children: [new PlainButton(Text("Copy link")).Class("ui-btn ui-outline").Attr("data-copy", Address), Leave]),
+            Row(spacing: 8, children: [Shell.Copy("Copy link", Address), Leave]),
         ]).Class("dc-secret-box"),
         Text($"It works once, for {Invitation.ValidDays} days. Anyone who has it can join, so send it privately. You can't see it again after you leave.", TextStyle.Muted),
     ]).Class("dc-vault")));

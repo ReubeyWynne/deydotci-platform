@@ -4,20 +4,7 @@ using Deydotci.Theme;
 
 namespace Deydotci.Identity.Ui;
 
-/// <summary>A clean server-rendered hidden input without Datastar signal binding.</summary>
-internal sealed record HiddenField(string Name, string Value) : Widget
-{
-    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
-
-    protected override void RenderCore(RenderContext ctx)
-    {
-        var el = ctx.Element("input", Key, (false, false)).Attr("type", "hidden").Attr("name", Name).Attr("value", Value);
-        el.Open();
-        el.Close();
-    }
-}
-
-/// <summary>The centered editorial auth card and forms for the identity host. Every form posts natively with no script required.</summary>
+/// <summary>The centered editorial auth card and forms for the identity host. Its pages load no script at all.</summary>
 internal static class Shell
 {
     /// <summary>The layout around every page, which <c>Program.cs</c> gives to the pages' route group.</summary>
@@ -27,9 +14,6 @@ internal static class Shell
                 Link(new ShowApp(), DeydotciBrand.Wordmark(), navigation: LinkNavigation.Document).Class("dc-brand"),
                 body,
             ]).Class("dc-auth-card"),
-            Column(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
-                DeydotciTheme.ModeButton(),
-            ]).Class("dc-auth-footer"),
         ]).Class("dc-auth-frame");
 
     /// <summary>What a page puts inside the layout.</summary>
@@ -51,18 +35,19 @@ internal static class Shell
 
     private static string Ident(string key, string name) => new([.. (key + "_" + name).Where(char.IsAsciiLetterOrDigit)]);
 
-    private static Signal<string> Bind(string key, string name) => new(Ident(key, name));
-
     public static Widget Post(IRoute action, string label, IReadOnlyList<Widget?> children) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, tag: SemanticTag.Form, children: children)
-            .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
-
-    public static Widget Hidden(string key, string name, string value) => new HiddenField(name, value);
+        PostForm(action, children).Attr("aria-label", label);
 
     public static Widget Input(string key, string label, string name, string value, InputType type = default) =>
-        Field(label, TextField(Bind(key, name), type: type, name: name, required: true).Attr("value", value), key: Ident(key, name));
+        Field(label, TextField(name, type, value, required: true), key: Ident(key, name));
 
     public static Widget Submit(string label) => Row(mainAxisAlignment: MainAxisAlignment.End, children: [SubmitButton(label)]).Class("dc-form-actions");
+}
+
+/// <summary>A page of this host. No script runs here, because nothing should be able to read what someone types to sign in.</summary>
+public abstract record IdentityPage : Page
+{
+    public sealed override PageScripts Scripts => PageScripts.None;
 }
 
 /// <summary>A submitted form.</summary>
@@ -78,7 +63,7 @@ public sealed class FormInput(IFormCollection values)
 }
 
 /// <summary>A plain page for a refusal, with the matching status code.</summary>
-public sealed record MessagePage(string Heading, string Message, int Status) : Page
+public sealed record MessagePage(string Heading, string Message, int Status) : IdentityPage
 {
     public override string Title => $"{Heading} · deydotci";
     public override int StatusCode => Status;

@@ -10,9 +10,9 @@ internal static class Finder
     /// <param name="trigger">Opens the finder and loads the results for the text that it holds.</param>
     public static Widget Of(Key key, string title, string placeholder, IRoute search, Widget results, Widget? trigger = null)
     {
-        var input = TextField(new Signal<string>("_" + key.Value.Replace('-', '_')), type: InputType.Search, placeholder: placeholder, name: "q")
+        var input = TextField("q", InputType.Search, placeholder: placeholder, autocomplete: "off")
             .Attr("data-search-input", "").Attr("role", "combobox").Attr("aria-autocomplete", "list")
-            .Attr("aria-controls", key.Value + "-options").Attr("aria-expanded", "true").Attr("aria-label", title).Attr("autocomplete", "off")
+            .Attr("aria-controls", key.Value + "-options").Attr("aria-expanded", "true").Attr("aria-label", title)
             .On("input__debounce.150ms", Submit(search));
         return Column(tag: SemanticTag.Form, children: [
             trigger is null ? null : Button(trigger, onPressed: Submit(search), variant: ButtonVariant.Ghost, command: Command.ShowModal(key)).Class($"dc-bar-button {key.Value}-trigger"),

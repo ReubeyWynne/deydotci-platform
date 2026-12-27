@@ -60,7 +60,7 @@ public sealed record HomePage(SessionView Session) : Page, IAccountPage
                     new("dedicated", "Dedicated database, for this organisation alone. Our staff approve it first"),
                 ]),
                 // A random ID, not one in time order, so that nobody can guess another visitor's pending request.
-                Forms.Hidden("provision", "request", Guid.NewGuid().ToString("N")),
+                HiddenInput("request", Guid.NewGuid().ToString("N")),
                 Forms.Submit("Provision"),
             ], formKey: ProvisionDrawer, enhance: false),
             "You become its founding administrator, with access to every unit."),

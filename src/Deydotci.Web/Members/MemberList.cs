@@ -22,7 +22,7 @@ internal sealed partial record MemberEntry(MemberView Member, bool CanEnd) : Com
         Row(children: [
             Expanded(Text(Member.DisplayName, TextStyle.Title).Class("member-name")),
             Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: [
-                Shell.OpenPreselected("Grant", MembersPage.GrantDrawer, "member", Member.Id, ButtonVariant.Outline),
+                Button("Grant", () => GrantAccessForm.Member.Value = Member.Id, ButtonVariant.Outline, Command.ShowModal(MembersPage.GrantDrawer)),
                 CanEnd ? Button("End membership", variant: ButtonVariant.Ghost, command: Command.ShowModal(MemberDialogs.End(Member.Id))) : null,
             ]),
         ]).Class("dc-member-head"),
@@ -52,10 +52,10 @@ internal sealed partial record MemberDialogs(string Org, string Organisation, IR
     private Widget Revocation(MemberView member, GrantView grant) => Shell.ConfirmAction(Revoke(grant.Id), $"Revoke {grant.Role}?",
         $"Remove {grant.Role} on {grant.Scope} from {member.DisplayName}.",
         new RevokeAccess(Org), $"Revoke {grant.Role} from {member.DisplayName}", "Revoke",
-        [Forms.Hidden("revoke" + grant.Id, "member", member.Id), Forms.Hidden("revoke" + grant.Id, "grant", grant.Id)]);
+        [HiddenInput("member", member.Id), HiddenInput("grant", grant.Id)]);
 
     private Widget Ending(MemberView member) => Shell.ConfirmAction(End(member.Id), $"End membership of {member.DisplayName}?",
         $"{member.DisplayName} will immediately lose access to {Organisation}.",
         new EndMembership(Org), $"End the membership of {member.DisplayName}", "End membership",
-        [Forms.Hidden("end" + member.Id, "member", member.Id)]);
+        [HiddenInput("member", member.Id)]);
 }

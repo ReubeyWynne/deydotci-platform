@@ -87,6 +87,7 @@ public static class DeydotciTheme
         options.UseToasts();
         options.UseCommandPalette();
         options.UseTree();
+        options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
         options.AddAssets(typeof(DeydotciTheme), "Styles.theme.css", "Scripts.theme.js");
         options.AddHeadElement(Favicon);
         options.AddHeadElement($"""<link rel="preload" href="{FontPrefix}newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>""");
@@ -106,20 +107,6 @@ public static class DeydotciTheme
         return app;
     }
 
-    /// <summary>
-    /// One button that cycles the colour mode between the system's, light and dark. Hyper keeps the choice in a cookie, and
-    /// its CSS shows the icon and the name of the current mode, so the HTML is the same in every mode.
-    /// </summary>
-    public static Widget ModeButton() =>
-        Button(Row(mainAxisSize: MainAxisSize.Min, children: [
-            Mode("system", "System", DeydotciIcons.SystemMode),
-            Mode("light", "Light", IconName.Sun),
-            Mode("dark", "Dark", IconName.Moon),
-        ]), Js("hyperTheme.cycle()"), ButtonVariant.Ghost).Class("ui-icon-btn").Attr("title", "Change between the system, light and dark themes");
-
-    private static Widget Mode(string mode, string label, SvgIcon icon) =>
-        Row(mainAxisSize: MainAxisSize.Min, children: [Icon(icon), Text("Theme: " + label).Class("dc-visually-hidden")]).Class("hw-mode hw-mode-" + mode);
-
     private static Dictionary<string, byte[]> LoadFonts()
     {
         var assembly = typeof(DeydotciTheme).Assembly;
@@ -133,19 +120,5 @@ public static class DeydotciTheme
             cache[file] = copy.ToArray();
         }
         return cache;
-    }
-}
-
-/// <summary>An enabled native <c>&lt;button type="button"&gt;</c> for delegated progressive-enhancement scripts.</summary>
-public sealed record PlainButton(Widget Child) : Widget
-{
-    protected override (bool Width, bool Height) Expands(RenderContext ctx) => (false, false);
-
-    protected override void RenderCore(RenderContext ctx)
-    {
-        var el = ctx.Element("button", Key, (false, false)).Attr("type", "button");
-        el.Open();
-        RenderChild(Child, ctx.Child(new LayoutContext { BoundedWidth = false, BoundedHeight = false }));
-        el.Close();
     }
 }

@@ -69,12 +69,20 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
 
     private static ILocator Grants(IPage page) => page.Locator("#member-list").GetByRole(AriaRole.Button, new() { Name = "Revoke", Exact = true });
 
+    private static async Task GrantToBen(IPage page, string role)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = "Grant", Exact = true }).ClickAsync();
+        var form = Form(page, "Grant access");
+        // Ben's own button chose Ben, also after an earlier grant emptied the form.
+        await Expect(form.GetByLabel("Member", new() { Exact = true }).Locator("option:checked")).ToHaveTextAsync("Ben");
+        await form.GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(role);
+        await Submit(page, "Grant access", "Grant access");
+    }
+
     private async Task ChangeGrant(IPage changing)
     {
         await changing.ReloadAsync();
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
-        await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[changes % Roles.Length]);
-        await Submit(changing, "Grant access", "Grant access");
+        await GrantToBen(changing, Roles[changes % Roles.Length]);
         changes++;
         await Expect(Grants(changing)).ToHaveCountAsync(changes);
     }
@@ -227,9 +235,7 @@ public sealed class LivePages(PlatformFixture platform) : IAsyncLifetime
         await Hide(watching, true);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         changes++;
-        await changing.GetByRole(AriaRole.Button, new() { Name = "Grant access", Exact = true }).First.ClickAsync();
-        await Form(changing, "Grant access").GetByLabel("Role", new() { Exact = true }).SelectOptionAsync(Roles[2]);
-        await Submit(changing, "Grant access", "Grant access");
+        await GrantToBen(changing, Roles[2]);
         await Expect(Grants(changing)).ToHaveCountAsync(changes);
         await Task.Delay(1500, TestContext.Current.CancellationToken);
         await Expect(Grants(watching)).ToHaveCountAsync(changes - 1);

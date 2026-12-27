@@ -59,9 +59,9 @@ public sealed record TimePage(TimeView View) : Page, IOrganisationPage
 
     private Widget Approve(TimeEntryView entry) => Forms.PostInline(new ApproveWorkedTime(Org, entry.WorkerId, entry.Id),
         $"Approve {entry.Worker}, {TimeForm.Day(entry.Worked.Day)}, {TimeForm.Times(entry.Worked)}", [
-            TimeForm.Revision("approve" + entry.Id, entry),
-            Forms.Hidden("approve" + entry.Id, "day", TimeForm.Iso(View.Monday)),
-            Forms.Hidden("approve" + entry.Id, "page", View.Paging.Page.ToString(CultureInfo.InvariantCulture)),
+            TimeForm.Revision(entry),
+            HiddenInput("day", TimeForm.Iso(View.Monday)),
+            HiddenInput("page", View.Paging.Page.ToString(CultureInfo.InvariantCulture)),
             SubmitButton("Approve", ButtonVariant.Outline),
         ]);
 }
@@ -115,7 +115,7 @@ public sealed record TimeEntryPage(TimeDetailView View) : Page, IOrganisationPag
         Row(crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
             !Entry.CanApprove ? null : Forms.PostInline(new ApproveWorkedTime(Org, Entry.WorkerId, Entry.Id), "Approve this time", [
                 SubmitButton("Approve"),
-                TimeForm.Revision("approve", Entry),
+                TimeForm.Revision(Entry),
             ]),
             !Entry.CanChange ? null : Button("Correct", variant: ButtonVariant.Outline, command: Command.ShowModal(CorrectDrawer)),
             !Entry.CanChange ? null : Button("Void", variant: ButtonVariant.Ghost, command: Command.ShowModal(VoidDialog)),
@@ -130,7 +130,7 @@ public sealed record TimeEntryPage(TimeDetailView View) : Page, IOrganisationPag
         Forms.Post(new CorrectWorkedTime(Org, Entry.WorkerId, Entry.Id), "Correct this time", [
             TimeForm.Fields("correct", Entry.Worked),
             Forms.Choice("correct", "Reason", "reason", Enum.GetValues<TimeCorrection>()),
-            TimeForm.Revision("correct", Entry),
+            TimeForm.Revision(Entry),
             Entry.Status == TimeState.Approved ? Text("The corrected time needs approval again.", TextStyle.Muted) : null,
             Forms.Submit("Save correction"),
         ], formKey: CorrectDrawer));
@@ -139,7 +139,7 @@ public sealed record TimeEntryPage(TimeDetailView View) : Page, IOrganisationPag
         Forms.Post(new VoidWorkedTime(Org, Entry.WorkerId, Entry.Id), "Void this time", [
             Text("Voided time never counts again. If it was worked after all, record it again."),
             Forms.Choice("void", "Reason", "reason", Enum.GetValues<TimeVoiding>()),
-            TimeForm.Revision("void", Entry),
+            TimeForm.Revision(Entry),
             Row(mainAxisAlignment: MainAxisAlignment.End, spacing: 8, children: [
                 Button("Cancel", variant: ButtonVariant.Outline, command: Command.Close(VoidDialog)).Attr("autofocus"),
                 SubmitButton("Void time", ButtonVariant.Danger),

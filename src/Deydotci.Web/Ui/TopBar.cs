@@ -24,10 +24,10 @@ internal static class TopBar
         Row(tag: SemanticTag.Header, crossAxisAlignment: CrossAxisAlignment.Center, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.Center, children: place).Class("dc-bar-place"),
             search,
-            DeydotciTheme.ModeButton(),
+            ThemeToggle(iconOnly: true),
         ]).Class("dc-bar");
 
-    /// <summary>The viewer's own name opens the menu. A mouse also opens it by pointing, through <c>theme.js</c>.</summary>
+    /// <summary>The viewer's own name opens the menu. A mouse also opens it by pointing.</summary>
     private static Widget AccountMenu(string name) => Popover("account-menu",
         Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 8, children: [
             Icon(DeydotciBrand.Monogram, 20).Class("dc-brand-mark"),
@@ -38,7 +38,7 @@ internal static class TopBar
             Item(new ShowProfile(), "Profile"),
             Item(new ShowHome(), "Organisations"),
             Forms.PostInline(new SignOut(), "Sign out", [RawButton(Text("Sign out"), submit: true).Class("ui-menu-item")], enhance: false),
-        ]).Class("dc-account-items"), ButtonVariant.Ghost).Class("dc-account").Attr("data-hover-menu", "");
+        ]).Class("dc-account-items"), ButtonVariant.Ghost, openOnHover: true).Class("dc-account");
 
     private static Widget Item(IRoute route, string label) => Link(route, Text(label), navigation: LinkNavigation.Document).Class("ui-menu-item");
 }
