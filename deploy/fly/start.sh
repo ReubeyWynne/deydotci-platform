@@ -98,12 +98,14 @@ for domain in $EMAIL_DOMAINS; do domains+=("Auth__Providers__microsoft__Domains_
   Auth__Providers__microsoft__ClientId="$CLIENT_ID" Auth__Providers__microsoft__ClientSecret="$CLIENT_SECRET" \
   -- /usr/share/dotnet/dotnet Deydotci.Identity.dll) &
 parts+=($!)
-(cd /srv/platform && run app "${common[@]}" ASPNETCORE_URLS=http://127.0.0.1:5120 Wolverine__Solo=true \
-  Identity__Issuer="$identity" Providers__microsoft=Microsoft \
-  ConnectionStrings__Platform="Host=127.0.0.1;Database=deydotci;Username=platform;Password=$(< $secrets/platform.password)" \
-  Keys__Address=https://127.0.0.1:8200 Keys__RoleId=deydotci Keys__SecretId="$(< $secrets/openbao/secret-id)" \
-  SSL_CERT_FILE=$secrets/openbao/tls.crt \
-  -- /usr/share/dotnet/dotnet Deydotci.Platform.dll) &
+platform=("${common[@]}" ASPNETCORE_URLS=http://127.0.0.1:5120 Wolverine__Solo=true
+  Identity__Issuer="$identity" Providers__microsoft=Microsoft
+  ConnectionStrings__Platform="Host=127.0.0.1;Database=deydotci;Username=platform;Password=$(< $secrets/platform.password)"
+  Keys__Address=https://127.0.0.1:8200 Keys__RoleId=deydotci Keys__SecretId="$(< $secrets/openbao/secret-id)"
+  SSL_CERT_FILE=$secrets/openbao/tls.crt)
+# platform.sh runs the API's commands with these settings.
+printf '%s\0' "${platform[@]}" > /run/deydotci/platform.settings
+(cd /srv/platform && run app "${platform[@]}" -- /usr/share/dotnet/dotnet Deydotci.Platform.dll) &
 parts+=($!)
 (cd /srv/web && run app "${common[@]}" ASPNETCORE_URLS=http://127.0.0.1:5100 PublicAddress="$pages" Api__Address=http://127.0.0.1:5120 \
   Identity__Issuer="$identity" Identity__Secret="$(< $secrets/web.secret)" \
