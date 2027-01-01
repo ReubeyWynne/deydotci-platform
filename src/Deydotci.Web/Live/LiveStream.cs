@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 namespace Deydotci.Web.Live;
 
 /// <summary>The page that a stream belongs to, and the areas of its organisation that can change what it shows.</summary>
-internal sealed record LivePage(string Organisation, IRoute Address, IReadOnlyCollection<string> Areas);
+internal sealed record LivePage(string Organisation, IRoute Address, IReadOnlyCollection<string> Areas, IReadOnlyCollection<string>? Resources = null);
 
 /// <summary>
 /// Marks the endpoint of a live stream. A browser repeats these requests by itself, so they don't count as activity of
@@ -64,7 +64,7 @@ internal sealed class LiveStream(Changes changes, ViewerReads reads, IHostApplic
         // The first event sends the response's headers, which carry a renewed cookie. A browser that has just opened the page
         // states no ID, and then the first answer always becomes a patch.
         yield return Patch.None.WithId(shown ??= "new");
-        using var viewer = changes.Watch(page.Organisation, page.Areas);
+        using var viewer = changes.Watch(page.Organisation, page.Areas, page.Resources);
         using var end = CancellationTokenSource.CreateLinkedTokenSource(aborted, host.ApplicationStopping);
         end.CancelAfter(LifeOf(await http.GetTokenAsync("expires_at"), clock.GetUtcNow(), Random.Shared.NextDouble()));
         while (!end.IsCancellationRequested)

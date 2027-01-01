@@ -1,3 +1,4 @@
+using JasperFx.Events;
 using Marten;
 using Marten.Services;
 
@@ -8,9 +9,12 @@ public sealed class CommitListener(ChangeSender sender) : DocumentSessionListene
 {
     public override Task AfterCommitAsync(IDocumentSession session, IChangeSet commit, CancellationToken token)
     {
-        sender.Changed(session.TenantId, commit.GetEvents().Select(stored => stored.EventType)
-            .Concat(commit.Inserted.Concat(commit.Updated).Select(document => document.GetType()))
-            .Concat(commit.Deleted.Select(deletion => deletion.DocumentType)));
+        sender.Changed(session.TenantId, commit.GetEvents().Select(stored => new Touched(stored.EventType, StreamOf(stored)))
+            .Concat(commit.Inserted.Concat(commit.Updated).Select(document => new Touched(document.GetType())))
+            .Concat(commit.Deleted.Select(deletion => new Touched(deletion.DocumentType))));
         return Task.CompletedTask;
     }
+
+    /// <summary>The stream's ID in the form that its own events use, or null for an event that has none.</summary>
+    private static string? StreamOf(IEvent stored) => stored.StreamId != Guid.Empty ? stored.StreamId.ToString("N") : string.IsNullOrEmpty(stored.StreamKey) ? null : stored.StreamKey;
 }

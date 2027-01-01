@@ -18,6 +18,8 @@ public sealed class ChangeSender(SignalConnections connections, ILogger<ChangeSe
 
     public void Changed(string tenant, IEnumerable<Type> types) => pending.Add(new(false, [.. ChangeAreas.Of(tenant, types)]));
 
+    public void Changed(string tenant, IEnumerable<Touched> touched) => pending.Add(new(false, [.. ChangeAreas.Of(tenant, touched)]));
+
     protected override async Task ExecuteAsync(CancellationToken stopping)
     {
         while (true)

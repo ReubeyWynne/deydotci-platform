@@ -7,13 +7,15 @@ public readonly record struct ChangeSet(bool Everything, IReadOnlyCollection<Cha
 
 /// <summary>
 /// Collects changes until one reader takes them. It is a set and not a queue, so a slow reader costs no more memory than
-/// one entry for each area of each organisation.
+/// a fixed number of resources for each area of each organisation. Past that number, or with a change of the whole area, it
+/// keeps only the area.
 /// </summary>
 public sealed class PendingChanges
 {
     private readonly Lock gate = new();
     private readonly Channel<bool> ready = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
-    private HashSet<Change> changes = [];
+    // A null set means that the whole area changed.
+    private Dictionary<(string Tenant, ChangeArea Area), HashSet<string>?> changes = [];
     private bool everything;
 
     public void Add(ChangeSet more)
@@ -22,9 +24,19 @@ public sealed class PendingChanges
         lock (gate)
         {
             everything |= more.Everything;
-            changes.UnionWith(more.Changes);
+            foreach (var change in more.Changes) Merge(change);
         }
         ready.Writer.TryWrite(true);
+    }
+
+    private void Merge(Change change)
+    {
+        var key = (change.Tenant, change.Area);
+        if (!changes.TryGetValue(key, out var resources))
+            changes[key] = change.Resource is null ? null : [change.Resource];
+        else if (resources is null) return;
+        else if (change.Resource is null || resources.Count >= ChangeMessage.ResourcesPerArea && !resources.Contains(change.Resource)) changes[key] = null;
+        else resources.Add(change.Resource);
     }
 
     /// <summary>Waits until something has changed.</summary>
@@ -39,7 +51,8 @@ public sealed class PendingChanges
     {
         lock (gate)
         {
-            var taken = new ChangeSet(everything, changes);
+            var taken = new ChangeSet(everything, [.. changes.SelectMany(entry => entry.Value is null
+                ? [new Change(entry.Key.Tenant, entry.Key.Area)] : entry.Value.Select(resource => new Change(entry.Key.Tenant, entry.Key.Area, resource)))]);
             (everything, changes) = (false, []);
             return taken;
         }
