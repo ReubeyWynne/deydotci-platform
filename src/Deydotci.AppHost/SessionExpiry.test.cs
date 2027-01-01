@@ -12,15 +12,12 @@ namespace Deydotci.AppHost;
 
 /// <summary>
 /// What a person sees when their session ends on an open Hyper page. The page is <c>Deydotci.Web/Lab/SessionLab.cs</c>.
-/// The explicit tests state what hyperwidgets issue 227 asks for and fail today, so they run only on request:
-/// <c>dotnet inlay test --project Deydotci.AppHost -- --explicit only</c>.
 /// </summary>
 [Collection(BrowserTests.Name)]
 [Trait("Category", "slow")]
 public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
 {
-    private const string Handled = "/lab/session?handled=true&keepDraft=false", HandledWithDraft = "/lab/session?handled=true&keepDraft=true",
-        AuthorizeOnly = "/lab/session?handled=false&keepDraft=false";
+    private const string Plain = "/lab/session?keepDraft=false", WithDraft = "/lab/session?keepDraft=true";
 
     /// <summary>Long enough for a retry that Datastar makes after one second, and for the one that follows two seconds later.</summary>
     private static readonly TimeSpan TwoRetries = TimeSpan.FromSeconds(4);
@@ -35,7 +32,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         await platform.ClosePeopleAsync();
     }
 
-    private static ILocator Notice(IPage page) => page.GetByText("Your session has ended.");
+    private static ILocator Notice(IPage page) => page.GetByText("Your session has ended");
 
     private int Sent(string method, string path) => requests.Count(request => request.StartsWith($"{method} {path}", StringComparison.Ordinal));
 
@@ -75,95 +72,59 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         """);
 
     [Fact]
-    public async Task ACommandLeadsToSignInAndBackToTheSameUrl()
+    public async Task ACommandIsSentOnceAndLeadsToSignInAndBackToTheSameUrl()
     {
-        var (ada, account) = await OpenUntilTheSessionEnds(Handled);
+        var (ada, account) = await OpenUntilTheSessionEnds(WithDraft);
         await ForgetOtherSessions(ada);
-        var answer = await ada.RunAndWaitForResponseAsync(() => ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync(), "**/lab/session/note/**");
-        Assert.Equal(200, answer.Status);
-        await SignInAgain(ada, account, Handled);
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync();
+        await SignInAgain(ada, account, WithDraft);
         await Expect(ada.GetByText("Nothing saved")).ToBeVisibleAsync();
         Assert.Equal(1, Sent("POST", "/lab/session/note"));
+        // The browser stored the note, so it is still there and can be saved now.
+        await Expect(ada.GetByLabel("Note")).ToHaveValueAsync("Unsaved words");
+        await ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync();
+        await Expect(ada.GetByText("Saved: Unsaved words")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ACommandAsksBeforeTheSignInDiscardsAnUnsavedNote()
+    {
+        var (ada, account) = await OpenUntilTheSessionEnds(Plain);
+        await ForgetOtherSessions(ada);
+        var (questions, leave) = (new List<string>(), false);
+        ada.Dialog += async (_, dialog) =>
+        {
+            questions.Add(dialog.Message);
+            await (leave ? dialog.AcceptAsync() : dialog.DismissAsync());
+        };
+        var save = ada.GetByRole(AriaRole.Button, new() { Name = "Save note" });
+        await ada.RunAndWaitForResponseAsync(() => save.ClickAsync(), "**/lab/session/note");
+        await Expect(ada.GetByLabel("Note")).ToHaveValueAsync("Unsaved words");
+        await Task.Delay(TwoRetries, TestContext.Current.CancellationToken);
+        Assert.Equal(1, Sent("POST", "/lab/session/note"));
+        Assert.Contains("discards your unsaved note", Assert.Single(questions), StringComparison.Ordinal);
+
+        leave = true;
+        await save.ClickAsync();
+        await SignInAgain(ada, account, Plain);
     }
 
     [Fact]
     public async Task ALiveStreamEndsWithALinkToSignInAndDoesNotReconnect()
     {
-        var (ada, account) = await OpenUntilTheSessionEnds(Handled);
+        var (ada, account) = await OpenUntilTheSessionEnds(Plain);
         await Expect(Notice(ada)).ToBeVisibleAsync();
         await Expect(ada.GetByLabel("Note")).ToHaveValueAsync("Unsaved words");
         var last = await ada.Locator("#lab-tick").InnerTextAsync();
         await HideAndShow(ada);
         await Task.Delay(TwoRetries, TestContext.Current.CancellationToken);
         await Expect(ada.Locator("#lab-tick")).ToHaveTextAsync(last);
-        Assert.Equal(0, Sent("GET", "/lab/session/live"));
+        // Showing the tab again can ask once more, and the answer without content ends that.
+        Assert.InRange(Sent("GET", "/lab/session/live"), 0, 1);
 
         await ForgetOtherSessions(ada);
         await Link(ada, "Sign in again").ClickAsync();
-        await SignInAgain(ada, account, Handled);
+        await SignInAgain(ada, account, Plain);
         await Expect(Notice(ada)).ToHaveCountAsync(0);
-    }
-
-    [Fact]
-    public async Task ANoteThatTheBrowserStoresSurvivesSignIn()
-    {
-        var (ada, account) = await OpenUntilTheSessionEnds(HandledWithDraft);
-        await ForgetOtherSessions(ada);
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync();
-        await SignInAgain(ada, account, HandledWithDraft);
-        await Expect(ada.GetByLabel("Note")).ToHaveValueAsync("Unsaved words");
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync();
-        await Expect(ada.GetByText("Saved: Unsaved words")).ToBeVisibleAsync();
-    }
-
-    /// <summary>Fails until hyperwidgets issue 239 is fixed.</summary>
-    [Fact(Explicit = true)]
-    public async Task WithAuthorizeAloneACommandLeadsToSignIn()
-    {
-        var (ada, account) = await OpenUntilTheSessionEnds(AuthorizeOnly);
-        await ForgetOtherSessions(ada);
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync();
-        await SignInAgain(ada, account, AuthorizeOnly);
-    }
-
-    /// <summary>Fails until hyperwidgets issue 240 is fixed.</summary>
-    [Fact(Explicit = true)]
-    public async Task WithAuthorizeAloneACommandIsSentOnce()
-    {
-        var (ada, _) = await OpenUntilTheSessionEnds(AuthorizeOnly);
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync();
-        await Task.Delay(TwoRetries, TestContext.Current.CancellationToken);
-        Assert.Equal(1, Sent("POST", "/lab/session/note"));
-    }
-
-    /// <summary>Fails until hyperwidgets issue 241 is fixed.</summary>
-    [Fact(Explicit = true)]
-    public async Task WithAuthorizeAloneALiveStreamEnds()
-    {
-        var (ada, _) = await OpenUntilTheSessionEnds(AuthorizeOnly);
-        var last = await ada.Locator("#lab-tick").InnerTextAsync();
-        await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
-        await Expect(ada.Locator("#lab-tick")).ToHaveTextAsync(last);
-    }
-
-    /// <summary>Fails until hyperwidgets issue 241 is fixed.</summary>
-    [Fact(Explicit = true)]
-    public async Task WithAuthorizeAloneALiveStreamDoesNotReconnectInALoop()
-    {
-        var (ada, _) = await OpenUntilTheSessionEnds(AuthorizeOnly);
-        await HideAndShow(ada);
-        await Task.Delay(TwoRetries, TestContext.Current.CancellationToken);
-        Assert.InRange(Sent("GET", "/lab/session/live"), 0, 1);
-    }
-
-    /// <summary>Fails until hyperwidgets issue 242 is fixed.</summary>
-    [Fact(Explicit = true)]
-    public async Task AnUnsavedNoteSurvivesSignIn()
-    {
-        var (ada, account) = await OpenUntilTheSessionEnds(Handled);
-        await ForgetOtherSessions(ada);
-        await ada.GetByRole(AriaRole.Button, new() { Name = "Save note" }).ClickAsync();
-        await SignInAgain(ada, account, Handled);
-        await Expect(ada.GetByLabel("Note")).ToHaveValueAsync("Unsaved words");
     }
 }

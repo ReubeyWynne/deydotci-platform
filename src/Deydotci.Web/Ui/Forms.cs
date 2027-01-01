@@ -25,27 +25,33 @@ internal static class Forms
             enhance ? ErrorSlot(errorKey) : null,
             enhance ? HiddenInput("_err", errorKey) : null,
             .. children,
-        ], spacing: 14).Attr("aria-label", label);
+        ], spacing: 14, key: formKey is null ? null : FormKey(formKey)).Attr("aria-label", label);
 
-        return enhance
-            ? form.On("submit__prevent", Hyper.Widgets.Submit(action))
-            : form;
+        return enhance ? form.Enhanced(action) : form;
     }
 
     /// <summary>A compact form of hidden fields and one button, laid out as a row so it fits inside a ledger row.</summary>
     public static Widget PostInline(IRoute action, string label, IReadOnlyList<Widget?> children, bool enhance = true)
     {
-        var form = Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, tag: SemanticTag.Form, children: children)
-            .Attr("method", "post").Attr("action", action.Url).Attr("aria-label", label);
+        var form = PostForm(action, [Row(mainAxisSize: MainAxisSize.Min, crossAxisAlignment: CrossAxisAlignment.Center, spacing: 6, children: children)])
+            .Attr("aria-label", label);
 
-        return enhance
-            ? form.On("submit__prevent", Hyper.Widgets.Submit(action))
-            : form;
+        return Row(mainAxisSize: MainAxisSize.Min, children: [enhance ? form.Enhanced(action) : form]);
     }
 
-    /// <summary>A text, date or time field. No field here binds a signal, because a request can carry every signal of its page.</summary>
-    public static Widget Input(string key, string label, string name, string? value = null, bool required = true, InputType type = default, string? hint = null, string? placeholder = null) =>
-        Field(label, TextField(name, type, value, placeholder, required: required), hint, key: Ident(key, name));
+    /// <summary>Sends the fields through Datastar, so that the answer can be a patch.</summary>
+    private static Widget Enhanced(this Widget form, IRoute action) => form.On(Events.Submit, Hyper.Widgets.Submit(action), EventModifiers.Prevent);
+
+    /// <summary>The element of the form in an overlay, or of any other form with a key of its own.</summary>
+    private static Key FormKey(Key owner) => owner.Value + "-form-element";
+
+    /// <summary>A number, date or time field. The type of its value picks the input.</summary>
+    public static Widget Input<T>(string key, string label, string name, T? value, bool required = true, string? hint = null) where T : struct, IFormattable =>
+        Field(label, InputField(name, value, required: required), hint, key: Ident(key, name));
+
+    /// <summary>A text field. No field here binds a signal, because a request can carry every signal of its page.</summary>
+    public static Widget Input(string key, string label, string name, string? value = null, bool required = true, string? hint = null) =>
+        Field(label, TextField(name, value: value, required: required), hint, key: Ident(key, name));
 
     /// <summary>A required field for confidential text, which the browser neither remembers nor sends to a spelling service.</summary>
     public static Widget Confidential(string key, string label, string name) =>
@@ -80,7 +86,7 @@ internal static class Forms
             SubmitButton("Search", ButtonVariant.Outline),
             .. filters.Select(filter => filter is null ? null : SizedBox(width: 160, child: filter.On("change", Hyper.Widgets.Submit(list)))),
         ])).Attr("method", "get").Attr("action", list.Url).Attr("aria-label", label)
-            .On("submit__prevent", Hyper.Widgets.Submit(list));
+            .Enhanced(list);
 
     /// <summary>One value of a closed list, or all of them.</summary>
     public static Widget Filter<T>(string label, string name, string all, string? value) where T : struct, Enum =>
@@ -92,15 +98,11 @@ internal static class Forms
 
     /// <summary>
     /// The part that every accepted form adds to its patch: it closes the form's overlay and empties the form, makes a live
-    /// list read again, and says <paramref name="message"/>.
+    /// list read again, and says <paramref name="message"/>. A patch keeps what a person typed, so only the reset stops the
+    /// next record from starting with the last one's values.
     /// </summary>
     public static Patch Accepted(string message, Key? overlay = null) =>
-        (overlay is { } form ? Patch.Run(Command.Close(form)) + Empty(form) : Patch.None) + LiveRegion.ReadAgain() + Shell.ToastPatch(message);
-
-    /// <summary>A patch keeps what a person typed, so only a reset stops the next record from starting with the last one's values.</summary>
-#pragma warning disable HW0004 // A key holds only letters, digits, hyphens and underscores.
-    private static Patch Empty(Key overlay) => Patch.Script($"document.querySelector('[id=\"{overlay.Value}\"] form')?.reset()");
-#pragma warning restore HW0004
+        (overlay is { } form ? Patch.Run(Command.Close(form)) + Patch.ResetForm(FormKey(form)) : Patch.None) + LiveRegion.ReadAgain() + Shell.ToastPatch(message);
 
     /// <summary>
     /// An ID that the form carries, so that a repeated submission finds the first one's work. It is in time order, which

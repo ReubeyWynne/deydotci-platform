@@ -1,12 +1,14 @@
 @layer hw.app {
-  .dc-bar {
-    position: fixed;
+  /* The bar stays on the screen while the page scrolls. Hyper's frame would scroll its header away. */
+  .dc-bar,
+  [data-hw-part='app-shell-bar'] {
+    --hw-shell-bar-padding: 12px;
+    position: sticky;
     top: 0;
-    left: 0;
     z-index: 10;
-    width: 100%;
+    justify-content: center;
     height: var(--dc-bar-height);
-    padding: 0 12px;
+    padding-inline: 12px;
     background: var(--ui-surface);
     border-bottom: 1px solid var(--ui-border);
   }
@@ -31,18 +33,12 @@
     }
   }
   @media (max-width: 639.98px) {
-    .dc-account > .ui-popover {
+    .dc-account > [popover] {
       position-area: none;
       inset: auto 8px 8px;
       width: auto;
       max-width: none;
       margin: 0;
-    }
-  }
-
-  @media (max-width: 760px) {
-    .dc-bar {
-      gap: 0;
     }
   }
 }

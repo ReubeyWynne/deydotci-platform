@@ -25,7 +25,7 @@ internal sealed partial record OutdatedForm(string Drawn, string Message, IRoute
     public static OutdatedForm For(IEnumerable<ChoiceOption> options, string message, IRoute page) => new(Fingerprint.Of(options), message, page);
 
     /// <summary>Tells the open page what its form would offer now.</summary>
-    public static Patch Compare(IEnumerable<ChoiceOption> options) => Patch.Signals(new CurrentOffer { Fingerprint = Fingerprint.Of(options) });
+    public static LivePart Compare(IEnumerable<ChoiceOption> options) => new(Patch.Signals(new CurrentOffer { Fingerprint = Fingerprint.Of(options) }), 200);
 
     protected override Widget Build() =>
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [

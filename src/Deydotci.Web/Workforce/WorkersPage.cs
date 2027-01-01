@@ -21,7 +21,7 @@ public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page, 
 
     protected override Widget Scaffold() => Shell.Content(
         [
-            LiveRegion.Of(Stream, [
+            LiveRegion.Of(Stream, Fingerprint.Of(View), [
                 Forms.Search(new ListWorkers(Address.Org), "Search workers", "Search name, unit, or employer…", Address.Q),
                 Table(),
                 !CanRegister ? null : Shell.Drawer(RegisterDrawer, "Register a worker", Form(),
@@ -35,11 +35,20 @@ public sealed record WorkersPage(ListWorkers Address, WorkersView View) : Page, 
             !CanRegister ? null : Button("Register worker", variant: ButtonVariant.Primary, command: Command.ShowModal(RegisterDrawer)),
         ]);
 
-    /// <summary>Something that this page shows has changed.</summary>
-    internal Patch Changed() => Patch.Widgets(Table()) + OutdatedForm.Compare(Form().Offer);
+    /// <summary>
+    /// Something that this page shows has changed. The kit's list can't patch one row, so a change to a worker sends the
+    /// table, and a change to the form's choices leaves it alone.
+    /// </summary>
+    internal IEnumerable<LivePart> Changed(WorkersView? before)
+    {
+        if (before is null || before.Paging.Total != View.Paging.Total || before.Paging.Page != View.Paging.Page
+            || !before.Rows.Select(Fingerprint.Of).SequenceEqual(View.Rows.Select(Fingerprint.Of)))
+            yield return new(Patch.Widgets(Table()), LivePatches.Room);
+        yield return OutdatedForm.Compare(Form().Offer);
+    }
 
     /// <summary>The viewer searched. The page then follows the new search instead of the old one.</summary>
-    internal Patch Searched() => Patch.Widgets(Table(), LiveRegion.Opener(Stream));
+    internal Patch Searched() => Patch.Widgets(Table(), LiveRegion.Opener(Stream, Fingerprint.Of(View)));
 
     internal RegisterWorkerForm Form() => new(Address, View.WritableUnits, View.Employers, Forms.NewId());
 
@@ -79,7 +88,7 @@ internal sealed partial record RegisterWorkerForm(ListWorkers Address, IReadOnly
                 Forms.Input("worker", "Name", "name"),
                 Forms.Employers("worker", Employers),
                 Forms.Units("worker", "Unit", "unit", Units),
-                Forms.Input("worker", "First day", "first-day", type: InputType.Date),
+                Forms.Input<DateOnly>("worker", "First day", "first-day", null),
                 HiddenInput("worker", Worker),
                 Forms.Submit("Register worker"),
             ], formKey: WorkersPage.RegisterDrawer),

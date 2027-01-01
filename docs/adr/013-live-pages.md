@@ -13,7 +13,7 @@ A list on an open page went out of date until someone reloaded it. The pages and
 1. **The API sends only which areas of which organisation changed, and optionally which resources.** A signal holds no data, so it can't show anybody what they may not see. `ChangeAreas` names the area of every stored event and document. A type that nobody has listed counts for every area. A resource is the opaque ID of the event stream that a commit wrote to. It lets a page about one worker or one player ignore changes to everyone else.
 2. **Signals leave after the commit, through `pg_notify` in the control plane's database.** Marten calls `CommitListener` after each commit to an organisation's storage. `ChangeSender` then sends at most every 50 milliseconds on a connection of its own. Every copy of the API listens on one connection.
 3. **Each copy of the pages holds one signal stream, `GET /api/signals`.** It uses a token of its own from the identity host. The token has the scope `signals` and names no person, so it opens nothing else.
-4. **Each live page then reads again as its own viewer.** `LiveStream` sends a patch only when the answer has changed. No copy keeps anything that another one needs, so a browser can reconnect to any copy.
+4. **Each live page then reads again as its own viewer.** `LiveStream` sends a patch only when the answer differs from what the page shows. No copy keeps anything that another one needs, so a browser can reconnect to any copy. A copy remembers its latest answers for six minutes only to keep the next patch small.
 5. **Every stream ends in the last seconds of its access token and starts again with a read.** The new request renews the token. It also repairs a lost signal, and it removes a grant that ran out by its date.
 
 ## Rules for a live page
@@ -22,8 +22,13 @@ A list on an open page went out of date until someone reloaded it. The pages and
 - Only the stream patches a live list. A search replaces the stream, and a saved form starts it again, so it reads at once. The handler of a form therefore doesn't need to know which search or page of the list is open.
 - An open dialog stays open through a patch, because the browser owns its `open` attribute.
 - A viewer has one mark and no queue. It reads at most once a second, and one copy of the pages runs at most 4 of these reads at a time, so that they don't delay the pages that people open.
+- **A patch holds only what changed.** The members list sends the members who changed or left. It sends the whole list when somebody joins or the order changes, because an insertion that arrives twice would show that person twice. The kit's `DataList` has no patch for one row, so the workforce page sends its table.
+- **A page sends the fingerprint of the answer that it shows**, in the signal `shown`. A stream that opens therefore sends nothing until the answer differs.
+- **No patch is larger than 64 KiB**, because Hyper refuses a larger one on a protected stream. `LivePatches` splits a long list into several patches, and the signal stays at `new` until the last one has arrived.
+- **A list has one dialog, and not one for each row.** The button asks the server for its content. 25 members with two grants each used to need 181 KB of dialogs in each patch.
+- The streams carry `[Authorize, SessionStream]`, so Hyper ends them with the session. `LiveSessions` sets Hyper's limit for one stream to six minutes, because our own streams end and reconnect within five.
 - When the session is over, the page shows a link to sign in and keeps what the person was typing. A viewer who lost access loses the content too.
-- The last patch of a stream carries the ID `over`. Datastar can ask once more with that ID, when it reads the end of the stream before it has dropped the replaced element. It then gets an answer without content, which is the only thing that always stops it.
+- The last patch of a stream is `Patch.End`. Datastar can ask once more, when it reads the end of the stream before it has dropped the replaced element. Hyper then answers without content, which is the only answer that stops it.
 - A stream request doesn't count as activity. The cookie keeps the time of the last other request, so a page that stays open doesn't extend the 12-hour limit. Deyci hasn't decided this yet, and `Session.NoteActivity` is the only place to change.
 - The page works without the stream, and without script.
 
@@ -44,6 +49,9 @@ The code has one part for each job:
 | `Changes` | Receives the signals and marks the open pages that they concern |
 | `ViewerReads` | Reads from the API as the viewer, with a limit for the whole host |
 | `LiveStream` | Decides when a page reads, when it gets a patch and when its stream ends |
+| `LivePatches` | Packs the parts of a change into patches that Hyper accepts |
+| `LiveSessions` | Sets how Hyper ends a stream with its session |
+| `MemberListChanges` | Finds the members who changed |
 | `LiveRegion` | Draws the part of the page that needs access, and opens the stream |
 | `OutdatedForm` | Says when the choices of a form are out of date |
 | The page, such as `WorkersPage` | Decides which of its components a change patches |
@@ -70,7 +78,7 @@ The code has one part for each job:
 
 ## Measurements
 
-`scripts/load` measured this on 22 December 2026, on a machine with four cores. The two copies of the pages, the two of the API, the identity host, the proxy and PostgreSQL shared three of them. The figures show how the design behaves and not what a larger setup can carry. Since then, a stream also sends one patch when a page opens, which these figures leave out.
+`scripts/load` measured this on 22 December 2026, on a machine with four cores. The two copies of the pages, the two of the API, the identity host, the proxy and PostgreSQL shared three of them. The figures show how the design behaves and not what a larger setup can carry. The patches have become smaller since then, and these figures leave that out.
 
 | Measure | Target | Result |
 |---|---|---|

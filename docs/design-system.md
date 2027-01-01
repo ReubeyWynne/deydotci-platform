@@ -84,6 +84,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - Non-Datastar requests (disabled JS, direct HTTP clients, integration tests) keep full-page POST-redirect-GET semantics and exact HTTP status codes.
 
 ### 4.3 Zero form-wiping error pages
+- `Forms.Accepted` closes the overlay of a saved form and empties it with Hyper's `Patch.ResetForm`.
 - When a Datastar form submission fails (400/403/409/422), `RefusalPages` returns a `Patch` targeting the form's keyed inline alert slot (`role="alert"`) **without closing the drawer or discarding what the user typed**.
 - One-click inline actions that fail surface a `Status.Danger` toast.
 - Step-up (`RefusalKind.StepUp`) and sign-in policy refusals (`RefusalKind.SignInPolicy`) keep explicit recovery links to the right provider.
@@ -102,8 +103,8 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 - **One layout draws the chrome.** `Program.cs` gives `Shell.Layout` to the pages' route group, and a page returns only `Shell.Content`. A page of an organisation implements `IOrganisationPage`, so the layout knows the organisation and the current area. The identity host has its own layout.
 - **The top bar says who and where.** The signed-in person's display name opens a menu with Profile, Organisations and Sign out. A mouse opens it by pointing, and a tap or click also works. Beside it, the organisation's name opens the organisation picker. The search and the colour mode are square icon buttons on the right.
 - **The organisation picker searches on the server.** It shows at most ten organisations and says when there are more, because one person can belong to very many. Enter opens the best match. No page loads the whole list, except the list of organisations on the home page.
-- **Areas move with the screen.** They are a rail beside the page, and a bar at the bottom on a screen of `760px` or less. There is no menu button.
-- **Phones keep frequent actions near the thumb** (`<= 760px`). All of the page's actions float together above the areas in one rounded cluster. The account menu and the pickers open at the bottom edge, and the pickers are Hyper's own bottom sheets.
+- **Areas move with the screen.** Hyper's `AppShellFrame` draws them as a rail beside the page, and as a bar at the bottom of a screen narrower than `900px`. There is no menu button. `Shell.hyper.css` only keeps the top bar and the rail in view while the page scrolls.
+- **Phones keep frequent actions near the thumb** (`< 900px`). All of the page's actions float together above the areas in one rounded cluster. The account menu and the pickers open at the bottom edge, and the pickers are Hyper's own bottom sheets.
 - **`⌘K` / `Ctrl+K` search**: Jump to any area of the open organisation, or to another organisation, without touching the mouse.
 - **Hierarchical `Kit.Tree`**: Render the organisation chart as an accessible WAI-ARIA tree with arrow-key navigation and contextual `+ Sub-unit` buttons that pre-select the parent unit in the drawer.
 - **Lists search on the server.** `Forms.Search` sends `?q=` while the person types, and searches every page of the list. A filter in the browser would see only the page that is open.
@@ -116,7 +117,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 Use the first of these that can express it:
 1. **A Hyper widget or its arguments** set layout: `Row`, `Column`, `Wrap`, `AutoGrid`, `Split`, `Container`, `spacing`. `Shell.Section`, `LedgerRow`, `Ruled` and `Kpis` hold the shapes that pages repeat.
 2. **A token** in `DeydotciTheme.Theme` sets a colour, size or font that the kit reads.
-3. **A class in a `*.hyper.css` file** beside the widget sets hover, state and narrow-screen styles. The build collects these files. Put the rules in `@layer hw.app`, and start each class with `dc-`. `DeydotciTheme.hyper.css` holds what both hosts share, and `Ui/Shell.hyper.css` holds the frame.
+3. **A class in a `*.hyper.css` file** beside the widget sets hover, state and narrow-screen styles. The build collects these files. Put the rules in `@layer hw.app`, and start each class with `dc-`. `DeydotciTheme.hyper.css` holds what both hosts share, and `Ui/Shell.hyper.css` holds what Hyper's frame leaves to this app. Select a part of the kit by its `data-hw` or `data-hw-part` name, and never by a `ui-` class.
 
 In the `Build` of a compiled (`partial`) component, don't chain `.Class(...)` onto a helper that already adds a class, such as `Shell.Section` or the kit's `Tabular`. Template verification fails in development. Move that widget into a method of the component.
 

@@ -12,10 +12,10 @@ internal static class TimeForm
 
     /// <summary>The time zone and a change of the clocks rarely need an answer, so they stay folded away.</summary>
     public static Widget Fields(string key, WorkedView? worked = null) => Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
-        Pair(Forms.Input(key, "Day", "day", worked is null ? null : TimeText.Iso(worked.Day), type: InputType.Date),
-            Forms.Input(key, "Break in minutes", "break", (worked?.BreakMinutes ?? 0).ToString(CultureInfo.InvariantCulture), type: InputType.Number)),
-        Pair(Forms.Input(key, "Start", "start", worked is null ? null : TimeText.Clock(worked.Start), type: InputType.Time),
-            Forms.Input(key, "End", "end", worked is null ? null : TimeText.Clock(worked.End), type: InputType.Time)),
+        Pair(Forms.Input(key, "Day", "day", worked?.Day),
+            Forms.Input(key, "Break in minutes", "break", (int?)(worked?.BreakMinutes ?? 0))),
+        Pair(Forms.Input(key, "Start", "start", worked?.Start),
+            Forms.Input(key, "End", "end", worked?.End)),
         Text("For a night shift, enter the day on which it began.", TextStyle.Muted),
         Fold.Of("Time zone and clock changes", key + "zone", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
             Forms.Input(key, "Time zone", "zone", worked?.TimeZone ?? UsualTimeZone),

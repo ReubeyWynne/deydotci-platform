@@ -2,6 +2,7 @@ using Deydotci.Web.Client;
 using Deydotci.Web.Joining;
 using Deydotci.Web.Live;
 using Deydotci.Web.Ui;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Deydotci.Web.Members;
 
@@ -19,13 +20,38 @@ public sealed partial record ListMembers(string Org, int? Page = null, string? Q
 [Route("GET /orgs/{Org}/members/live")]
 public sealed partial record WatchMembers(string Org, int? Page = null, string? Q = null)
 {
-    [LiveStream]
-    internal static IResult Handle(WatchMembers route, HttpContext http, IPlatformApi api, LiveStream live)
+    [Authorize, SessionStream, LiveStream]
+    internal static IResult Handle(WatchMembers route, HttpContext http, Signals signals, IPlatformApi api, LiveStream live)
     {
         var address = new ListMembers(route.Org, route.Page, route.Q);
-        return live.Follow(http, new(route.Org, address, [Areas.Access, Areas.Organisation]),
+        return live.Follow(http, signals, new(route.Org, address, [Areas.Access, Areas.Organisation]),
             read: cancellation => api.ListMembers(route.Org, route.Page, route.Q, cancellation),
-            show: view => new MembersPage(address, view).Changed());
+            show: (before, view) => new MembersPage(address, view).Changed(before));
+    }
+}
+
+/// <summary>
+/// Asks before a grant is revoked, or before a membership ends when there is no grant. It fills and opens the page's one
+/// dialog, so the list needs no dialog for each of its buttons. It takes the address of the list, because that is where the
+/// viewer saw the member.
+/// </summary>
+[Route("GET /orgs/{Org}/members/{Member}/confirm")]
+public sealed partial record ConfirmMemberChange(string Org, string Member, string? Grant = null, int? Page = null, string? Q = null)
+{
+    internal static ConfirmMemberChange Revoke(ListMembers list, string member, string grant) => new(list.Org, member, grant, list.Page, list.Q);
+
+    internal static ConfirmMemberChange End(ListMembers list, string member) => new(list.Org, member, null, list.Page, list.Q);
+
+    public static async Task<IResult> Handle(ConfirmMemberChange route, IPlatformApi api, CancellationToken cancellation)
+    {
+        var list = new ListMembers(route.Org, route.Page, route.Q);
+        var view = await api.ListMembers(list.Org, list.Page, list.Q, cancellation);
+        var member = view.Rows.FirstOrDefault(row => row.Id == route.Member);
+        var grant = member?.Grants.FirstOrDefault(grant => grant.Id == route.Grant && grant.Revocable);
+        if (member is null || (route.Grant is null ? !view.CanEndMemberships : grant is null))
+            throw new RefusedException(new Refusal { Status = StatusCodes.Status409Conflict, Detail = "This list has changed. Reload the page and try again." });
+        var dialog = grant is null ? MemberConfirmation.Ending(view.Context, member) : MemberConfirmation.Revocation(route.Org, member, grant);
+        return (Patch.Widgets(dialog) + Patch.Run(Command.ShowModal(MemberConfirmation.Id))).WithDocumentAt(list);
     }
 }
 
@@ -36,9 +62,8 @@ public sealed partial record EndMembership(string Org)
 {
     public static async Task<IResult> Handle(EndMembership route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
-        var member = form.Id("member");
-        await api.EndMembership(route.Org, member, cancellation);
-        return Forms.Accepted("Ended membership.", MemberDialogs.End(member)).WithDocumentAt(new ListMembers(route.Org));
+        await api.EndMembership(route.Org, form.Id("member"), cancellation);
+        return Forms.Accepted("Ended membership.", MemberConfirmation.Id).WithDocumentAt(new ListMembers(route.Org));
     }
 }
 
@@ -65,9 +90,8 @@ public sealed partial record RevokeAccess(string Org)
 {
     public static async Task<IResult> Handle(RevokeAccess route, FormInput form, IPlatformApi api, CancellationToken cancellation)
     {
-        var grant = form.Id("grant");
-        await api.RevokeGrant(route.Org, form.Id("member"), grant, cancellation);
-        return Forms.Accepted("Revoked grant.", MemberDialogs.Revoke(grant)).WithDocumentAt(new ListMembers(route.Org));
+        await api.RevokeGrant(route.Org, form.Id("member"), form.Id("grant"), cancellation);
+        return Forms.Accepted("Revoked grant.", MemberConfirmation.Id).WithDocumentAt(new ListMembers(route.Org));
     }
 }
 

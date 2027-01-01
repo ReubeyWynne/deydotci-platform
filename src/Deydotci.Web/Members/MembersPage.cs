@@ -19,10 +19,10 @@ public sealed record MembersPage(ListMembers Address, MembersView View) : Page, 
 
     protected override Widget Scaffold() => Shell.Content(
         [
-            LiveRegion.Of(Stream, [
+            LiveRegion.Of(Stream, Fingerprint.Of(View), [
                 Forms.Search(new ListMembers(Address.Org), "Search members", "Search name, role, or unit…", Address.Q),
                 List(),
-                Dialogs(),
+                MemberConfirmation.Closed(),
                 Shell.Drawer(GrantDrawer, "Grant access", Form(),
                     "Grants add up: a member sees a unit when any active grant covers it."),
                 !View.CanInvite ? null : Shell.Drawer(InviteDrawer, "Invite a member", new InviteForm(Address.Org),
@@ -36,18 +36,20 @@ public sealed record MembersPage(ListMembers Address, MembersView View) : Page, 
             View.CanInvite ? Button("Invite member", variant: ButtonVariant.Primary, command: Command.ShowModal(InviteDrawer)) : null,
         ]);
 
-    /// <summary>Something that this page shows has changed.</summary>
-    internal Patch Changed() => Patch.Widgets(List(), Dialogs()) + OutdatedForm.Compare(Form().Offer);
+    /// <summary>
+    /// Something that this page shows has changed. <paramref name="before"/> is what it showed until now, or null when nobody
+    /// knows that.
+    /// </summary>
+    internal IEnumerable<LivePart> Changed(MembersView? before) =>
+        [.. MemberListChanges.Between(Address, before, View), OutdatedForm.Compare(Form().Offer)];
 
     /// <summary>
-    /// The viewer searched. The page then follows the new search. The dialogs and the form change too, because each belongs
-    /// to the members in the list.
+    /// The viewer searched. The page then follows the new search. The form changes too, because it offers the members in the
+    /// list.
     /// </summary>
-    internal Patch Searched() => Patch.Widgets(List(), Dialogs(), Form(), LiveRegion.Opener(Stream));
+    internal Patch Searched() => Patch.Widgets(List(), Form(), LiveRegion.Opener(Stream, Fingerprint.Of(View)));
 
     internal GrantAccessForm Form() => new(Address, View.Rows, View.Roles, View.DelegableUnits, Forms.NewId());
 
     private MemberList List() => new(Address, View.Rows, View.Paging, View.CanEndMemberships);
-
-    private MemberDialogs Dialogs() => new(Address.Org, View.Context.Name, View.Rows, View.CanEndMemberships);
 }
