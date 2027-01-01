@@ -79,7 +79,7 @@ internal sealed partial record RegisterWorkerForm(ListWorkers Address, IReadOnly
                 Forms.Input("worker", "Name", "name"),
                 Forms.Employers("worker", Employers),
                 Forms.Units("worker", "Unit", "unit", Units),
-                Forms.Input("worker", "First day", "first-day", type: InputType.Date),
+                Forms.Input<DateOnly>("worker", "First day", "first-day", null),
                 HiddenInput("worker", Worker),
                 Forms.Submit("Register worker"),
             ], formKey: WorkersPage.RegisterDrawer),

@@ -4,7 +4,7 @@ using Deydotci.Web.SignIn;
 
 namespace Deydotci.Web.Ui;
 
-/// <summary>The bar above every page: who is signed in, which organisation is open, the search and the colour mode.</summary>
+/// <summary>What the bar above every page holds: who is signed in, which organisation is open, the search and the colour mode.</summary>
 internal static class TopBar
 {
     /// <summary>The bar of a page outside any organisation. A visitor sees the product's name in place of theirs.</summary>
@@ -21,11 +21,11 @@ internal static class TopBar
     ], IconButton(DeydotciIcons.Search, "Search", command: Command.ShowModal(JumpTo.Key)));
 
     private static Widget Bar(IReadOnlyList<Widget?> place, Widget? search = null) =>
-        Row(tag: SemanticTag.Header, spacing: 4, children: [
+        Row(spacing: 4, children: [
             Expanded(Row(spacing: 4, children: place)),
             search,
             ThemeToggle(iconOnly: true),
-        ]).Class("dc-bar");
+        ]);
 
     /// <summary>The viewer's own name opens the menu. A mouse also opens it by pointing.</summary>
     private static Widget AccountMenu(string name) => Popover("account-menu",

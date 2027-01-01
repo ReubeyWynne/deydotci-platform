@@ -25,12 +25,6 @@ internal sealed class LiveStreamAttribute : Attribute;
 /// </remarks>
 internal sealed class LiveStream(Changes changes, ViewerReads reads, IHostApplicationLifetime host, TimeProvider clock)
 {
-    /// <summary>
-    /// The ID of the last event of a stream that is over. Datastar opens a stream again even after a patch has removed its
-    /// element, if the stream ends in the same moment. It then states this ID, and only an answer without content stops it.
-    /// </summary>
-    private const string Over = "over";
-
     /// <summary>A viewer reads at most once in this time, however often the data changes.</summary>
     private static readonly TimeSpan Pace = TimeSpan.FromSeconds(1);
 
@@ -44,20 +38,19 @@ internal sealed class LiveStream(Changes changes, ViewerReads reads, IHostApplic
     /// <param name="read">Reads from the API as the viewer.</param>
     /// <param name="show">Turns an answer that the page doesn't show yet into a patch.</param>
     public IResult Follow<TAnswer>(HttpContext http, LivePage page, Func<CancellationToken, Task<TAnswer>> read, Func<TAnswer, Patch> show) where TAnswer : class =>
-        http.Request.Headers["Last-Event-ID"] == Over ? Results.NoContent()
-            : Patch.Stream(request => FollowAsync(http, page, request.LastEventId, read, show, request.Aborted));
+        Patch.Stream(request => FollowAsync(http, page, request.LastEventId, read, show, request.Aborted));
 
     private async IAsyncEnumerable<Patch> FollowAsync<TAnswer>(HttpContext http, LivePage page, string? shown, Func<CancellationToken, Task<TAnswer>> read,
         Func<TAnswer, Patch> show, [EnumeratorCancellation] CancellationToken aborted) where TAnswer : class
     {
         if (http.User.Identity?.IsAuthenticated != true)
         {
-            yield return LiveRegion.SessionEnded(page.Address).WithId(Over);
+            yield return Patch.End(LiveRegion.SessionEnded(page.Address));
             yield break;
         }
         if (!LiveAddress.IsFromThisBuild(http.Request))
         {
-            yield return LiveRegion.NewRelease(page.Address).WithId(Over);
+            yield return Patch.End(LiveRegion.NewRelease(page.Address));
             yield break;
         }
 
@@ -73,7 +66,7 @@ internal sealed class LiveStream(Changes changes, ViewerReads reads, IHostApplic
             var (answer, refusal) = await reads.ReadAsync(read, end.Token);
             if (refusal is not null)
             {
-                yield return LiveRegion.Refused(refusal, page.Address).WithId(Over);
+                yield return Patch.End(LiveRegion.Refused(refusal, page.Address));
                 yield break;
             }
             // While the API doesn't answer, the page keeps what it shows, and this viewer tries again.

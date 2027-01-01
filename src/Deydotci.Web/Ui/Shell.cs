@@ -14,29 +14,24 @@ internal static partial class Shell
     public static Widget Layout(Widget body, Page page) => page is IOrganisationPage inside
         ? Organisation(inside.Context, inside.Area, body)
         : Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            TopBar.Of((page as IAccountPage)?.SignedInAs),
-            Canvas(body, 896),
+            Column(tag: SemanticTag.Header, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [TopBar.Of((page as IAccountPage)?.SignedInAs)]).Class("dc-bar"),
+            Canvas(body, 896, SemanticTag.Main),
             ToastRegion(ToastsKey).Class("dc-toasts"),
         ]);
 
     /// <summary>
-    /// The areas are a rail beside the page on a wide screen, and a bar at the bottom of a narrow one, where a thumb reaches
-    /// them. A phone also keeps the page's actions there.
+    /// Hyper's frame: the areas are a rail beside the page on a wide screen, and a bar at the bottom of a narrow one, where
+    /// a thumb reaches them. A phone also keeps the page's actions there.
     /// </summary>
-    private static Widget Organisation(OrganisationContext context, Area area, Widget body) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-            // Ctrl+K opens the first finder of the document, so this one comes before the bar's.
-            JumpTo.Finder(context),
-            TopBar.Of(context),
-            Column(tag: SemanticTag.Nav, crossAxisAlignment: CrossAxisAlignment.Stretch, children: [
-                .. AreaLink.Of(context).Select(link => NavLink(link, link.Area == area)),
-            ]).Class("dc-areas").Attr("aria-label", context.Name),
-            Canvas(body, 1088).Class("dc-beside-areas"),
-            ToastRegion(ToastsKey).Class("dc-toasts"),
-        ]);
+    private static Widget Organisation(OrganisationContext context, Area area, Widget body) => AppShellFrame(
+        // Ctrl+K opens the first finder of the document, so this one comes before the bar's.
+        header: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [JumpTo.Finder(context), TopBar.Of(context)]),
+        navigation: [.. AreaLink.Of(context).Select(link => NavItem(link.Label, link.Route, link.Area == area, icon: link.Icon))],
+        body: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, children: [Canvas(body, 1088), ToastRegion(ToastsKey).Class("dc-toasts")]),
+        navigationLabel: context.Name);
 
-    private static Widget Canvas(Widget body, double width) =>
-        Column(tag: SemanticTag.Main, crossAxisAlignment: CrossAxisAlignment.Center, children: [
+    private static Widget Canvas(Widget body, double width, SemanticTag tag = default) =>
+        Column(tag: tag, crossAxisAlignment: CrossAxisAlignment.Center, children: [
             ConstrainedBox(maxWidth: width, child: body),
         ]).Class("dc-page");
 
@@ -64,13 +59,6 @@ internal static partial class Shell
 
     /// <summary>The line under the page's heading. A patch replaces it when an action changes what it says.</summary>
     public static Widget Subtitle(string text) => Text(text, TextStyle.Muted, key: "page-subtitle");
-
-    private static Widget NavLink(AreaLink area, bool active)
-    {
-        var link = Link(area.Route, Row(mainAxisSize: MainAxisSize.Min, spacing: 10, children: [Icon(area.Icon, 18), Text(area.Label)]).Class("dc-area-label"),
-            navigation: LinkNavigation.Document).Class("ui-nav-item dc-area");
-        return active ? link.Class("current").Attr("aria-current", "page") : link;
-    }
 
     /// <summary>An open-paper ruled section with an optional header action slot and quiet description.</summary>
     public static Widget Section(string title, IReadOnlyList<Widget?> children, string? note = null, IReadOnlyList<Widget?>? actions = null, Key? key = null) =>
@@ -171,6 +159,5 @@ internal static partial class Shell
 
     /// <summary>A patch that appends a transient toast notification to the workspace ToastRegion.</summary>
     public static Patch ToastPatch(string message, Status status = Status.Success, string? title = null) =>
-        Patch.Append(ToastsKey, Toast("t-" + Guid.NewGuid().ToString("N")[..8], message, status, title)
-            .Class("dc-toast").Class(status switch { Status.Danger => "danger", Status.Warning => "warning", Status.Success => "success", _ => "" }));
+        Patch.Append(ToastsKey, Toast("t-" + Guid.NewGuid().ToString("N")[..8], message, status, title).Class("dc-toast"));
 }

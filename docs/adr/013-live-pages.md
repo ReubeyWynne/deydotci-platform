@@ -23,7 +23,8 @@ A list on an open page went out of date until someone reloaded it. The pages and
 - An open dialog stays open through a patch, because the browser owns its `open` attribute.
 - A viewer has one mark and no queue. It reads at most once a second, and one copy of the pages runs at most 4 of these reads at a time, so that they don't delay the pages that people open.
 - When the session is over, the page shows a link to sign in and keeps what the person was typing. A viewer who lost access loses the content too.
-- The last patch of a stream carries the ID `over`. Datastar can ask once more with that ID, when it reads the end of the stream before it has dropped the replaced element. It then gets an answer without content, which is the only thing that always stops it.
+- The last patch of a stream is `Patch.End`. Datastar can ask once more, when it reads the end of the stream before it has dropped the replaced element. Hyper then answers without content, which is the only answer that stops it.
+- The streams don't use Hyper's `[SessionStream]` yet. It refuses a patch of more than 64 KiB, and the list of 25 members with its dialogs can be larger. [hyperwidgets issue 341](https://github.com/ReubeyWynne/hyperwidgets/issues/341) asks for a limit that an app can set.
 - A stream request doesn't count as activity. The cookie keeps the time of the last other request, so a page that stays open doesn't extend the 12-hour limit. Deyci hasn't decided this yet, and `Session.NoteActivity` is the only place to change.
 - The page works without the stream, and without script.
 
