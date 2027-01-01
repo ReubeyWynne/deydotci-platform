@@ -10,7 +10,7 @@ A list on an open page went out of date until someone reloaded it. The pages and
 
 ## Decision
 
-1. **The API sends only which areas of which organisation changed.** A signal holds no data, so it can't show anybody what they may not see. `ChangeAreas` names the area of every stored event and document. A type that nobody has listed counts for every area.
+1. **The API sends only which areas of which organisation changed, and optionally which resources.** A signal holds no data, so it can't show anybody what they may not see. `ChangeAreas` names the area of every stored event and document. A type that nobody has listed counts for every area. A resource is the opaque ID of the event stream that a commit wrote to. It lets a page about one worker or one player ignore changes to everyone else.
 2. **Signals leave after the commit, through `pg_notify` in the control plane's database.** Marten calls `CommitListener` after each commit to an organisation's storage. `ChangeSender` then sends at most every 50 milliseconds on a connection of its own. Every copy of the API listens on one connection.
 3. **Each copy of the pages holds one signal stream, `GET /api/signals`.** It uses a token of its own from the identity host. The token has the scope `signals` and names no person, so it opens nothing else.
 4. **Each live page then reads again as its own viewer.** `LiveStream` sends a patch only when the answer has changed. No copy keeps anything that another one needs, so a browser can reconnect to any copy.
@@ -26,6 +26,14 @@ A list on an open page went out of date until someone reloaded it. The pages and
 - The last patch of a stream carries the ID `over`. Datastar can ask once more with that ID, when it reads the end of the stream before it has dropped the replaced element. It then gets an answer without content, which is the only thing that always stops it.
 - A stream request doesn't count as activity. The cookie keeps the time of the last other request, so a page that stays open doesn't extend the 12-hour limit. Deyci hasn't decided this yet, and `Session.NoteActivity` is the only place to change.
 - The page works without the stream, and without script.
+
+## Resources
+
+- **A signal without a resource means that any part of the area may have changed.** The members and workforce lists watch whole areas, because almost any change in the area can affect a list.
+- **A page can also name the resources that its read depends on.** It then hears of changes to those resources and of changes that name none. It must list every stream that its read depends on, because the signal names only the stream that an event was written to. When a page can't be sure, it watches the area.
+- **Only a listed event type names a resource.** A plain document, a deletion, an event with no stream ID and a type that nobody has listed name the whole area, because they have no stream that a page could depend on.
+- **Many resources collapse to the area.** `PendingChanges` keeps at most 20 resources for each area of each organisation and keeps the area alone beyond that. A change of the whole area hides the resources of that area. This keeps a notification well under the 8,000 bytes that PostgreSQL allows, and it keeps the memory of a slow reader fixed.
+- **The text form stays readable by every earlier copy.** An area always appears by its plain name, as before, and a second word such as `Workforce:3c…|8d…` follows when resources are known. An earlier copy of the API reads the unknown word as a change in every area. An earlier copy of the pages finds the plain name and reads the whole area. Both read more often and never less, so the copies can run together during a release, in either order.
 
 The members list and the workforce list are live. The pages that follow the setup of an organisation, or a join, still reload themselves through the `Refresh` header. They usually last seconds and hold no form, and the header works without script. Their progress is in the control plane, which sends no signals.
 
@@ -78,6 +86,7 @@ The code has one part for each job:
 ## Consequences
 
 - **A signal can get lost** when a copy of the API crashes between a commit and the send. Live pages then catch up within five minutes, or when the person reloads.
+- **A page that watches resources must keep its list complete.** A stream that the page doesn't list can change without a read, until the next reconnect within five minutes.
 - **Reads grow with the viewers of an organisation**, because each viewer reads for themselves. One read costs about 7 milliseconds of processor time across all hosts and PostgreSQL. An organisation with 200 viewers that changes every second therefore uses more than one core.
 
 ## Check

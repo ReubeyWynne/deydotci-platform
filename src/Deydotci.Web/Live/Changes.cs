@@ -23,9 +23,14 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
     // An address accepts the ID of an organisation in either case.
     private readonly Dictionary<string, HashSet<Viewer>> viewers = new(StringComparer.OrdinalIgnoreCase);
 
-    public Viewer Watch(string organisation, IReadOnlyCollection<string> areas)
+    /// <summary>
+    /// Watches the areas of an organisation. With <paramref name="resources"/>, the viewer hears only of changes to those
+    /// resources, and of changes that name no resource. Without them, it hears of every change in the areas. A page that lists
+    /// resources must list every one that its read depends on, because the API names only the stream that a change was written to.
+    /// </summary>
+    public Viewer Watch(string organisation, IReadOnlyCollection<string> areas, IReadOnlyCollection<string>? resources = null)
     {
-        var viewer = new Viewer(this, organisation, areas);
+        var viewer = new Viewer(this, organisation, areas, resources);
         lock (gate)
         {
             if (!viewers.TryGetValue(organisation, out var watching)) viewers[organisation] = watching = [];
@@ -84,12 +89,12 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
                 lock (gate) all = [.. viewers.Values.SelectMany(watching => watching)];
                 foreach (var viewer in all) _ = viewer.MarkWithinAsync(Spread);
                 break;
-            case "changed" when signal.Data.Split(' ') is [var organisation, var areas]:
+            case "changed" when signal.Data.Split(' ') is [var organisation, var words]:
                 lock (gate)
                 {
                     if (!viewers.TryGetValue(organisation, out var watching)) return;
-                    var changed = areas.Split(',');
-                    foreach (var viewer in watching) if (viewer.Areas.Any(changed.Contains)) viewer.Mark();
+                    var changed = Words.Read(words);
+                    foreach (var viewer in watching) if (viewer.Concerns(changed)) viewer.Mark();
                 }
                 break;
         }
@@ -102,13 +107,16 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
     }
 
     /// <summary>One live page. It keeps a mark and not a queue, so any number of changes during a read cost one more read.</summary>
-    internal sealed class Viewer(Changes changes, string organisation, IReadOnlyCollection<string> areas) : IDisposable
+    internal sealed class Viewer(Changes changes, string organisation, IReadOnlyCollection<string> areas, IReadOnlyCollection<string>? resources = null) : IDisposable
     {
         private readonly Channel<bool> mark = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
 
         public string Organisation => organisation;
 
         public IReadOnlyCollection<string> Areas => areas;
+
+        /// <summary>Whether a change concerns this page. Any area that it watches counts, and with resources, only theirs do.</summary>
+        internal bool Concerns(Words changed) => areas.Any(area => changed.Concerns(area, resources));
 
         public void Mark() => mark.Writer.TryWrite(true);
 
@@ -129,4 +137,33 @@ internal sealed class Changes(IHttpClientFactory clients, IdentityClient identit
 internal static class Areas
 {
     public const string Access = "Access", Organisation = "Organisation", Workforce = "Workforce", Audit = "Audit", Attendance = "Attendance";
+}
+
+/// <summary>
+/// What a signal says about one organisation: the areas that changed, and for some of them the resources. A signal from a
+/// copy of the API that sends no resources names each area alone, and that means the whole area.
+/// </summary>
+internal sealed class Words
+{
+    private readonly HashSet<string> areas = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> resources = new(StringComparer.Ordinal);
+
+    public static Words Read(string text)
+    {
+        var words = new Words();
+        foreach (var word in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (word.Split(':', 2) is [var area, var named])
+            {
+                if (!words.resources.TryGetValue(area, out var set)) words.resources[area] = set = new(StringComparer.OrdinalIgnoreCase);
+                set.UnionWith(named.Split('|', StringSplitOptions.RemoveEmptyEntries));
+            }
+            else words.areas.Add(word);
+        }
+        return words;
+    }
+
+    /// <summary>A watcher of the area hears of every change to it. A watcher of resources hears only of those, and of a change to the whole area.</summary>
+    public bool Concerns(string area, IReadOnlyCollection<string>? watched) =>
+        (areas.Contains(area) || resources.ContainsKey(area)) && (watched is null || !resources.TryGetValue(area, out var named) || named.Count == 0 || watched.Any(named.Contains));
 }

@@ -43,4 +43,24 @@ public class LiveStreamTests
         viewer.Dispose();
         Assert.Equal(0, changes.Count);
     }
+
+    [Theory]
+    // A copy of the API from before resources names whole areas, and every watcher hears of them.
+    [InlineData("Workforce", null, true)]
+    [InlineData("Workforce", "a1", true)]
+    [InlineData("Access", "a1", false)]
+    // A change with resources reaches a watcher of the area, and a watcher of one of the resources.
+    [InlineData("Workforce,Workforce:a1|b2", null, true)]
+    [InlineData("Workforce,Workforce:a1|b2", "B2", true)]
+    [InlineData("Workforce,Workforce:a1|b2", "c3", false)]
+    // A change of another area of the same organisation is no reason to read.
+    [InlineData("Access,Access:a1", "a1", false)]
+    // A watcher of resources hears of a change to the whole area, which names none of them.
+    [InlineData("Workforce,Workforce:a1,Access", "c3", false)]
+    public void AViewerHearsOfItsAreaAndOfItsResources(string signal, string? watched, bool marked)
+    {
+        var changes = new Changes(null!, null!, null!);
+        using var viewer = changes.Watch("0f", [Areas.Workforce], watched is null ? null : [watched]);
+        Assert.Equal(marked, viewer.Concerns(Words.Read(signal)));
+    }
 }
