@@ -26,7 +26,7 @@ internal sealed partial record InvitationLink(InvitationIssued Invitation, strin
         Text(Address).Class("ui-mono dc-secret invitation-link"),
         Row(spacing: 12, children: [Shell.Copy("Copy link", Address), Leave]),
         Text($"It works once, for {Invitation.ValidDays} days. Anyone who has it can join, so send it privately. You can't see it again after you leave.", TextStyle.Muted),
-    ]).Styled(Shell.VaultBox)));
+    ]).Class("dc-vault")));
 }
 
 /// <summary>The same link as a page of its own, for a browser without script.</summary>

@@ -1,0 +1,48 @@
+@layer hw.app {
+  .dc-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    width: 100%;
+    height: var(--dc-bar-height);
+    padding: 0 12px;
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  /* A button of the bar gets narrower with it, so that a long name ends in an ellipsis. */
+  .dc-fits :where(button) {
+    max-width: 100%;
+    padding: 0 8px;
+  }
+  .dc-bar-label {
+    max-width: 100%;
+    color: var(--hw-ink);
+  }
+
+  /* The kit places neither a dialog beside its button nor a popover at the bottom of a phone. */
+  @media (min-width: 640px) {
+    #org-finder {
+      position-anchor: --hw-a-org-finder;
+      position-area: block-end span-inline-end;
+      inset: auto;
+      margin: 4px 0;
+    }
+  }
+  @media (max-width: 639.98px) {
+    .dc-account > .ui-popover {
+      position-area: none;
+      inset: auto 8px 8px;
+      width: auto;
+      max-width: none;
+      margin: 0;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .dc-bar {
+      gap: 0;
+    }
+  }
+}

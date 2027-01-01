@@ -58,7 +58,7 @@ Auth__Providers__acme__Domains__0="acme.example"
 
 The domains are those of the work email addresses of its people. Two providers can't share one. Add `Providers__acme="Acme"` to the platform's settings too.
 
-The pages are native HTML forms, so they work while Datastar's CDN is unreachable. The members list and the workforce list also update themselves while they are open, which needs Datastar.
+The pages are native HTML forms, so they work without script. The members list and the workforce list also update themselves while they are open, which needs Datastar.
 
 To run two copies of the pages and two of the API behind proxies, set `Platform__Copies=2`. [ADR 013](docs/adr/013-live-pages.md) says what a proxy in production must do.
 
@@ -140,7 +140,7 @@ Inlay builds the colocated `*.test.cs` files into a generated xUnit project unde
 
 The integration checks start disposable PostgreSQL, Keycloak and OpenBao containers through Testcontainers, so Docker must be running.
 
-The browser tests start the AppHost with free ports and no stored data, so they can run beside your own copy. Playwright downloads Chromium on the first run, unless `BROWSER_PATH` names an installed one. The tests of sessions and live pages load Datastar from its CDN, unless `DATASTAR_PATH` names a copy of `datastar.js`. A failed test saves its pages and every log to `TestResults/browser`. CI sets `Platform__Container=true`, so there the tests drive the built images.
+The browser tests start the AppHost with free ports and no stored data, so they can run beside your own copy. Playwright downloads Chromium on the first run, unless `BROWSER_PATH` names an installed one. A failed test saves its pages and every log to `TestResults/browser`. CI sets `Platform__Container=true`, so there the tests drive the built images.
 
 ```sh
 dotnet inlay test --project Deydotci.AppHost    # the browser tests alone

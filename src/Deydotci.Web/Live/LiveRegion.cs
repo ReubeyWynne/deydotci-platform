@@ -48,7 +48,7 @@ internal static class LiveRegion
     /// <summary>It takes no space while it is empty.</summary>
     private static Widget StatusLine(string? message = null, Widget? action = null) =>
         Column(key: Status, crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: message is null ? [] : [Text(message), action])
-            .Styled(Shell.Notice).Class(message is null ? "warning empty" : "warning").AsStatus();
+            .Class("dc-notice").Class(message is null ? "warning empty" : "warning").AsStatus();
 }
 
 /// <summary>The address of a stream, with the build that drew the page.</summary>

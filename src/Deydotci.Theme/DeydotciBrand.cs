@@ -3,15 +3,13 @@ namespace Deydotci.Theme;
 /// <summary>Minimal architectural ledger monogram and wordmark for deydotci.</summary>
 public static class DeydotciBrand
 {
-    internal static readonly StyleClass MarkStyle = new("brand-mark", new() { Color = Colors.Accent });
-
     public static SvgIcon Monogram { get; } = SvgIcon.FromShapes("0 0 24 24", [
         SvgNode.Rect(2, 2, 20, 20, ("rx", "4"), ("fill", "none"), ("stroke", "currentColor"), ("stroke-width", "1.75")),
         SvgNode.Path("M7 8.5h10M7 12h10M7 15.5h6.5", ("stroke", "currentColor"), ("stroke-width", "1.75"), ("stroke-linecap", "round")),
     ]);
 
     /// <summary>The monogram in the accent colour.</summary>
-    public static Widget Mark { get; } = Container(child: Icon(Monogram, 22)).Styled(MarkStyle);
+    public static Widget Mark { get; } = Container(child: Icon(Monogram, 22)).Class("dc-mark");
 
     /// <summary>The product's name, as a link.</summary>
     public static Widget Wordmark(IRoute home) =>

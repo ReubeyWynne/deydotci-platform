@@ -9,7 +9,7 @@ internal static class Shell
 {
     /// <summary>The layout around every page, which <c>Program.cs</c> gives to the pages' route group.</summary>
     public static Widget Layout(Widget body) =>
-        Column(children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.Center, children: [
             Spacer(),
             Container(width: Length.FromViewport(448), padding: EdgeInsets.All(28), color: Colors.Surface, border: new BorderSide(Colors.Border), radius: Radius.Lg,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 20, children: [
@@ -50,6 +50,9 @@ internal static class Shell
 public abstract record IdentityPage : Page
 {
     public sealed override PageScripts Scripts => PageScripts.None;
+
+    /// <summary>The layout centres its card between two spacers, so it needs the height of the window.</summary>
+    public sealed override bool DocumentScroll => false;
 }
 
 /// <summary>A submitted form.</summary>

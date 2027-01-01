@@ -23,7 +23,7 @@ public sealed partial record SwitchOrganisation(string Org, string? Q = null)
         new SwitchOrganisation(context.Id), Results([], more: false),
         trigger: Row(mainAxisSize: MainAxisSize.Min, spacing: 4, children: [
             Flexible(Text(context.Name, new TextStyle { NoWrap = true, Overflow = TextOverflow.Ellipsis })), Icon(DeydotciIcons.ChevronDown, 14),
-        ]).Styled(TopBar.Label));
+        ]).Class("dc-bar-label"));
 
     internal static PaletteCommand Command(OrganisationLink organisation) =>
         PaletteCommand.Link(organisation.Name, new ShowOrganisation(organisation.Id), navigation: LinkNavigation.Document);

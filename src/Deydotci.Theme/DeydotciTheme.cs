@@ -66,8 +66,9 @@ public static class DeydotciTheme
         .With(Tokens.CardPadding, 16)
         .With(Tokens.LabelStyle, "plain")
         .With(Tokens.IndicatorStyle, "fill")
-        .With(Tokens.PanelStyle, "ruled")
-        .With(Tokens.CornerShape, "round");
+        .With(Tokens.CornerShape, "round")
+        .UseRuledCards()
+        .Include(StyleContract.Adjacent("deydotci.theme", new ThemeData(), typeof(DeydotciTheme)));
 
     /// <summary>Scoped theme for confidential worker details and one-time secret surfaces.</summary>
     public static ThemeData Vault { get; } = new ThemeData()
@@ -82,12 +83,10 @@ public static class DeydotciTheme
     {
         options.UseHyperUI(Theme);
         options.AddTheme(Vault);
-        options.AddStyles(DeydotciLinks.Accented, DeydotciBrand.MarkStyle);
         options.UseToasts();
         options.UseCommandPalette();
         options.UseTree();
-        options.AddAssets(typeof(HyperOptions), "Scripts.hyper-clipboard.js");
-        options.AddAssets(typeof(DeydotciTheme), "Styles.theme.css");
+        options.UseClipboard();
         options.AddHeadElement(Favicon);
         options.AddHeadElement($"""<link rel="preload" href="{FontPrefix}newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>""");
         options.AddHeadElement($"""<link rel="preload" href="{FontPrefix}instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>""");

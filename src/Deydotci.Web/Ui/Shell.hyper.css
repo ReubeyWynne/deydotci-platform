@@ -1,0 +1,162 @@
+/* The frame around every page, and the parts that several pages share. A narrow screen is at most 760 px wide. */
+@layer hw.app {
+  :root {
+    --dc-bar-height: 56px;
+    --dc-areas-width: 248px;
+    --dc-areas-height: 60px;
+  }
+
+  /* Keeps a focused field clear of the bars at the top and the bottom. */
+  html {
+    scroll-padding-block: 72px 140px;
+  }
+
+  /* The padding leaves room for the bars, which stay on the screen while the page scrolls. */
+  .dc-page {
+    padding: calc(var(--dc-bar-height) + 28px) 32px 72px;
+  }
+  .dc-beside-areas {
+    margin-left: var(--dc-areas-width);
+  }
+
+  .dc-areas {
+    position: fixed;
+    top: var(--dc-bar-height);
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    width: var(--dc-areas-width);
+    padding: 20px 14px;
+    gap: 2px;
+    background: var(--ui-surface-subtle);
+  }
+  .dc-area {
+    border-radius: var(--hw-radius-md);
+  }
+  .dc-area.current {
+    color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+  }
+
+  /* A hairline below a widget. Shell.Ruled sets the distances. */
+  .dc-ruled {
+    padding: var(--dc-above) 0 var(--dc-below);
+    border-bottom: 1px solid var(--ui-border);
+  }
+  .dc-ruled.strong {
+    border-bottom-color: var(--ui-border-strong);
+  }
+
+  .dc-name-link {
+    font-weight: 600;
+  }
+  .dc-name-link:hover {
+    color: var(--ui-accent);
+  }
+
+  /* Holds confidential details and links that work once. */
+  .dc-vault {
+    padding: 20px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--hw-radius-md);
+  }
+
+  /* A long link or value breaks anywhere, because it has no spaces. */
+  .dc-secret {
+    overflow-wrap: anywhere;
+  }
+
+  /* A message about the page or a form. Its tone is a second class, and "empty" hides it. */
+  .dc-notice {
+    padding: 10px 14px;
+    border-radius: var(--hw-radius-md);
+  }
+  .dc-notice.warning {
+    --dc-tone: var(--ui-warning);
+  }
+  .dc-notice.danger {
+    --dc-tone: var(--ui-danger);
+  }
+  .dc-notice:is(.warning, .danger) {
+    background: color-mix(in oklab, var(--dc-tone) 8%, var(--ui-surface));
+    border: 1px solid color-mix(in oklab, var(--dc-tone) 40%, var(--ui-border));
+  }
+  .dc-notice.empty {
+    display: none;
+  }
+
+  /* A toast shows its status with its whole border, in place of the kit's stripe. */
+  .dc-toast {
+    border: 1px solid var(--ui-border-strong);
+  }
+  .dc-toast.success {
+    border-color: var(--ui-success);
+  }
+  .dc-toast.warning {
+    border-color: var(--ui-warning);
+  }
+  .dc-toast.danger {
+    border-color: var(--ui-danger);
+  }
+
+  @media (max-width: 760px) {
+    .dc-page {
+      padding: calc(var(--dc-bar-height) + 20px) 20px calc(var(--dc-areas-height) + 100px);
+    }
+    .dc-beside-areas {
+      margin-left: 0;
+    }
+
+    /* The areas become a bar at the bottom, where a thumb reaches them. */
+    .dc-areas {
+      top: auto;
+      flex-direction: row;
+      justify-content: center;
+      width: 100%;
+      padding: 0 4px;
+      gap: 0;
+      background: var(--ui-surface);
+      border-top: 1px solid var(--ui-border);
+    }
+    .dc-area {
+      flex: 1 1 auto;
+      justify-content: center;
+      max-width: 128px;
+      height: var(--dc-areas-height);
+      padding: 0;
+      font-size: 0.8125rem;
+    }
+    .dc-area.current {
+      background: transparent;
+    }
+    .dc-area-label {
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.2;
+    }
+
+    /* All of the page's actions float together above the areas. */
+    .dc-actions {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--dc-areas-height) + 12px);
+      z-index: 9;
+      padding: 4px;
+      gap: 4px;
+      background: var(--ui-surface-raised);
+      border: 1px solid var(--ui-border);
+      border-radius: 9999px;
+      box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+    }
+    .dc-actions > :where(*) {
+      border: 1px solid transparent;
+      border-radius: 9999px;
+    }
+
+    .dc-toasts {
+      bottom: calc(var(--dc-areas-height) + 80px);
+    }
+  }
+}

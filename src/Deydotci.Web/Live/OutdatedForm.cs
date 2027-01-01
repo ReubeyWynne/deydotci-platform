@@ -31,7 +31,7 @@ internal sealed partial record OutdatedForm(string Drawn, string Message, IRoute
         Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 4, children: [
             Text(Message),
             Go(Page, "Reload the page"),
-        ]).Styled(Shell.Notice).Class("warning empty").AsStatus()
+        ]).Class("dc-notice").Class("warning empty").AsStatus()
             .Signals(new CurrentOffer { Fingerprint = Drawn })
             .ClassWhen("empty", () => Offer.Fingerprint == Drawn);
 }

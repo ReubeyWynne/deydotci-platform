@@ -16,7 +16,7 @@ internal static class Forms
     /// <summary>A keyed inline error alert rendered inside a form when a Datastar submission is refused.</summary>
     public static Widget ErrorSlot(string errorKey, string? message = null) =>
         Container(key: errorKey, child: message is null ? null : Text(message))
-            .Styled(Shell.Notice).Class(message is null ? "dc-form-error danger empty" : "dc-form-error danger").Attr("role", "alert").Attr("aria-live", "polite");
+            .Class("dc-notice").Class(message is null ? "dc-form-error danger empty" : "dc-form-error danger").Attr("role", "alert").Attr("aria-live", "polite");
 
     public static Widget Post(IRoute action, string label, IReadOnlyList<Widget?> children, string? formKey = null, bool enhance = true)
     {

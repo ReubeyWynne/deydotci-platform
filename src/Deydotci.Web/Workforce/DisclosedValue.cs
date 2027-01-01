@@ -43,7 +43,7 @@ public sealed record DisclosedDetailPage(ShowWorker Worker, DiscloseDetail Attem
                         ]),
                     ]),
                     Text($"Purpose: {Labels.Of(Attempt.Purpose)}. This disclosure is in the audit.", TextStyle.Muted),
-                ]).Styled(Shell.VaultBox)),
+                ]).Class("dc-vault")),
         ],
         heading: "Confidential detail");
 }
