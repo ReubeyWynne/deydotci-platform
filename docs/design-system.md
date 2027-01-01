@@ -8,7 +8,7 @@ deydotci manages organisations, delegated authority, employment history, confide
 
 - **Palette ("Parchment & Oxblood")**: Warm stone paper grounds, espresso-charcoal ink, a single restrained oxblood focal accent for active navigation, links and focus rings, plus muted sage/ochre/brick status hues.
 - **Typography**: Editorial optical-size serif (`Newsreader`) for page headlines and hero figures, crisp humanist sans (`Instrument Sans`) for UI, navigation, section titles, and tables, and `IBM Plex Mono` strictly for opaque IDs, invitation links, UTC audit timestamps, and disclosed secrets.
-- **Geometry & rhythm**: Open paper canvas with hairline horizontal rules (`PanelStyle = "ruled"`) instead of nested bordered boxes. Rounded corners (`6px` for small parts, `10px` for controls, `16px` for dialogs and sheets) and a warm tinted sidebar rail give structure without visual noise.
+- **Geometry & rhythm**: Open paper canvas with hairline horizontal rules (`UseRuledCards()`) instead of nested bordered boxes. Rounded corners (`6px` for small parts, `10px` for controls, `16px` for dialogs and sheets) and a warm tinted sidebar rail give structure without visual noise.
 - **Motion**: `MotionStyles.Precise` — crisp, restrained transitions naming explicit CSS properties only (never `transition: all`). Always honour `prefers-reduced-motion: reduce`.
 - **Colour scheme**: Follows the operating system automatically via CSS `light-dark()`. One button cycles between the system's mode, light and dark, and shows the icon of the current mode. It sits in the top bar of the pages and below the card on the identity host. Hyper keeps the choice in the `hw-theme` cookie, so the server sends each page in the right mode.
 
@@ -116,8 +116,7 @@ Never stack permanent creation or editing forms beneath lists or detail views. E
 Use the first of these that can express it:
 1. **A Hyper widget or its arguments** set layout: `Row`, `Column`, `Wrap`, `AutoGrid`, `Split`, `Container`, `spacing`. `Shell.Section`, `LedgerRow`, `Ruled` and `Kpis` hold the shapes that pages repeat.
 2. **A token** in `DeydotciTheme.Theme` sets a colour, size or font that the kit reads.
-3. **A `StyleClass` field** sets hover, state and narrow-screen styles. The frame's are in `Shell.Styles.cs`, and the others sit beside their widget.
-4. **`theme.css`** holds only what the other three can't express. Each rule there says why.
+3. **A class in a `*.hyper.css` file** beside the widget sets hover, state and narrow-screen styles. The build collects these files. Put the rules in `@layer hw.app`, and start each class with `dc-`. `DeydotciTheme.hyper.css` holds what both hosts share, and `Ui/Shell.hyper.css` holds the frame.
 
 In the `Build` of a compiled (`partial`) component, don't chain `.Class(...)` onto a helper that already adds a class, such as `Shell.Section` or the kit's `Tabular`. Template verification fails in development. Move that widget into a method of the component.
 

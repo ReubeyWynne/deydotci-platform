@@ -17,7 +17,7 @@ internal static class TimeForm
         Pair(Forms.Input(key, "Start", "start", worked is null ? null : TimeText.Clock(worked.Start), type: InputType.Time),
             Forms.Input(key, "End", "end", worked is null ? null : TimeText.Clock(worked.End), type: InputType.Time)),
         Text("For a night shift, enter the day on which it began.", TextStyle.Muted),
-        new Fold("Time zone and clock changes", key + "zone", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
+        Fold.Of("Time zone and clock changes", key + "zone", Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 12, children: [
             Forms.Input(key, "Time zone", "zone", worked?.TimeZone ?? UsualTimeZone),
             Forms.Choice(key, "If the clocks went back and the time came twice", "repeated", Enum.GetValues<RepeatedTime>()),
         ])),

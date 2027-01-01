@@ -27,7 +27,7 @@ internal sealed partial record DetailVault(ShowWorker Worker, IReadOnlyList<Deta
             Held.Count == 0 ? null
                 : !CanDisclose ? Text("You don't have permission to reveal these details.", TextStyle.Muted)
                 : StepUp is { } needed ? SignInAgain(needed) : null,
-        ]).Styled(Shell.VaultBox)));
+        ]).Class("dc-vault")));
 
     private Widget SignInAgain(SignInNeeded needed) => Column(crossAxisAlignment: CrossAxisAlignment.Start, spacing: 8, children: [
         Text("Sign in again before you reveal a detail. " + needed.Reason),

@@ -85,12 +85,6 @@ public sealed class PlatformFixture : IAsyncLifetime
     public async Task<IPage> NewPersonAsync()
     {
         var context = await browser!.NewContextAsync(new() { BaseURL = Site.ToString() });
-        // DATASTAR_PATH names a copy of Datastar, for a machine that can't reach its CDN.
-        if (Environment.GetEnvironmentVariable("DATASTAR_PATH") is { Length: > 0 } datastar)
-            await context.RouteAsync("**/bundles/datastar.js", route => route.FulfillAsync(new()
-            {
-                Path = datastar, ContentType = "text/javascript", Headers = new Dictionary<string, string> { ["Access-Control-Allow-Origin"] = "*" },
-            }));
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
         return page;

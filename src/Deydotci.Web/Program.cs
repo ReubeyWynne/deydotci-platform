@@ -21,7 +21,7 @@ builder.Services.AddSessionKeys(builder.Configuration, "deydotci-web", required:
 builder.Services.AddHyper(options =>
 {
     options.UseDeydotciTheme();
-    options.AddDeclaredStyles();
+    options.Theme = options.Theme.Include(StyleContract.Adjacent("deydotci.web", new ThemeData(), typeof(Shell)));
     options.AddJsonTypes(LiveSignals.Default);
     // Compares each compiled template with a normal rendering.
     options.VerifyTemplates = development;

@@ -1,0 +1,10 @@
+@layer hw.app {
+  .dc-fold {
+    display: block;
+  }
+  .dc-fold > summary {
+    padding: 8px 0;
+    color: var(--ui-accent);
+    cursor: pointer;
+  }
+}

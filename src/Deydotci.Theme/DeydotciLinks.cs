@@ -5,11 +5,9 @@ namespace Deydotci.Theme;
 /// </summary>
 public static class DeydotciLinks
 {
-    internal static readonly StyleClass Accented = new("link", new() { Color = Colors.Accent }) { Hover = new() { Color = Colors.Ink } };
-
     /// <summary>An underlined link in running content.</summary>
     public static Widget Go(IRoute route, string label) =>
-        Link(route, Text(label, new TextStyle(Decoration: TextDecoration.Underline)), navigation: LinkNavigation.Document).Styled(Accented);
+        Link(route, Text(label, new TextStyle(Decoration: TextDecoration.Underline)), navigation: LinkNavigation.Document).Class("dc-link");
 
     /// <summary>A link that looks like a button.</summary>
     public static Widget GoButton(IRoute route, string label) =>

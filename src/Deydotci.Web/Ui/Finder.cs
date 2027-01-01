@@ -14,9 +14,9 @@ internal static class Finder
             .Attr("data-search-input", "").Attr("role", "combobox").Attr("aria-autocomplete", "list")
             .Attr("aria-controls", key.Value + "-options").Attr("aria-expanded", "true").Attr("aria-label", title)
             .On("input__debounce.150ms", Submit(search));
-        return Column(tag: SemanticTag.Form, children: [
+        return Column(tag: SemanticTag.Form, crossAxisAlignment: CrossAxisAlignment.Center, children: [
             trigger is null ? null : Button(trigger, onPressed: Submit(search), variant: ButtonVariant.Ghost, command: Command.ShowModal(key)).Anchor(key),
             Sheet(key, title, Column(crossAxisAlignment: CrossAxisAlignment.Stretch, spacing: 8, children: [input, results])).Attr("data-search-dialog", ""),
-        ]).Styled(TopBar.Fits).Attr("method", "get").Attr("action", search.Url).Attr("aria-label", title);
+        ]).Class("dc-fits").Attr("method", "get").Attr("action", search.Url).Attr("aria-label", title);
     }
 }

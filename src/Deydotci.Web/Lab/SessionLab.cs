@@ -93,7 +93,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
         ]),
     ]);
 
-    private Expr Save => Shown.Handled ? Call(new SaveLabNoteHandled(Shown.KeepDraft)) : Call(new SaveLabNote());
+    private Expr Save => Call(Shown.Handled ? new SaveLabNoteHandled(Shown.KeepDraft) : new SaveLabNote(), SignalFilter.Only(Note));
 
     private Widget NoteForm() => Form([Field("Note", TextField(Note), key: "note"), SubmitButton("Save note")], onSubmit: Save).Signals(Note, "");
 
