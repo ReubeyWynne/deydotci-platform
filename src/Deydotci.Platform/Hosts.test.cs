@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using AngleSharp.Html.Dom;
@@ -218,6 +219,29 @@ public sealed class Browser(PlatformHost hosts) : IDisposable
         new HtmlParser().ParseDocument(await response.Content.ReadAsStringAsync(Cancel));
 
     public async Task<HttpResponseMessage> Get(string address) => await Client.GetAsync(address, Cancel);
+
+    /// <summary>
+    /// Presses a button of a member in the list, as Datastar does, and returns the confirmation that it opens.
+    /// <paramref name="role"/> chooses between the member's grants.
+    /// </summary>
+    public async Task<IHtmlDocument> Confirm(IHtmlDocument members, string member, string button, string role = "")
+    {
+        var entry = members.QuerySelectorAll(".member").Single(entry => entry.QuerySelector(".member-name")!.TextContent.Trim() == member);
+        var pressed = entry.QuerySelectorAll("button").Single(candidate => candidate.TextContent.Trim() == button && candidate.ParentElement!.TextContent.Contains(role));
+        var address = Regex.Unescape(Regex.Match(pressed.GetAttribute("data-on:click")!, "@get\\(\"([^\"]+)\"").Groups[1].Value);
+        using var answer = await GetPatch(address);
+        var patch = await answer.Content.ReadAsStringAsync(Cancel);
+        Assert.Contains("showModal", patch);
+        return new HtmlParser().ParseDocument(string.Join('\n', patch.Split('\n').Where(line => line.StartsWith("data: elements ")).Select(line => line["data: elements ".Length..])));
+    }
+
+    /// <summary>A request that Datastar makes, which an endpoint answers with patches.</summary>
+    public async Task<HttpResponseMessage> GetPatch(string address)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(PlatformHost.WebAddress, address));
+        request.Headers.Add("Datastar-Request", "true");
+        return await Client.SendAsync(request, Cancel);
+    }
 
     /// <summary>Posts a form from a page of the same site, or of the given one.</summary>
     public async Task<HttpResponseMessage> Post(string address, IDictionary<string, string> fields, string? origin = null)

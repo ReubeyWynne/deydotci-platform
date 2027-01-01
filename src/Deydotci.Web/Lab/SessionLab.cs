@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Deydotci.Web.SignIn;
+using Deydotci.Web.Live;
 using Deydotci.Web.Ui;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -60,23 +60,19 @@ internal sealed class LabChallenges(SessionStreamChallenge streams) : IAuthoriza
 {
     private readonly AuthorizationMiddlewareResultHandler ordinary = new();
 
-    public static string SignIn(string returnTo) => new ChooseSignIn(returnTo).Url;
-
     public async Task HandleAsync(RequestDelegate next, HttpContext http, AuthorizationPolicy policy, PolicyAuthorizationResult result)
     {
         if (await streams.TryHandleAsync(http, result)) return;
-        if (await DatastarChallenge.TryRedirectAsync(http, result, SignIn, SessionLabPage.Unsaved, "Your session has ended. Signing in again discards your unsaved note.")) return;
+        if (await DatastarChallenge.TryRedirectAsync(http, result, LiveSessions.SignIn, SessionLabPage.Unsaved, "Your session has ended. Signing in again discards your unsaved note.")) return;
         await ordinary.HandleAsync(next, http, policy, result);
     }
 }
 
 internal static class SessionLab
 {
-    public static void AddSessionLab(this IServiceCollection services)
-    {
-        services.AddSessionStreams(options => options.SignInUrl = LabChallenges.SignIn);
+    /// <summary>Comes after <see cref="LiveSessions.AddLiveSessions"/>, whose handler it wraps.</summary>
+    public static void AddSessionLab(this IServiceCollection services) =>
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, LabChallenges>();
-    }
 }
 
 public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
@@ -91,6 +87,7 @@ public sealed partial record SessionLabPage(ShowSessionLab Shown) : Page
 
     protected override Widget Scaffold() => Shell.Content([
         Shell.Section("Live stream", [
+            LiveRegion.Line(),
             // The element that opens the stream stays outside the patches, because replacing it would close the stream.
             Column(key: "lab-live", children: [Tick(0)]).Init(Listen(new WatchLab())),
         ]),

@@ -30,17 +30,23 @@ internal sealed class LiveTab : IAsyncDisposable
     private SseParser<string>? events;
     private string? lastId;
     private string? offer;
+    private string shown;
+    private volatile Task reachable = Task.CompletedTask;
 
     private LiveTab(HttpClient client, IHtmlDocument page)
     {
         (this.client, this.page) = (client, page);
+        shown = page.QuerySelector("[data-signals\\:shown]")!.GetAttribute("data-signals:shown")!.Trim('"');
         following = Task.Run(FollowAsync);
     }
 
-    /// <summary>How often the stream was opened, and how many patches came after the first one, which repeats the page.</summary>
+    /// <summary>How often the stream was opened, and how many patches arrived.</summary>
     public int Connections { get; private set; }
 
     public int Patches { get; private set; }
+
+    /// <summary>The ID of each element that a patch replaced, added to or removed.</summary>
+    public List<string> Patched { get; } = [];
 
     /// <summary>Whether the page has stopped asking for updates.</summary>
     public bool Ended => following.IsCompleted;
@@ -59,8 +65,7 @@ internal sealed class LiveTab : IAsyncDisposable
         using var answer = await client.GetAsync(path, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         var tab = new LiveTab(client, await Browser.Read(answer));
-        // The first answer is one event for each part of the page, and its ID comes last.
-        await tab.Until(() => tab.LastId is not (null or "new"), "the stream sent its whole first answer");
+        await tab.Until(() => tab.LastId is not (null or "new"), "the stream opened");
         tab.Patches = 0;
         return tab;
     }
@@ -78,7 +83,9 @@ internal sealed class LiveTab : IAsyncDisposable
         {
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, address);
+                // A new request says what the page shows, and a reconnect states the last ID.
+                using var request = new HttpRequestMessage(HttpMethod.Get, address + "&datastar=" + Uri.EscapeDataString($"{{\"shown\":\"{shown}\"}}"));
+                request.Headers.Add("Datastar-Request", "true");
                 if ((lastId = LastId) is not null) request.Headers.Add("Last-Event-ID", lastId);
                 using var stop = CancellationTokenSource.CreateLinkedTokenSource(closed.Token, connection.Token);
                 using var answer = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stop.Token);
@@ -90,6 +97,7 @@ internal sealed class LiveTab : IAsyncDisposable
                     Apply(patch.Data);
             }
             catch (Exception ex) when (ex is HttpRequestException or System.IO.IOException or OperationCanceledException or ObjectDisposedException) { }
+            await reachable;
             if (connection.IsCancellationRequested) connection = new();
             try { await Task.Delay(100, closed.Token); } catch (OperationCanceledException) { }
         }
@@ -97,20 +105,42 @@ internal sealed class LiveTab : IAsyncDisposable
 
     private void Apply(string data)
     {
+        if (data.StartsWith("signals ") && Regex.Match(data, "\"shown\":\"([^\"]*)\"") is { Success: true } now) shown = now.Groups[1].Value;
         if (data.StartsWith("signals ") && data.Contains("_offer")) lock (gate) offer = OfferIn(data);
+        string? Line(string name) => data.Split('\n').FirstOrDefault(line => line.StartsWith(name + ' '))?[(name.Length + 1)..];
+        var (mode, target) = (Line("mode"), Line("selector"));
+        if (mode == "remove") lock (gate)
+        {
+            page.QuerySelector(target!)?.Remove();
+            Patched.Add(target!);
+            Patches++;
+            return;
+        }
         var html = string.Join('\n', data.Split('\n').Where(line => line.StartsWith("elements ")).Select(line => line["elements ".Length..]));
         if (html.Length == 0) return;
         lock (gate)
         {
             var fragment = new HtmlParser().ParseDocument(html);
+            Patched.AddRange(fragment.Body!.Children.Select(element => target ?? element.Id!));
             foreach (var element in fragment.Body!.Children.ToArray())
-                (page.GetElementById(element.Id!) ?? throw new InvalidOperationException($"No element #{element.Id}.")).Replace(page.Import(element));
+                if (mode == "append") page.QuerySelector(target!)!.AppendChild(page.Import(element));
+                else (page.GetElementById(element.Id!) ?? throw new InvalidOperationException($"No element #{element.Id}.")).Replace(page.Import(element));
             Patches++;
         }
     }
 
     /// <summary>Breaks the connection, as a network does. The page opens it again.</summary>
     public void Drop() => connection.Cancel();
+
+    /// <summary>Breaks the connection, and opens it again once <paramref name="change"/> is done.</summary>
+    public async Task DropDuring(Func<Task> change)
+    {
+        var done = new TaskCompletionSource();
+        reachable = done.Task;
+        Drop();
+        try { await change(); }
+        finally { done.SetResult(); }
+    }
 
     public Task Shows(string text) => Until(() => Text.Contains(text), $"the page showed \"{text}\"");
 

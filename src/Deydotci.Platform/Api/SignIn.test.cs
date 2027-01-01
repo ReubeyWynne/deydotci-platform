@@ -219,6 +219,13 @@ public sealed class Person(Browser site) : IDisposable
         return response.StatusCode;
     }
 
+    public async Task<HttpStatusCode> EndMembership(string organisation, string name)
+    {
+        var confirmation = await site.Confirm(await site.Page(organisation + "/members"), name, "End membership");
+        using var response = await site.Submit(confirmation, $"End the membership of {name}");
+        return response.StatusCode;
+    }
+
     /// <summary>Submits a form of the page where a sign-in stopped, and follows the sign-in from there.</summary>
     public async Task<HttpResponseMessage> Submit(HttpResponseMessage page, string form, Dictionary<string, string>? values = null) =>
         await site.Arrive(await site.Submit(await Browser.Read(page), form, values, page.RequestMessage!.RequestUri));
@@ -488,7 +495,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         Assert.Equal(birch, await ben.Join(await ada.Invite(birch, "Ben")));
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await ben.Status(acme), await ben.Status(birch)));
 
-        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "End the membership of Ben"));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.EndMembership(acme, "Ben"));
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (await ben.Status(acme), await ben.Status(birch)));
         Assert.DoesNotContain("Ben", (await ada.Site.Page(acme + "/members")).Body!.TextContent);
 
@@ -499,7 +506,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
         var second = await ada.Invite(acme, "Ben");
         Assert.Equal(acme, await ben.Join(second));
         Assert.Equal(HttpStatusCode.OK, await ben.Status(acme));
-        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "End the membership of Ben"));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.EndMembership(acme, "Ben"));
         await NoLongerListed(ben, acme);
 
         // Neither used invitation works again, and trying them doesn't block a third.
@@ -557,7 +564,7 @@ public class SignInTests(SignInFixture app) : IClassFixture<SignInFixture>
 
         // Nadia may invite while she administers North. Once her membership ends, her open invitation joins nobody.
         var invitation = await nadia.Invite(acme, "Olga");
-        Assert.Equal(HttpStatusCode.SeeOther, await ada.Submit(acme + "/members", "End the membership of Nadia"));
+        Assert.Equal(HttpStatusCode.SeeOther, await ada.EndMembership(acme, "Nadia"));
         using var olga = app.NewPerson();
         await olga.Register("harbour", await app.NewAccount("harbour", "Olga"), "Olga");
         string progress;

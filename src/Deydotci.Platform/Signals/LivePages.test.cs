@@ -248,7 +248,7 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
         await AddUnit(ada, organisation, "West");
         await all.Until(() => all.FormIsOutdated, "the page said that its form is out of date");
 
-        await Done(ada.Submit(await ada.Page(organisation + "/members"), "Revoke Workforce reader from Nadia"));
+        await Done(ada.Submit(await ada.Confirm(await ada.Page(organisation + "/members"), "Nadia", "Revoke", "Workforce reader"), "Revoke Workforce reader from Nadia"));
         await north.Hides("Nell");
         ada.Dispose();
     }
@@ -263,7 +263,7 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
         await using var tab = await Open(nadia, organisation, 1);
         Assert.Contains("Ben", tab.Text);
 
-        await Done(ada.Submit(await ada.Page(organisation + "/members"), "End the membership of Nadia"));
+        await Done(ada.Submit(await ada.Confirm(await ada.Page(organisation + "/members"), "Nadia", "End membership"), "End the membership of Nadia"));
         await tab.Shows("you don't have access to it");
         Assert.DoesNotContain("Ben", tab.Text);
         await tab.Until(() => tab.Ended, "the page stopped asking");
@@ -426,10 +426,27 @@ public sealed class LivePagesTests(TwoOfEachHost hosts) : IClassFixture<TwoOfEac
     }
 
     [Fact]
+    public async Task APatchHoldsOnlyTheMemberWhoChanged()
+    {
+        var (ada, organisation) = await Founder("Frugal Ada");
+        using var ben = await Joined(ada, organisation, "Ben");
+        using var cleo = await Joined(ada, organisation, "Cleo");
+        var id = Option(await ada.Page(organisation + "/members"), "member", "Ben");
+        await using var tab = await Open(ada, organisation, 0);
+        await Grant(ada, organisation, "Ben", "workforce-reader", "Frugal Ada's organisation");
+        await tab.Shows("Workforce reader on");
+        // The same copy still has the answer that the page shows.
+        await tab.DropDuring(() => Grant(ada, organisation, "Ben", "workforce-editor", "Frugal Ada's organisation"));
+        await tab.Shows("Workforce editor on");
+        Assert.All(tab.Patched, patched => Assert.Equal("member-" + id, patched));
+        ada.Dispose();
+    }
+
+    [Fact]
     public async Task APageFromAnotherReleaseAsksForAReload()
     {
         var (ada, organisation) = await Founder("Older Ada");
-        using var answer = await ada.Get($"{organisation}/members/live?release=older");
+        using var answer = await ada.GetPatch($"{organisation}/members/live?release=older");
         var body = await answer.Content.ReadAsStringAsync(Cancel);
         Assert.Contains("This page has a new version.", body);
         Assert.DoesNotContain("member-list", body);

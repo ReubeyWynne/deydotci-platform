@@ -222,13 +222,15 @@ internal sealed class Person
             : throw new InvalidOperationException($"{answer.RequestMessage!.RequestUri} answered {(int)answer.StatusCode}: {await answer.Content.ReadAsStringAsync()}");
 
     /// <summary>Asks one copy of the pages, and the other when nobody answers there, as a proxy would.</summary>
-    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string address, int copy, Dictionary<string, string>? form = null, string? lastId = null)
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string address, int copy, Dictionary<string, string>? form = null, string? lastId = null, bool stream = false)
     {
         for (var attempt = 0; ; attempt++)
         {
             using var request = new HttpRequestMessage(method, new Uri(new Uri(Copies[(copy + attempt) % Copies.Length]), address)) { Content = form is null ? null : new FormUrlEncodedContent(form), Version = HttpVersion.Version20 };
             if (method == HttpMethod.Post) request.Headers.Add("Origin", request.RequestUri!.GetLeftPart(UriPartial.Authority));
             if (lastId is not null) request.Headers.Add("Last-Event-ID", lastId);
+            // Hyper answers a protected stream only to Datastar.
+            if (stream) request.Headers.Add("Datastar-Request", "true");
             try { return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead); }
             catch (HttpRequestException) when (attempt < 3) { }
         }
@@ -376,7 +378,7 @@ internal sealed partial class Tab(Organisation organisation, int number, string 
             if (connection.IsCancellationRequested) connection = new();
             try
             {
-                using var answer = await organisation.Admin.SendAsync(HttpMethod.Get, stream, number & 1, lastId: lastId);
+                using var answer = await organisation.Admin.SendAsync(HttpMethod.Get, stream, number & 1, lastId: lastId, stream: true);
                 if (answer.StatusCode != HttpStatusCode.OK) Console.WriteLine($"A stream answered {(int)answer.StatusCode}.");
                 if (answer.StatusCode == HttpStatusCode.NoContent) return;
                 if (answer.StatusCode == HttpStatusCode.OK)
@@ -389,7 +391,7 @@ internal sealed partial class Tab(Organisation organisation, int number, string 
                         {
                             // A refusal or a note about the session means that the test itself went wrong.
                             if (patch.Data.Contains("\"live-", StringComparison.Ordinal)) Console.WriteLine($"A page stopped: {patch.Data}");
-                            if (!patch.Data.Contains("\"member-list\"", StringComparison.Ordinal)) continue;
+                            if (!patch.Data.Contains("\"member-", StringComparison.Ordinal)) continue;
                             Patches++;
                             seen = organisation.Seen(patch.Data, seen);
                         }

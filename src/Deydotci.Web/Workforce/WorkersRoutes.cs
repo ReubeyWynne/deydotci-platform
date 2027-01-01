@@ -2,6 +2,7 @@ using System.Text;
 using Deydotci.Web.Client;
 using Deydotci.Web.Live;
 using Deydotci.Web.Ui;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Deydotci.Web.Workforce;
 
@@ -19,13 +20,13 @@ public sealed partial record ListWorkers(string Org, int? Page = null, string? Q
 [Route("GET /orgs/{Org}/workers/live")]
 public sealed partial record WatchWorkers(string Org, int? Page = null, string? Q = null)
 {
-    [LiveStream]
-    internal static IResult Handle(WatchWorkers route, HttpContext http, IPlatformApi api, LiveStream live)
+    [Authorize, SessionStream, LiveStream]
+    internal static IResult Handle(WatchWorkers route, HttpContext http, Signals signals, IPlatformApi api, LiveStream live)
     {
         var address = new ListWorkers(route.Org, route.Page, route.Q);
-        return live.Follow(http, new(route.Org, address, [Areas.Workforce, Areas.Access, Areas.Organisation]),
+        return live.Follow(http, signals, new(route.Org, address, [Areas.Workforce, Areas.Access, Areas.Organisation]),
             read: cancellation => api.ListWorkers(route.Org, route.Page, route.Q, cancellation),
-            show: view => new WorkersPage(address, view).Changed());
+            show: (before, view) => new WorkersPage(address, view).Changed(before));
     }
 }
 

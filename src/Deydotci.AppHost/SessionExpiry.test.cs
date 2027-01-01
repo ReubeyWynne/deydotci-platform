@@ -32,7 +32,7 @@ public sealed class SessionExpiry(PlatformFixture platform) : IAsyncLifetime
         await platform.ClosePeopleAsync();
     }
 
-    private static ILocator Notice(IPage page) => page.GetByText("Your session has ended.");
+    private static ILocator Notice(IPage page) => page.GetByText("Your session has ended");
 
     private int Sent(string method, string path) => requests.Count(request => request.StartsWith($"{method} {path}", StringComparison.Ordinal));
 

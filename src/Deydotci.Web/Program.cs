@@ -40,6 +40,7 @@ builder.Services.AddSingleton<Changes>();
 builder.Services.AddHostedService(host => host.GetRequiredService<Changes>());
 builder.Services.AddSingleton<ViewerReads>();
 builder.Services.AddSingleton<LiveStream>();
+builder.Services.AddLiveSessions();
 if (development) builder.Services.AddSessionLab();
 
 // A proxy that replaces the Host header names the address that the browser used in X-Forwarded-Host. Only a proxy on this

@@ -160,7 +160,7 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
 
         // Example 4: revoking the grant denies the next operation, although the reader's cookie is still valid.
         page = await delegate_.Page(orgPath + "/members");
-        var revoke = page.QuerySelectorAll("form").Single(f => f.GetAttribute("aria-label") == "Revoke Workforce reader from Rob");
+        var revoke = (await delegate_.Confirm(page, "Rob", "Revoke", "Workforce reader")).QuerySelectorAll("form").Single(f => f.GetAttribute("aria-label") == "Revoke Workforce reader from Rob");
         await Ok(delegate_.Post(revoke.GetAttribute("action")!, revoke.QuerySelectorAll("input[name]")
             .ToDictionary(i => i.GetAttribute("name")!, i => i.GetAttribute("value")!)));
         await Refused(HttpStatusCode.Forbidden, reader.Get($"{orgPath}/workers.csv"));
@@ -243,8 +243,8 @@ public class ProgramTests(PlatformFixture app) : IClassFixture<PlatformFixture>
         Assert.Equal(["Choose a member", "Mae", "Uma"], picker.QuerySelectorAll("select[name='member'] option").Select(o => o.TextContent.Trim()));
         Assert.Equal(["North", "North East"], picker.QuerySelectorAll("select[name='unit'] option")
             .Select(o => o.TextContent.Trim().TrimStart('·', ' ')));
-        Assert.Equal(["Revoke Workforce reader from Mae"], page.QuerySelectorAll("form")
-            .Select(f => f.GetAttribute("aria-label")).Where(label => label!.StartsWith("Revoke")));
+        Assert.Single(page.QuerySelectorAll(".member button"), button => button.TextContent.Trim() == "Revoke");
+        Assert.NotNull((await nina.Confirm(page, "Mae", "Revoke", "Workforce reader")).QuerySelector("form[aria-label='Revoke Workforce reader from Mae']"));
         Assert.DoesNotContain("Sol", page.Body!.TextContent);
         Assert.DoesNotContain("South", page.QuerySelector(".member")!.ParentElement!.TextContent);
     }
